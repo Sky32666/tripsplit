@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#eef2ee">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="旅账">
+<meta name="apple-mobile-web-app-title" content="合账">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>旅账 · 旅行 AA 记账</title>
+<title>合账 · 一起记账</title>
 <style>
 :root{--pri:#2f6b5a;--pri2:#6f957f;--bg:var(--tbg,#eef2ee);--card:#ffffff;--ink:color-mix(in srgb,var(--pri) 28%,#141614);--mut:color-mix(in srgb,var(--pri) 32%,#6a6e6c);--line:color-mix(in srgb,var(--pri) 15%,var(--bg));--chip:color-mix(in srgb,var(--pri) 8%,var(--bg));--soft:color-mix(in srgb,var(--pri) 15%,#ffffff);--acc:var(--pri);--pos:#2f7d55;--neg:#c8643b;--display:"ZCOOL KuaiLe","PingFang SC","Hiragino Sans GB",sans-serif;--r:20px;--sh:0 1px 2px rgba(31,42,39,.04),0 4px 16px rgba(31,42,39,.06)}
 @media (prefers-color-scheme:dark){:root{--bg:color-mix(in srgb,var(--pri) 16%,#0d0f0e);--card:color-mix(in srgb,var(--pri) 14%,#181a19);--ink:color-mix(in srgb,var(--pri2) 12%,#eef1ef);--mut:color-mix(in srgb,var(--pri2) 35%,#8f9592);--line:color-mix(in srgb,var(--pri) 25%,#2a2d2b);--chip:color-mix(in srgb,var(--pri) 20%,#202321);--soft:color-mix(in srgb,var(--pri) 32%,#1a1d1b);--acc:color-mix(in srgb,var(--pri2) 75%,#ffffff);--pos:#7cc4a8;--neg:#e9a25f;--sh:none;color-scheme:dark}}
@@ -244,7 +244,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-5);
 const now=()=>Date.now();
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const KEY='lvzhang.v1';
+const KEY='lvzhang.v1'; // 旧名字留着：改了会让大家手机里的数据读不到
+const APP_NAME='合账';
 
 const CATS=[['food','🍜','餐饮'],['transport','🚕','交通'],['stay','🏨','住宿'],['ticket','🎫','门票'],['shop','🛍️','购物'],['fun','🎉','娱乐'],['grocery','🛒','超市'],['drink','🧋','饮品'],['other','📌','其他']];
 const CATCOL={food:'#f97316',transport:'#3b82f6',stay:'#8b5cf6',ticket:'#ec4899',shop:'#eab308',fun:'#14b8a6',grocery:'#22c55e',drink:'#a16207',other:'#64748b'};
@@ -259,22 +260,58 @@ const catsFor=(t,inc)=>BIZ(t)?(inc?BIZ_IN:BIZ_OUT):CATS;
 const shareOf=(t,id)=>{const r=(t.shares||{})[id];if(r==null||r==='')return 1;const v=+r;return v>=0?v:1}; // 0 = 不分利润（例如只出力不出钱时可以改）
 const PAYW=t=>BIZ(t)?'转账':'还款';
 // 生意：营业额 / 成本 / 利润（都用本位币）
+// 回本：本金就是拿去付这些成本的，所以「卖的钱 ≥ 花的钱」就回本了
+function payback(t,z){if(z.profit>=0)return z.cost?`🎉 已回本 · 净赚 ${fB(z.profit,t)}`:'';return `回本进度 ${z.cost?Math.min(99,Math.round(z.inc/z.cost*100)):0}% · 再卖 ${fB(-z.profit,t)} 就回本`}
 function bizSum(t,arr){let inc=0,cost=0,cap=0;for(const e of arr||live(t))if(e.type!=='payment'){const v=baseTotal(e,t);if(e.capital)cap+=v;else if(e.income)inc+=v;else cost+=v}return{inc,cost,cap,profit:inc-cost}}
 // 每个人投资了多少（本金）
 // 生意资金现在在谁手上：拿着的本金 + 收到的钱 − 付出去的钱 ± 互相转账
-function funds(t){const held={},gain={},cap=capOf(t);t.members.forEach(m=>{held[m.id]=0;gain[m.id]=0});
+function funds(t){const held={},gain={},wd={},cap=capOf(t);t.members.forEach(m=>{held[m.id]=0;gain[m.id]=0;wd[m.id]=0});
   for(const e of eff(t)){const T=baseTotal(e,t);
-    if(e.type==='payment'){held[e.from]=(held[e.from]||0)-T;held[e.to]=(held[e.to]||0)+T;continue}
+    if(e.type==='payment'){held[e.from]=(held[e.from]||0)-T;if(e.payout)wd[e.to]=(wd[e.to]||0)+T;else held[e.to]=(held[e.to]||0)+T;continue}
     const{paid,owed}=baseSplit(e,t);
     if(e.capital){for(const k in owed)held[k]=(held[k]||0)+owed[k]}
     else if(e.income){for(const k in owed)held[k]=(held[k]||0)+owed[k];for(const k in paid)gain[k]=(gain[k]||0)+paid[k]}
     else{for(const k in paid)held[k]=(held[k]||0)-paid[k];for(const k in owed)gain[k]=(gain[k]||0)-owed[k]}}
-  return{held,gain,cap}}
-function fundsCard(t){const{held,gain,cap}=funds(t),me=S.me[t.id];
+  return{held,gain,cap,wd}}
+function fundsCard(t){const{held,gain,cap,wd}=funds(t),me=S.me[t.id];
   const ms=t.members.filter(m=>!m.deleted||held[m.id]||cap[m.id]);const tot=ms.reduce((a,m)=>a+(held[m.id]||0),0);const solo=activeM(t).length<2;
   return `<div class="card"><h3>💰 资金在谁手上 <span class="mut small" style="font-weight:500">· 一共 ${fB(tot,t)}</span></h3>
-  ${ms.map(m=>{const h=held[m.id]||0,c=cap[m.id]||0,g=gain[m.id]||0;return `<div class="brow" data-act="memberSheet" data-id="${m.id}">${av(t,m.id,'lg')}<div class="n">${esc(m.name)}${me===m.id?' <span class="mut small">（我）</span>':''}<div class="mut small" style="font-weight:500">${c?`本金 ${fB(c,t)} · `:''}${solo?'利润':'分到利润'} ${g<0?'−':'+'}${fB(Math.abs(g),t)}</div></div><div style="text-align:right;flex:none">${h<0?`<span class="neg small">自己垫了</span><br><b class="neg">${fB(-h,t)}</b>`:`<span class="mut small">手上还有</span><br><b>${fB(h,t)}</b>`}</div></div>`}).join('')}
-  <p class="mut small" style="margin:6px 2px 0">手上资金 = 拿着的本金 + 收到的钱 − 付出去的钱。${solo?'':'照下面转账之后，每人手上就刚好是「自己的本金 + 分到的利润」。'}</p></div>`}
+  ${ms.map(m=>{const h=held[m.id]||0,c=cap[m.id]||0,g=gain[m.id]||0;return `<div class="brow" data-act="memberSheet" data-id="${m.id}">${av(t,m.id,'lg')}<div class="n">${esc(m.name)}${me===m.id?' <span class="mut small">（我）</span>':''}<div class="mut small" style="font-weight:500">${c?`本金 ${fB(c,t)} · `:''}${solo?'利润':'分到利润'} ${g<0?'−':'+'}${fB(Math.abs(g),t)}${wd[m.id]?` · 已分红 ${fB(wd[m.id],t)}`:''}</div></div><div style="text-align:right;flex:none">${h<0?`<span class="neg small">自己垫了</span><br><b class="neg">${fB(-h,t)}</b>`:`<span class="mut small">手上还有</span><br><b>${fB(h,t)}</b>`}</div></div>`}).join('')}
+  <p class="mut small" style="margin:6px 2px 0">手上资金 = 拿着的本金 + 收到的钱 − 付出去的钱${Object.values(wd).some(Boolean)?' − 分红拿走的':''}。「自己垫了」就是用自己的钱帮生意付了，要报销。</p></div>`}
+// 生意的分账：报销 → 分红 → 结业清算（不是一上来就退本金）
+function bizBalView(t,pendCard,xs,xrows,done){
+  const{held,gain,wd}=funds(t),me=S.me[t.id],ms=activeM(t);
+  const pend=live(t).filter(e=>pstat(e)==='pending');
+  const rich=()=>ms.slice().sort((a,b)=>(held[b.id]||0)-(held[a.id]||0))[0]?.id;
+  const waiting=(f,to,kind)=>pend.some(e=>e.from===f&&e.to===to&&!!e.payout===(kind==='payout'));
+  const btn=(from,to,amt,kind,txt)=>waiting(from,to,kind)?`<span class="mut small" style="flex:none">⏳ 待确认</span>`:from===me?`<button class="btn sm primary" data-act="settle" data-from="${from}" data-to="${to}" data-amt="${amt}" data-kind="${kind}">${txt}</button>`:to===me?`<button class="btn sm" data-act="settle" data-from="${from}" data-to="${to}" data-amt="${amt}" data-kind="${kind}">已收到</button>`:'';
+  // 报销：谁自己垫了钱，由手上钱最多的人还给 TA
+  const owed=ms.filter(m=>(held[m.id]||0)<0),src=rich();
+  const reimb=owed.length&&src&&(held[src]||0)>0?`<div class="card"><h3>🧾 报销 <span class="mut small" style="font-weight:500">· 自己垫的钱拿回来</span></h3>${owed.map(m=>{const a=Math.min(-held[m.id],held[src]);return `<div class="xfer">${av(t,src)}<div class="n"><b>${esc(mname(t,src))}</b> 报销给 <b>${esc(m.name)}</b><br><b>${fB(a,t)}</b></div>${av(t,m.id)}${btn(src,m.id,a,'move','我已转')}</div>`}).join('')}</div>`:'';
+  // 分红：可分 = 分到的利润 − 已经分过的
+  const prof=bizSum(t).profit,avail=Object.fromEntries(ms.map(m=>[m.id,Math.max(0,(gain[m.id]||0)-(wd[m.id]||0))]));
+  // 谁手上的钱够，就自己拿自己那份；不够的由手上钱最多的人转
+  const left=Object.fromEntries(ms.map(m=>[m.id,Math.max(0,held[m.id]||0)]));let short=false;
+  const plan=ms.filter(m=>avail[m.id]>0).sort((x,y)=>left[y.id]-left[x.id]).map(m=>{let from=left[m.id]>=avail[m.id]?m.id:ms.slice().sort((x,y)=>left[y.id]-left[x.id])[0].id;
+    const a=Math.min(avail[m.id],left[from]);if(a<avail[m.id])short=true;left[from]-=a;return{m,from,a}}).filter(x=>x.a>0);
+  const div=prof>0&&plan.length?`<div class="card"><h3>💸 分红 <span class="mut small" style="font-weight:500">· 赚的钱可以先分</span></h3>${plan.map(({m,from:src,a})=>{
+      return m.id===src?`<div class="xfer">${av(t,m.id)}<div class="n"><b>${esc(m.name)}</b> 自己拿出分红<br><b>${fB(a,t)}</b></div>${m.id===me&&a>0?`<button class="btn sm primary" data-act="selfPayout" data-amt="${a}">我拿了</button>`:''}</div>`
+      :`<div class="xfer">${av(t,src)}<div class="n"><b>${esc(mname(t,src))}</b> 分红给 <b>${esc(m.name)}</b><br><b>${fB(a,t)}</b></div>${av(t,m.id)}${a>0?btn(src,m.id,a,'payout','我已转'):''}</div>`}).join('')}
+    <p class="mut small" style="margin:6px 2px 0">分红的钱就离开生意了，本金继续留着做生意。也可以少分一点，留些钱周转。${short?'<br>⚠️ 手上的现金不够全部分，先分一部分。':''}</p></div>`:'';
+  const close=`<details class="card"><summary style="cursor:pointer;font-weight:800">🏁 不做了？结业清算</summary><p class="mut small">照这样转，每人拿回自己的本金 + 分到的利润（亏了就少拿）。</p>${xrows(xs)||done}${xs.length?`<button class="btn block" data-act="copySummary">📋 复制清算清单（发到群聊）</button>`:''}</details>`;
+  // 股份和投资比例不一样时，问一下利润按什么分
+  const cap=capOf(t),capT=ms.reduce((x,m)=>x+(cap[m.id]||0),0),shT=ms.reduce((x,m)=>x+shareOf(t,m.id),0)||1;
+  const ratio=arr=>arr.join(' : ');const gcdR=v=>{const r=ms.map(m=>Math.round(v(m)*100));const g=r.reduce((a,b)=>{while(b){[a,b]=[b,a%b]}return a},0)||1;return r.map(x=>x/g)};
+  const ask=ms.length>1&&capT&&!t.sharesOk&&ms.some(m=>Math.abs((cap[m.id]||0)/capT-shareOf(t,m.id)/shT)>0.01)?`<div class="card" style="border:1.5px solid var(--pri)"><h3>🤝 利润按什么分？</h3>
+    <p class="mut small" style="margin:0 0 8px">现在股份是 <b>${ratio(gcdR(m=>shareOf(t,m.id)))}</b>${ms.every(m=>shareOf(t,m.id)===shareOf(t,ms[0].id))?'（平分）':''}，但大家投资是 <b>${ratio(gcdR(m=>(cap[m.id]||0)/100))}</b>（${ms.map(m=>esc(m.name)).join(' : ')}）。</p>
+    <div class="grid2"><button class="btn primary" data-act="sharesByCap" style="margin:0">按投资比例分</button><button class="btn" data-act="sharesKeep" style="margin:0">保持现在的</button></div>
+    <p class="mut small" style="margin:6px 2px 0">之后也可以在 ⚙️ 设置 → 股份 改。</p></div>`:'';
+  return `${pendCard}${ask}${fundsCard(t)}${reimb}${div}${!reimb&&!div?`<div class="card"><p class="mut" style="margin:0">👍 现在没人需要报销${prof>0?'':'，也还没有利润可以分'}。</p></div>`:''}${close}
+  <button class="btn ghost block" data-act="settle">＋ 记录一笔转账</button><p class="mut small" style="margin:4px 2px 0">💡 转账的人点「我已转」后，要等对方点「确认收到」才算数。</p>`;
+}
+// 股份改了：之前「按股份」分的收入/支出也跟着改（自己手动改过分法的不动）
+function applyShares(t){const sh=Object.fromEntries(activeM(t).map(m=>[m.id,shareOf(t,m.id)]).filter(x=>x[1]>0));
+  for(const e of t.expenses)if(!e.deleted&&e.type!=='payment'&&!e.capital&&e.split&&e.split.mode==='shares'&&e.split.auto){e.split.shares={...sh};e.updatedAt=now()}}
 function capOf(t){const r={};for(const e of live(t))if(e.capital){const{paid}=baseSplit(e,t);for(const k in paid)r[k]=(r[k]||0)+paid[k]}return r}
 const CUR=['CNY','USD','EUR','JPY','KRW','HKD','TWD','MOP','SGD','MYR','THB','VND','IDR','PHP','AUD','NZD','GBP','CAD','CHF'];
 const CURNAME={CNY:'人民币',USD:'美元',EUR:'欧元',JPY:'日元',KRW:'韩元',HKD:'港币',TWD:'新台币',MOP:'澳门元',SGD:'新加坡元',MYR:'马币',THB:'泰铢',VND:'越南盾',IDR:'印尼盾',PHP:'菲律宾比索',AUD:'澳元',NZD:'纽币',GBP:'英镑',CAD:'加元',CHF:'瑞郎'};
@@ -312,11 +349,13 @@ function save(){persist();scheduleFlush()}
 
 /* ================= 云端同步（Supabase，和 manmanlai 同一套） ================= */
 const CFG=window.LVZHANG||{};
-const cloudOn=!!(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&&!/YOUR_/.test(CFG.supabaseUrl));
+// 本机开发测试用：localhost 上设了 lvzhang.nocloud 就完全不连云端（不会把测试数据传上去）；正式网站不受影响
+const devNoCloud=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&localStorage.getItem('lvzhang.nocloud')==='1';
+const cloudOn=!devNoCloud&&!!(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&&!/YOUR_/.test(CFG.supabaseUrl));
 let sb=null;try{if(cloudOn)sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey)}catch(e){console.warn(e)}
 let syncState='ok',flushTimer=null,flushing=false,chan=null,chanKey='';
 function rowsOf(t){
-  const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
+  const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
   t.members.forEach(m=>rows.push({id:m.id,trip_id:t.id,kind:'member',data:m,updated_at:m.updatedAt||0}));
   t.expenses.forEach(e=>rows.push({id:e.id,trip_id:t.id,kind:'expense',data:e,updated_at:e.updatedAt||0}));
   return rows;
@@ -428,14 +467,14 @@ async function pushEnable(){
   try{say('开启中…');if((await Notification.requestPermission())!=='granted'){say('没有允许通知');return}
     const reg=await swReady();if(!reg)return say('后台服务没启动，刷新页面再试');
     const sub=(await reg.pushManager.getSubscription())||(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(CFG.vapidPublicKey)}));
-    const n=await savePushRows(sub);if(!n){say('⚠️ 这里还没有加入任何云端旅行，服务器不知道该通知谁。iPhone 主屏幕的旅账和 Safari 是分开的：先在首页点「加入旅行」输入房间码和密码、选好你是谁，再回来开启。');return}toast('✅ 锁屏推送已开启');
+    const n=await savePushRows(sub);if(!n){say('⚠️ 这里还没有加入任何云端旅行，服务器不知道该通知谁。iPhone 主屏幕的 App 和 Safari 是分开的：先在首页点「加入」输入房间码和密码、选好你是谁，再回来开启。');return}toast('✅ 锁屏推送已开启');
   }catch(e){say('没开成：'+(e&&e.message||'再试一次'))}
 }
 async function pushTest(){
   const box=$('#push-msg');const say=m=>{if(box)box.textContent=m};
   try{say('发送中…（锁屏或切到别的 App 更容易看到）');const reg=await swReady(),sub=reg&&await reg.pushManager.getSubscription();if(!sub)return renderPushBox();
-    if(!(await savePushRows(sub)))return say('⚠️ 这里还没有加入任何云端旅行，服务器不知道该通知谁。iPhone 主屏幕的旅账和 Safari 是分开的：先在首页点「加入旅行」输入房间码和密码、选好你是谁，再回来开启。');
-    const r=await fetch(fnUrl(),{method:'POST',headers:fnHeaders(),body:JSON.stringify({endpoint:sub.endpoint,title:'🔔 旅账测试通知',text:'看到这条就说明锁屏推送可以用了！',url:'?tab=set'})}).then(x=>x.json()).catch(()=>({error:'net'}));
+    if(!(await savePushRows(sub)))return say('⚠️ 这里还没有加入任何云端旅行，服务器不知道该通知谁。iPhone 主屏幕的 App 和 Safari 是分开的：先在首页点「加入」输入房间码和密码、选好你是谁，再回来开启。');
+    const r=await fetch(fnUrl(),{method:'POST',headers:fnHeaders(),body:JSON.stringify({endpoint:sub.endpoint,title:'🔔 '+APP_NAME+' 测试通知',text:'看到这条就说明锁屏推送可以用了！',url:'?tab=set'})}).then(x=>x.json()).catch(()=>({error:'net'}));
     if(r.error||r.message||r.msg)return say('推送服务出错了：'+(r.error||r.message||r.msg));
     say(r.sent?'✅ 已发出，几秒内会弹出通知':'没发出去：点「重新连接」再试');
   }catch(e){say('测试失败：'+(e&&e.message||'检查网络'))}
@@ -449,7 +488,7 @@ async function pushReset(){
 async function renderPushBox(){
   const el=$('#push-box');if(!el)return;const st=await pushState().catch(()=>'unsupported');
   const msg={on:'✅ 已开启。有人记账、还钱或确认收款时会通知你，锁屏也能收到。',off:'开启后，有人记账、还钱时会通知你，App 关着也能收到。',
-    denied:'通知被关掉了：到手机「设置 → 通知」里允许旅账（或浏览器）发通知。',
+    denied:'通知被关掉了：到手机「设置 → 通知」里允许 '+APP_NAME+'（或浏览器）发通知。',
     home:'iPhone 要先添加到主屏幕才能收通知：Safari 底部分享 → 添加到主屏幕，再从主屏幕打开。',
     wechat:'微信里收不到通知：点右上角 ··· → 在浏览器打开。',
     unsupported:'这个手机/浏览器收不到锁屏通知，打开 App 时仍会提醒你。',nocloud:'连不上云端，暂时不能开启通知。'}[st];
@@ -582,10 +621,10 @@ function homeView(){
       <div class="pc-body"><div class="pc-name">${esc(t.name)}${un?` <span class="badge" style="position:static;display:inline-block;border:0">${un}</span>`:''}</div>
       <div class="pc-meta">${avStack(t)}<span>${BIZ(t)?`🏪 利润 ${fmt(bizSum(t).profit,t.base)}`:`${activeM(t).length} 人 · 一共 ${fmt(total,t.base)}`}</span></div>
       <div class="pc-bal">${bal}</div></div></div>`}).join('');
-  return `<header class="top"><div class="brand">旅账<small>旅行 AA · 摆摊做生意 都能记</small></div></header>
+  return `<header class="top"><div class="brand">${APP_NAME}<small>一起花的钱、一起做的生意，都算清楚</small></div></header>
   <main class="wrap">
   <div class="hello-card">${greeting()}</div>
-  ${cards||`<div class="empty"><div class="e">🧳✈️🏝️</div><p>和朋友出去玩，谁付了钱、谁欠谁<br>交给旅账算清楚，大家只管开心 🎉</p></div>`}
+  ${cards||`<div class="empty"><div class="e">🧳✈️🏝️</div><p>和朋友出去玩，谁付了钱、谁欠谁<br>和伙伴摆摊，本金、利润、分红<br>都交给 ${APP_NAME} 算清楚 🎉</p></div>`}
   <div class="grid2"><button class="btn primary block big" data-act="newTrip" data-m="trip" style="margin:0">✈️ 创建旅行</button><button class="btn primary block big" data-act="newTrip" data-m="biz" style="margin:0">🏪 创建生意</button></div>
   <button class="btn block big" data-act="joinSheet">🔑 加入（房间码）</button>
   ${!ids.length?`<p class="mut small" style="text-align:center">朋友创建了旅行？问 TA 要<b>房间码和密码</b>，点「加入」</p>`:''}
@@ -609,12 +648,12 @@ function _tripView(t){
   return `<header class="top"><button class="icon" data-act="home" aria-label="返回">‹</button><div class="ttl">${esc(t.name)}</div>
   <button class="icon" data-act="bell" aria-label="动态">🔔${un?`<b class="badge">${un>9?'9+':un}</b>`:''}</button>
   <button class="icon" data-act="invite" title="邀请朋友" id="syncdot">${syncIcon(t)}</button></header>
-  <main class="wrap">${who}<div id="pushban"></div>${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">💸 有 <b>${pendingFor(t,me).length} 笔还款</b>等你确认收到 ›</div>`:''}
+  <main class="wrap">${who}<div id="pushban"></div>${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">💸 有 <b>${pendingFor(t,me).length} 笔${PAYW(t)}</b>等你确认收到 ›</div>`:''}
   <section class="hero">
    <div class="hero-row"><span class="stamp">${biz?'🏪':th.icon} ${dayLbl}</span><span class="greet">${greeting()}</span></div>
    ${biz?`<div class="lbl">利润${bs.profit<0?'（目前亏本）':''}</div>
    <div class="big" data-v="${vB(bs.profit,t)}" data-c="${vcOf(t)}">${fB(bs.profit,t)}</div>
-   <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">营业额 ${fB(bs.inc,t)} · 成本 ${fB(bs.cost,t)}${bs.cap?` · 投资 ${fB(bs.cap,t)}`:''}</span></div>${bs.cap?`<div class="small" style="opacity:.92;margin-top:4px">${bs.profit>=bs.cap?'🎉 已经回本':`回本进度 ${Math.max(0,Math.round(bs.profit/bs.cap*100))}% · 还差 ${fB(bs.cap-Math.max(0,bs.profit),t)}`}</div>`:''}`
+   <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">营业额 ${fB(bs.inc,t)} · 成本 ${fB(bs.cost,t)}${bs.cap?` · 投资 ${fB(bs.cap,t)}`:''}</span></div>${bs.cap||bs.cost?`<div class="small" style="opacity:.92;margin-top:4px">${payback(t,bs)}</div>`:''}`
    :`<div class="lbl">大家一起花了</div>
    <div class="big" data-v="${vB(total,t)}" data-c="${vcOf(t)}">${fB(total,t)}</div>
    <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">${n} 人 · 人均 ${fB(Math.round(total/n),t)}</span></div>`}
@@ -643,7 +682,7 @@ function _listItems(t){
     const names=Object.keys({...payersOf(e),...sharesOf(e)}).map(id=>mname(t,id)).join(' ');
     return (e.title+' '+(e.note||'')+' '+cat(e.category)[2]+' '+names).toLowerCase().includes(q);
   });
-  if(!live(t).length)return BIZ(t)?`<div class="empty"><div class="e">🏪💰📦</div><p>还没有记录<br>点下面的 ＋ 记一笔收入或支出（进货、摊租…）</p></div>`:`<div class="empty"><div class="e">🍜🚕🎫</div><p>还没有账单<br>点下面的 ＋ 记一笔，或者 📷 直接拍收据</p></div>`;
+  if(!live(t).length)return BIZ(t)?`<div class="empty"><div class="e">🏪💰📦</div><p>还没有记录<br>先点下面的 ＋ 选 💼 投资，记下每人出了多少本金<br>之后再记进货、摊租和每天的收入</p></div>`:`<div class="empty"><div class="e">🍜🚕🎫</div><p>还没有账单<br>点下面的 ＋ 记一笔，或者 📷 直接拍收据</p></div>`;
   if(!ex.length)return `<div class="empty"><div class="e">🔍</div><p>没有找到匹配的账单</p></div>`;
   ex.sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt||0)-(a.createdAt||0));
   const groups={};ex.forEach(e=>(groups[e.date]=groups[e.date]||[]).push(e));
@@ -659,14 +698,14 @@ let _blC={k:'',v:null};
 function _blCache(t){const k=t.id+':'+t.expenses.length+':'+Math.max(0,...t.expenses.map(e=>e.updatedAt||0));if(_blC.k!==k)_blC={k,v:billLines(t)};return _blC.v}
 function rowHTML(t,e,me){
   if(e.type==='payment'){
-    return `<div class="row" data-act="edit" data-id="${e.id}"><div class="ico" style="--cc:#16a34a">💸</div><div class="mid"><div class="t">${esc(mname(t,e.from))} → ${esc(mname(t,e.to))}</div><div class="s">${PAYW(t)}${forTxt(t,e)?' · '+esc(forTxt(t,e)):''}${pstat(e)==='pending'?' · ⏳ 等对方确认':pstat(e)==='rejected'?' · ✗ 对方说没收到':' · ✓ 已确认'}</div></div><div class="amt"><b class="${pstat(e)==='confirmed'?'':'mut'}">${fmt(e.amount,e.currency)}</b></div></div>`;
+    return `<div class="row" data-act="edit" data-id="${e.id}"><div class="ico" style="--cc:#16a34a">💸</div><div class="mid"><div class="t">${e.from===e.to?esc(mname(t,e.from))+' 拿出分红':esc(mname(t,e.from))+' → '+esc(mname(t,e.to))}</div><div class="s">${e.payout?'分红':PAYW(t)}${forTxt(t,e)?' · '+esc(forTxt(t,e)):''}${pstat(e)==='pending'?' · ⏳ 等对方确认':pstat(e)==='rejected'?' · ✗ 对方说没收到':' · ✓ 已确认'}</div></div><div class="amt"><b class="${pstat(e)==='confirmed'?'':'mut'}">${fmt(e.amount,e.currency)}</b></div></div>`;
   }
   const c=cat(e.category),pids=Object.keys(e.payers);
   const payer=pids.length>1?`${pids.length} 人`:esc(mname(t,pids[0]));
   const n=Object.keys(sharesOf(e)).length;
   const foreign=e.currency!==t.base?` · ${fmt(e.amount,e.currency)}`:'';
   if(BIZ(t)){const v=baseTotal(e,t);
-    return `<div class="row" data-act="edit" data-id="${e.id}"><div class="ico" style="--cc:${CATCOL[e.category]||'#64748b'}">${c[1]}</div><div class="mid"><div class="t">${esc(e.title)}${e.receipt?' 📎':''}</div><div class="s">${e.capital?`${pids.map(p=>esc(mname(t,p))).join('、')} 投资${(()=>{const h=Object.keys(e.split.exact||{})[0];return h&&!(h in e.payers)?` · 钱在 ${esc(mname(t,h))} 那里`:''})()}`:activeM(t).length>1?payer+(e.income?' 收的':' 付的'):(e.income?'收入':'支出')}${e.currency!==t.base?' · '+fmt(e.amount,e.currency):''}</div></div><div class="amt"><b class="${e.capital?'':e.income?'pos':'neg'}">${e.capital?'':e.income?'+':'−'}${fB(v,t)}</b></div></div>`}
+    return `<div class="row" data-act="edit" data-id="${e.id}"><div class="ico" style="--cc:${CATCOL[e.category]||'#64748b'}">${c[1]}</div><div class="mid"><div class="t">${esc(e.title)}${e.receipt?' 📎':''}</div><div class="s">${e.capital?`${pids.map(p=>esc(mname(t,p))).join('、')} 投资${(()=>{const ks=Object.keys(e.split.exact||{}),h=ks[0];return ks.length===1&&(!(h in e.payers)||Object.keys(e.payers).length>1)?` · 钱都在 ${esc(mname(t,h))} 那里`:''})()}`:activeM(t).length>1?payer+(e.income?' 收的':' 付的'):(e.income?'收入':'支出')}${e.currency!==t.base?' · '+fmt(e.amount,e.currency):''}</div></div><div class="amt"><b class="${e.capital?'':e.income?'pos':'neg'}">${e.capital?'':e.income?'+':'−'}${fB(v,t)}</b></div></div>`}
   let right=`<b>${fB(baseTotal(e,t),t)}</b>`;
   if(me){const{paid,owed}=baseSplit(e,t);const net=(paid[me]||0)-(owed[me]||0);
     right=net>0?`<span class="pos">你借出<b>${fB(net,t)}</b></span>`:net<0?`<span class="neg">你欠<b>${fB(-net,t)}</b></span>`:`<span class="mut">不涉及<b style="font-weight:500">${fB(baseTotal(e,t),t)}</b></span>`;
@@ -727,7 +766,7 @@ function _balView(t){
   const pend=live(t).filter(e=>pstat(e)==='pending');
   const xbtn=x=>{if(pend.some(e=>e.from===x.from&&e.to===x.to))return `<span class="mut small" style="flex:none">⏳ 待确认</span>`;
     return x.from===me?`<button class="btn sm primary" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${BIZ(t)?'我已转':'我已还'}</button>`:x.to===me?`<button class="btn sm" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">已收到</button>`:''};
-  const pendCard=pend.length?`<div class="card" style="border:1.5px solid var(--pri)"><h3>⏳ 等待确认的还款</h3>${pend.map(e=>`<div class="xfer">${av(t,e.from)}<div class="n"><b>${esc(mname(t,e.from))}</b> 说已还给 <b>${esc(mname(t,e.to))}</b>${forTxt(t,e)?` <span class="mut small">（${esc(forTxt(t,e))}）</span>`:''}<br><b>${fmt(e.amount,e.currency)}</b> <span class="mut small">${relTime(e.updatedAt||0)}</span></div>${e.to===me?`<div style="display:flex;flex-direction:column;gap:6px;flex:none"><button class="btn sm primary" data-act="payConfirm" data-id="${e.id}">✓ 确认收到</button><button class="btn sm" data-act="payReject" data-id="${e.id}">没收到</button></div>`:e.from===me?`<button class="btn sm" data-act="edit" data-id="${e.id}">等 TA 确认…</button>`:'<span class="mut small" style="flex:none">等待确认</span>'}</div>`).join('')}</div>`:'';
+  const pendCard=pend.length?`<div class="card" style="border:1.5px solid var(--pri)"><h3>⏳ 等待确认的${PAYW(t)}</h3>${pend.map(e=>`<div class="xfer">${av(t,e.from)}<div class="n"><b>${esc(mname(t,e.from))}</b> 说已${BIZ(t)?(e.payout?'分红给':'转给'):'还给'} <b>${esc(mname(t,e.to))}</b>${forTxt(t,e)?` <span class="mut small">（${esc(forTxt(t,e))}）</span>`:''}<br><b>${fmt(e.amount,e.currency)}</b> <span class="mut small">${relTime(e.updatedAt||0)}</span></div>${e.to===me?`<div style="display:flex;flex-direction:column;gap:6px;flex:none"><button class="btn sm primary" data-act="payConfirm" data-id="${e.id}">✓ 确认收到</button><button class="btn sm" data-act="payReject" data-id="${e.id}">没收到</button></div>`:e.from===me?`<button class="btn sm" data-act="edit" data-id="${e.id}">等 TA 确认…</button>`:'<span class="mut small" style="flex:none">等待确认</span>'}</div>`).join('')}</div>`:'';
   const xrows=xs=>xs.map(x=>`<div class="xfer">${av(t,x.from)}<div class="n"><b>${esc(mname(t,x.from))}</b> 给 <b>${esc(mname(t,x.to))}</b><br><b class="${x.from===me?'neg':x.to===me?'pos':''}">${fB(x.amt,t)}</b></div>${av(t,x.to)}${xbtn(x)}</div>`).join('');
   const done=`<div class="empty" style="padding:16px"><div class="e">🎉</div><div>${BIZ(t)?'钱都分清了 👍':'大家都结清了，继续玩吧！'}</div></div>`;
   const tail=xs=>`${xs.length?`<button class="btn block" data-act="copySummary">📋 复制结算清单（发到群聊）</button>`:''}<button class="btn ghost block" data-act="settle">＋ 记录一笔${PAYW(t)}</button><p class="mut small" style="margin:4px 2px 0">${BIZ(t)?`💡 转账的人点「我已转」后，要等对方点「确认收到」才算数。${live(t).some(e=>e.capital)?'<br>💼 已经算上退还本金：如果现在结束，照这样转，每人就拿回自己的本金 + 分到的利润。':''}`:'💡 欠钱的人点「我已还」后，要等收钱的人点「确认收到」才算还清。'}</p>`;
@@ -744,6 +783,7 @@ function _balView(t){
     how=`<div class="card"><h3>🧾 每笔账单谁欠谁 <span class="mut small" style="font-weight:500">· 没有合并</span></h3>${bills||'<p class="mut">还没有账单</p>'}</div>
     <div class="card"><h3>🤝 两个人之间合计</h3>${xrows(xs)||done}${tail(xs)}</div>`;
   }
+  if(BIZ(t))return bizBalView(t,pendCard,simplify(b),xrows,done);
   return `${pendCard}${BIZ(t)?fundsCard(t):`<div class="card"><h3>👥 每个人的结余 <span class="mut small" style="font-weight:500">· 点名字看明细</span></h3>${rows||'<p class="mut">还没有成员</p>'}</div>`}
   <div class="card"><div class="switch"><div><b>简化债务</b><div class="mut small">${simp?'开：合并转账，让还款次数最少':'关：按每一笔账单分别显示谁欠谁'}</div></div><input type="checkbox" data-ts="simplify" ${simp?'checked':''}></div></div>
   ${how}`;
@@ -752,7 +792,7 @@ function _bizStats(t){
   const all=live(t).filter(e=>e.type!=='payment'),ex=all.filter(e=>!e.capital);
   const capM=capOf(t),capT=Object.values(capM).reduce((a,v)=>a+v,0),ms0=activeM(t);
   const capCard=capT?`<div class="card"><h3>💼 前期投资 <span class="mut small" style="font-weight:500">· 一共 ${fB(capT,t)}</span></h3>${ms0.filter(m=>capM[m.id]).map(m=>`<div class="mrow">${av(t,m.id)}<div class="n">${esc(m.name)} <span class="mut small">${Math.round(capM[m.id]/capT*100)}%</span></div><b>${fB(capM[m.id],t)}</b></div>`).join('')}
-    ${(()=>{const p=bizSum(t,ex).profit;return `<div style="margin-top:8px"><div class="small" style="display:flex;justify-content:space-between"><span>回本进度</span><b>${p>=capT?'🎉 已回本':Math.max(0,Math.round(p/capT*100))+'%'}</b></div><div class="bar"><i style="width:${Math.min(100,Math.max(0,p/capT*100))}%;background:var(--pos)"></i></div>${p<capT?`<div class="mut small">利润还差 ${fB(capT-Math.max(0,p),t)} 就回本</div>`:''}</div>`})()}
+    ${(()=>{const z=bizSum(t,ex),pc=z.cost?Math.min(100,Math.round(z.inc/z.cost*100)):100;return `<div style="margin-top:8px"><div class="small" style="display:flex;justify-content:space-between"><span>回本进度 <span class="mut">（卖的钱 ÷ 花的钱）</span></span><b>${z.profit>=0?'🎉 已回本':pc+'%'}</b></div><div class="bar"><i style="width:${pc}%;background:var(--pos)"></i></div><div class="mut small">${z.profit>=0?`本金都赚回来了，还净赚 ${fB(z.profit,t)}`:`再卖 ${fB(-z.profit,t)} 就回本`}</div></div>`})()}
     ${ms0.length>1?`<button class="btn sm block" data-act="sharesByCap" style="margin-top:8px">🤝 按投资比例设股份</button>`:''}</div>`:'';
   if(!ex.length)return capCard||`<div class="empty"><div class="e">📊</div><p>记几笔收入和支出之后，这里会算出利润</p></div>`;
   const{inc,cost,profit}=bizSum(t,ex),byCat={},byDay={},ms=activeM(t),gain={};
@@ -809,7 +849,7 @@ function setView(t){
    <label class="fld"><span>结算币种 ${hasEx?'（已有账单，不能更改）':''}</span><select data-ts="base" ${hasEx?'disabled':''}>${CUR.map(c=>`<option value="${c}" ${c===t.base?'selected':''}>${c} ${CURNAME[c]}</option>`).join('')}</select></label></div>
   <div class="card"><h3>👥 成员</h3>${me?`<button class="btn block" data-act="avatar" style="margin-top:0">${av(t,me)} 换我的头像</button>`:''}${ms}
    <div class="mem"><input id="newMember" placeholder="添加成员名字"><button class="btn sm primary" data-act="addMember">添加</button></div></div>
-  ${BIZ(t)&&activeM(t).length>1?`<div class="card"><h3>🤝 股份（怎么分利润）</h3><div class="mut small" style="margin:-4px 0 8px">填份数，例如 2 : 1 就是一个拿 2/3、一个拿 1/3。新记的收入和支出默认按这个分。</div>${Object.keys(capOf(t)).length?`<button class="btn sm" data-act="sharesByCap" style="margin:0 0 6px">💼 按每人投资比例设</button>`:''}${activeM(t).map(m=>{const tot=activeM(t).reduce((a,x)=>a+shareOf(t,x.id),0)||1;return `<div class="mrow">${av(t,m.id)}<div class="n">${esc(m.name)}</div><input data-ts="share" data-id="${m.id}" inputmode="decimal" value="${shareOf(t,m.id)}" style="width:70px"><span class="u">份 · ${Math.round(shareOf(t,m.id)/tot*100)}%</span></div>`}).join('')}</div>`:''}
+  ${BIZ(t)&&activeM(t).length>1?`<div class="card"><h3>🤝 股份（怎么分利润）</h3><div class="mut small" style="margin:-4px 0 8px">填份数，例如 2 : 1 就是一个拿 2/3、一个拿 1/3。收入和支出默认按这个分；改了股份，之前按股份分的也会一起更新。</div>${Object.keys(capOf(t)).length?`<button class="btn sm" data-act="sharesByCap" style="margin:0 0 6px">💼 按每人投资比例设</button>`:''}${activeM(t).map(m=>{const tot=activeM(t).reduce((a,x)=>a+shareOf(t,x.id),0)||1;return `<div class="mrow">${av(t,m.id)}<div class="n">${esc(m.name)}</div><input data-ts="share" data-id="${m.id}" inputmode="decimal" value="${shareOf(t,m.id)}" style="width:70px"><span class="u">份 · ${Math.round(shareOf(t,m.id)/tot*100)}%</span></div>`}).join('')}</div>`:''}
   <div class="card"><h3>🔔 通知</h3><div id="push-box"><div class="mut small">检查中…</div></div></div>
   <div class="card"><h3>🎨 我的主题色</h3><div class="mut small" style="margin:-4px 0 8px">只改你自己手机上的颜色</div><div class="themes">${themesHTML(S.prefs.theme||'mountain','setTheme')}</div></div>
   <div class="card"><button class="btn block" data-act="exportCSV" style="margin:0">📄 下载账单（Excel）</button></div>
@@ -937,7 +977,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=26;
+const APP_VER=28;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1026,13 +1066,13 @@ async function openInvite(){
   if(!t.code&&sb){t.code=await newCode();t.metaAt=now();save()}
   const pw=S.pw[t.id],link=location.origin+location.pathname+'#join='+t.code;
   const text=`一起来记账！「${t.name}」\n房间码：${t.code}${pw?`\n密码：${pw}`:''}\n打开 ${link}`;
-  openSheet(`<div class="sheet-head"><button data-act="closeSheet">完成</button><b>邀请朋友</b><span style="width:44px"></span></div>
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">完成</button><b>${BIZ(t)?'邀请伙伴':'邀请朋友'}</b><span style="width:44px"></span></div>
   <div class="sheet-body" style="text-align:center">
    <div class="mut small">房间码</div><div style="font-family:var(--display);font-size:46px;letter-spacing:8px;line-height:1.2">${esc(t.code||'——')}</div>
-   <div class="mut small" style="margin-top:6px">密码</div><div style="font-family:var(--display);font-size:26px;letter-spacing:3px">${pw?esc(pw):'<span class="mut small">（问创建旅行的人）</span>'}</div>
+   <div class="mut small" style="margin-top:6px">密码</div><div style="font-family:var(--display);font-size:26px;letter-spacing:3px">${pw?esc(pw):`<span class="mut small">（问创建${BIZ(t)?'生意':'旅行'}的人）</span>`}</div>
    <button class="btn primary block big" data-act="copyText" data-v="${esc(text)}" style="margin-top:18px">📋 复制邀请，发到群里</button>
    ${navigator.share?`<button class="btn block" data-act="shareText" data-v="${esc(text)}">📤 分享</button>`:''}
-   <p class="mut small">朋友打开旅账 → 加入旅行 → 输入房间码和密码</p></div>`);
+   <p class="mut small">${BIZ(t)?'伙伴':'朋友'}打开 ${APP_NAME} → 加入 → 输入房间码和密码</p></div>`);
 }
 
 /* ================= 账单编辑器 ================= */
@@ -1045,7 +1085,7 @@ function openEditor(id){
     if(e.type==='payment')return openPayment(e);
     if(!canEdit(t,e))return openView(e);
     const c=e.currency,s=v=>v==null||v===''?'':plain(v,c),pids=Object.keys(e.payers),sp=e.split;
-    ed={id,isNew:false,income:!!e.income,capital:!!e.capital,holder:e.capital?(Object.keys(e.split.exact||{}).length>1?'__self':Object.keys(e.split.exact||{})[0]):null,payCur:e.payCur||t.base,payCurSet:true,title:e.title,category:e.category,date:e.date,currency:c,amountStr:s(e.amount),rate:c===t.base?'':String(e.rate),
+    ed={id,isNew:false,splitOpen:BIZ(t)&&!e.capital&&!(sp.mode==='shares'&&sp.auto),income:!!e.income,capital:!!e.capital,holder:e.capital?(Object.keys(e.split.exact||{}).length>1?'__self':Object.keys(e.split.exact||{})[0]):null,payCur:e.payCur||t.base,payCurSet:true,title:e.title,category:e.category,date:e.date,currency:c,amountStr:s(e.amount),rate:c===t.base?'':String(e.rate),
       payMode:pids.length>1?'multi':'single',payer:pids[0],payers:mapObj(e.payers,s),mode:sp.mode,
       equal:sp.equal?[...sp.equal]:[...M],exact:mapObj(sp.exact||{},s),percent:mapObj(sp.percent||{},String),
       shares:sp.shares?mapObj(sp.shares,String):mapObj(ones(M),String),
@@ -1053,7 +1093,8 @@ function openEditor(id){
   }else{
     const c=t.lastCurrency||t.base;
     const biz=BIZ(t);
-    ed={id:null,isNew:true,income:biz,payCur:c,payCurSet:false,title:'',category:biz?'sales':'food',date:today(),currency:c,amountStr:'',rate:c===t.base?'':String(t.rates?.[c]||''),
+    const first=biz&&!live(t).some(e=>e.type!=='payment');
+    ed={id:null,isNew:true,income:biz&&!first,capital:first,payCur:c,payCurSet:false,title:'',category:biz?'sales':'food',date:today(),currency:c,amountStr:'',rate:c===t.base?'':String(t.rates?.[c]||''),
       payMode:'single',payer:me,payers:{},mode:biz?'shares':'equal',equal:[...M],exact:{},percent:{},shares:biz?Object.fromEntries(M.map(id=>[id,String(shareOf(t,id))])):mapObj(ones(M),String),
       items:[],extraStr:'',note:'',receipt:null};
   }
@@ -1081,7 +1122,7 @@ function renderEditor(focus){
   $('#sheet').innerHTML=`<div class="sheet-head"><button data-act="closeSheet">取消</button><b>${ed.isNew?'记一笔':biz?'编辑':'编辑账单'}</b><button class="go" data-act="edSave">保存</button></div>
   <div class="sheet-body">
    ${biz?`<div class="seg" style="margin-top:0"><button class="${inc?'on':''}" data-act="edInc" data-v="1">💰 收入</button><button class="${!inc&&!cap?'on':''}" data-act="edInc" data-v="0">🧾 支出</button><button class="${cap?'on':''}" data-act="edInc" data-v="cap">💼 投资</button></div>${cap?'<p class="mut small" style="margin:2px 2px 6px">前期谁出了多少本钱。投资不算成本，也不算利润；会显示每人投了多少、什么时候回本。</p>':''}`:''}
-   <div class="scanbar" style="margin-top:0">
+   <div class="scanbar" style="margin-top:0;${cap?'display:none':''}">
     <label class="btn sm primary" style="cursor:pointer;color:#fff">📷 拍收据自动填写<input type="file" accept="image/*" capture="environment" id="ed-receipt" hidden></label>
     <label class="btn sm" style="cursor:pointer">🖼️ 从相册选<input type="file" accept="image/*" id="ed-receipt2" hidden></label>
     ${ed.receipt?`<img class="thumb" src="${ed.receipt}" data-act="viewImg" style="width:44px;height:44px"><button class="btn sm" data-act="edDelReceipt">移除</button>`:''}</div>
@@ -1092,13 +1133,15 @@ function renderEditor(focus){
    ${c!==t.base?`<div class="ratebox">1 ${c} = <input data-f="rate" inputmode="decimal" placeholder="汇率" value="${esc(ed.rate)}"> ${t.base} <button class="btn sm" data-act="edRate">🔄 Wise</button><span id="ed-conv" class="mut small" style="width:100%"></span><span id="ed-rsrc" class="mut small" style="width:100%">${esc(ed.rateSrc||'')}</span></div>`:''}
    ${biz?'':`<label class="fld" style="margin-top:8px"><span>💱 大家还钱给付款人时用</span><select data-f="payCur">${[...new Set([t.base,c,ed.payCur,...tripCurs(t)])].map(x=>`<option value="${x}" ${x===ed.payCur?'selected':''}>${x} ${curName(x)}</option>`).join('')}</select></label>`}
    <div class="chips" style="margin-top:10px;${cap?'display:none':''}">${catsFor(t,inc).map(x=>`<button class="chip ${ed.category===x[0]?'on':''}" data-act="edCat" data-c="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>
+   ${cap&&!solo?`<div class="seg"><button class="${ed.payMode==='multi'?'':'on'}" data-act="edCapMode" data-v="single">👤 一个人出</button><button class="${ed.payMode==='multi'?'on':''}" data-act="edCapMode" data-v="multi">👥 大家一起出</button></div>`:''}
    <div class="grid2"><label class="fld"><span>日期</span><input type="date" data-f="date" value="${ed.date}"></label>
-    ${solo?'':`<label class="fld"><span>${cap?'谁投资的':inc?'钱在谁那里（谁收的）':'谁付的钱'}</span><select data-f="payer">${M.map(m=>`<option value="${m.id}" ${ed.payMode==='single'&&ed.payer===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="__multi" ${ed.payMode==='multi'?'selected':''}>${cap?'大家一起投资…':inc?'多人一起收…':'多人一起付…'}</option></select></label>`}</div>
+    ${solo||(cap&&ed.payMode==='multi')?'':`<label class="fld"><span>${cap?'谁投资的':inc?'钱在谁那里（谁收的）':'谁付的钱'}</span><select data-f="payer">${M.map(m=>`<option value="${m.id}" ${ed.payMode==='single'&&ed.payer===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}${cap?'':`<option value="__multi" ${ed.payMode==='multi'?'selected':''}>${inc?'多人一起收…':'多人一起付…'}</option>`}</select></label>`}</div>
    ${solo?'':cap&&ed.payMode==='multi'?multi.replace('每人付了多少','每人投了多少（没投的留空）'):cap?'':multi}
    ${cap&&!solo?(()=>{const mul=ed.payMode==='multi',h=ed.holder||(mul?'__self':ed.payer);return `<label class="fld"><span>${mul?'这些钱现在放在谁那里':'这笔钱现在放在谁那里（拿去买东西的人）'}</span><select data-f="holder">${mul?`<option value="__self" ${h==='__self'?'selected':''}>各自保管（钱还在自己那里）</option>`:''}${M.map(m=>`<option value="${m.id}" ${h===m.id?'selected':''}>${mul?'都交给 ':''}${esc(m.name)}${!mul&&m.id===ed.payer?'（自己保管）':''}</option>`).join('')}</select></label>`})():''}
-   ${solo||cap?'':`${biz?`<div class="mut small" style="margin:10px 2px -4px">${inc?'这笔收入怎么分':'这笔成本怎么分摊'}（默认按股份）</div>`:''}<div class="seg">${MODES.map(([k,l])=>`<button class="${ed.mode===k?'on':''}" data-act="edMode" data-m="${k}">${biz&&k==='shares'?'按股份':l}</button>`).join('')}</div>
+   ${biz&&!solo&&!cap&&!ed.splitOpen?`<button class="btn sm block" data-act="edSplitOpen" style="margin-top:10px;justify-content:space-between;display:flex">${ed.mode==='shares'&&activeM(t).every(m=>num(ed.shares[m.id])===shareOf(t,m.id))?`🤝 算进利润：按股份（${activeM(t).map(m=>esc(m.name)+' '+shareOf(t,m.id)).join(' : ')}）`:'🤝 这笔用了特别的分法'}<span class="mut">改 ›</span></button>`:''}
+   ${solo||cap||(biz&&!ed.splitOpen)?'':`${biz?`<div class="mut small" style="margin:10px 2px -4px">${inc?'这笔收入算谁的':'这笔成本算谁的'}（一般按股份就好）</div>`:''}<div class="seg">${MODES.map(([k,l])=>`<button class="${ed.mode===k?'on':''}" data-act="edMode" data-m="${k}">${biz&&k==='shares'?'按股份':l}</button>`).join('')}</div>
    <div id="ed-split">${split}</div>`}
-   <div class="preview" id="ed-preview" ${solo||cap?'style="display:none"':''}></div>
+   <div class="preview" id="ed-preview" ${solo||cap||(biz&&!ed.splitOpen)?'style="display:none"':''}></div>
    <label class="fld"><span>备注</span><textarea data-f="note" rows="2" placeholder="可选">${esc(ed.note)}</textarea></label>
    ${!ed.isNew&&ed.by?`<p class="mut small">最后由 ${esc(mname(trip(),ed.by))} 修改${ed.updatedAt?' · '+relTime(ed.updatedAt):''}</p>`:''}
    ${ed.isNew?'':`<button class="btn danger block" data-act="edDel">删除这笔${biz?'':'账单'}</button>`}
@@ -1142,6 +1185,7 @@ function edCompute(){
     if(A>0&&s!==A)err.push(`付款合计 ${fmt(s,c)}，和总额 ${fmt(A,c)} 不一致`)}
   const rate=c===t.base?1:num(ed.rate);
   if(c!==t.base&&!(rate>0))err.push(`请填写 ${c} → ${t.base} 汇率`);
+  if(BIZ(t)&&ed.mode==='shares'&&activeM(t).every(m=>num(ed.shares[m.id])===shareOf(t,m.id))&&Object.keys(split.shares||{}).every(id=>activeM(t).some(m=>m.id===id)))split.auto=true;
   const e={type:'expense',amount:A,currency:c,rate,payers,split};
   if(BIZ(t)&&ed.capital){e.capital=true;const er=err.filter(x=>!/分摊|份数|百分比|没分配|多分配|付款合计|请输入金额/.test(x));
     if(ed.payMode==='multi'){const ps={};for(const id in ed.payers){const v=mi(ed.payers[id]);if(v>0)ps[id]=v}
@@ -1225,7 +1269,7 @@ const stDisp=t=>stS.amt&&(stS.cur===t.base||stS.rate)?plain(inCur(t,stS.amt,stS.
 function updStSrc(){const el=$('#st-rsrc');if(!el)return;const t=trip(),c=stS.cur;
   if(c===t.base){el.textContent='';return}const a=toMinor($('#st-amt')?.value||'',c);
   el.innerHTML=`${stS.rate?`1 ${c} = ${+(+stS.rate).toPrecision(6)} ${t.base}`:''}${a>0&&stS.rate?` · ≈ <b>${fmt(!stS.typed&&stS.amt&&a===inCur(t,stS.amt,c,stS.rate)?stS.amt:Math.round(fromMinor(a,c)*stS.rate*10**digits(t.base)),t.base)}</b>`:''}<br>${esc(stS.rsrc||'')}`}
-function openSettle({id,from,to,amt,bill}={}){
+function openSettle({id,from,to,amt,bill,kind}={}){
   const t=trip(),me=S.me[t.id];
   if(!me){toast('👋 先在上面选一下你是谁');return}
   if(id){const e=t.expenses.find(x=>x.id===id);if(e)return openPayment(e)}
@@ -1233,22 +1277,23 @@ function openSettle({id,from,to,amt,bill}={}){
   const mode=to===me?'recv':'pay';
   const others=activeM(t).filter(m=>m.id!==me).map(m=>m.id);
   let other=mode==='pay'?(to||others.find(o=>suggestAmt(t,me,o))||others[0]):(from||others.find(o=>suggestAmt(t,o,me))||others[0]);
-  stS={mode,other,amt:+amt||(mode==='pay'?suggestAmt(t,me,other):suggestAmt(t,other,me)),bills:new Set(bill?[bill]:[]),cur:t.base,rate:1};
+  stS={mode,other,amt:+amt||(mode==='pay'?suggestAmt(t,me,other):suggestAmt(t,other,me)),bills:new Set(bill?[bill]:[]),cur:t.base,rate:1,kind:kind||''};
   const pc=billCur(t,stS.bills);if(pc!==t.base){openSheet('');stSetCur(pc)}else renderSettle();
 }
 function renderSettle(){
   const t=trip(),me=S.me[t.id],m=stS.mode;
   const opts=activeM(t).filter(x=>x.id!==me).map(x=>`<option value="${x.id}" ${x.id===stS.other?'selected':''}>${esc(x.name)}</option>`).join('');
-  const html=`<div class="sheet-head"><button data-act="closeSheet">取消</button><b>记录还款</b><button class="go" data-act="stSave">${m==='pay'?'我已还':'确认收到'}</button></div>
+  const html=`<div class="sheet-head"><button data-act="closeSheet">取消</button><b>${stS.kind==='payout'?'💸 分红':stS.kind==='move'?'🧾 报销':BIZ(t)?'记录转账':'记录还款'}</b><button class="go" data-act="stSave">${m==='pay'?(BIZ(t)?'我已转':'我已还'):'确认收到'}</button></div>
   <div class="sheet-body">
-   <div class="seg" style="margin-top:0"><button class="${m==='pay'?'on':''}" data-act="stMode" data-m="pay">💸 我还钱给别人</button><button class="${m==='recv'?'on':''}" data-act="stMode" data-m="recv">💰 别人还我钱</button></div>
-   <label class="fld"><span>${m==='pay'?'还给谁':'谁还给我'}</span><select id="st-other">${opts}</select></label>
+   <div class="seg" style="margin-top:0"><button class="${m==='pay'?'on':''}" data-act="stMode" data-m="pay">💸 ${BIZ(t)?'我转钱给别人':'我还钱给别人'}</button><button class="${m==='recv'?'on':''}" data-act="stMode" data-m="recv">💰 ${BIZ(t)?'别人转钱给我':'别人还我钱'}</button></div>
+   ${BIZ(t)&&!stS.kind?`<label class="mrow" style="cursor:pointer;margin:0 0 6px"><input type="checkbox" id="st-payout" ${stS.kind==='payout'?'checked':''} style="width:20px;height:20px;flex:none"><span class="n">这是分红<span class="mut small">（钱离开生意，变成个人的）</span></span></label>`:''}
+   <label class="fld"><span>${BIZ(t)?(m==='pay'?'转给谁':'谁转给我'):m==='pay'?'还给谁':'谁还给我'}</span><select id="st-other">${opts}</select></label>
    ${pickBillsHTML(t)}
    <div class="amtrow"><select id="st-cur">${[...new Set([stS.cur,...tripCurs(t)])].map(c=>`<option value="${c}" ${c===stS.cur?'selected':''}>${c}</option>`).join('')}</select><input class="bigamt" id="st-amt" inputmode="decimal" placeholder="0" value="${stDisp(t)}"></div>
    ${stS.cur!==t.base?`<div id="st-rsrc" class="mut small" style="margin:-4px 4px 8px"></div>`:''}
    ${stS.bills.size&&billCur(t,stS.bills)!==t.base?`<div class="mut small" style="margin:-2px 4px 8px">💱 这笔账单说好用 ${billCur(t,stS.bills)} 还</div>`:''}
    <label class="fld"><span>日期</span><input type="date" id="st-date" value="${today()}"></label>
-   <div class="banner small">${m==='pay'?'⏳ 保存后会通知对方，<b>等 TA 点「确认收到」才算还清</b>。实际转账请用微信 / 支付宝 / PayID 完成。':'✓ 你自己确认收到钱，马上算还清，并通知对方。'}</div></div>`;
+   <div class="banner small">${m==='pay'?'⏳ 保存后会通知对方，<b>等 TA 点「确认收到」才算还清</b>。实际转账用银行转账 / DuitNow / 电子钱包完成就好。':'✓ 你自己确认收到钱，马上算还清，并通知对方。'}</div></div>`;
   if($('#sheet'))$('#sheet').innerHTML=html;else openSheet(html);updStSrc();
 }
 function settleLines(t){const me=S.me[t.id],from=stS.mode==='pay'?me:stS.other,to=stS.mode==='pay'?stS.other:me,BL=billLines(t);
@@ -1268,15 +1313,16 @@ function stSave(){
   if(!(amount>0))return toast('请输入金额');
   const pay=stS.mode==='pay',from=pay?me:other,to=pay?other:me;
   const dup=live(t).find(x=>x.type==='payment'&&x.from===from&&x.to===to&&x.amount===amount&&x.currency===cur&&pstat(x)!=='rejected'&&now()-(x.createdAt||0)<30*60000);
-  if(dup&&!confirm(`${relTime(dup.createdAt)}已经记过一笔一样的还款（${mname(t,from)} → ${mname(t,to)} ${fmt(amount,cur)}）。\n确定还要再记一笔吗？`))return;
+  if(dup&&!confirm(`${relTime(dup.createdAt)}已经记过一笔一样的${PAYW(t)}（${mname(t,from)} → ${mname(t,to)} ${fmt(amount,cur)}）。\n确定还要再记一笔吗？`))return;
   if(stS.saving)return;stS.saving=true;
   const before=Object.values(balances(t)).some(v=>v);
-  const e={id:uid(),createdAt:now(),type:'payment',from,to,amount,bills:[...(stS.bills||[])],currency:cur,rate,title:'还款',category:'settle',date:$('#st-date').value||today(),updatedAt:now(),by:me,createdBy:me,status:pay?'pending':'confirmed'};
+  const po=BIZ(t)&&(stS.kind==='payout'||(!stS.kind&&$('#st-payout')?.checked));
+  const e={id:uid(),createdAt:now(),type:'payment',from,to,amount,bills:[...(stS.bills||[])],currency:cur,rate,title:po?'分红':stS.kind==='move'?'报销':BIZ(t)?'转账':'还款',...(po?{payout:true}:{}),category:'settle',date:$('#st-date').value||today(),updatedAt:now(),by:me,createdBy:me,status:pay?'pending':'confirmed'};
   if(!pay)e.confirmedAt=now();
   t.expenses.push(e);flashIds.add(e.id);buzz();
   save();closeSheet();render();
   if(!e.bills.length)delete e.bills;const ft=forTxt(t,e)?`（${forTxt(t,e)}）`:'';
-  if(pay){toast(`⏳ 已通知 ${mname(t,to)}，等 TA 确认收到`);pushTo(t,[to],`💸 ${mname(t,me)} 还你钱啦`,`${mname(t,me)} 说已还你 ${fmt(amount,cur)}${ft}，点开确认一下有没有收到`,`?trip=${t.id}&tab=bal`,e.id)}
+  if(pay){toast(`⏳ 已通知 ${mname(t,to)}，等 TA 确认收到`);pushTo(t,[to],BIZ(t)?`💸 ${mname(t,me)} ${e.title==='转账'?'转钱给你':e.title+'给你'}`:`💸 ${mname(t,me)} 还你钱啦`,`${mname(t,me)} 说已${BIZ(t)?(e.title==='转账'?'转给':e.title+'给'):'还'}你 ${fmt(amount,cur)}${ft}，点开确认一下有没有收到`,`?trip=${t.id}&tab=bal`,e.id)}
   else{celebrate(t,before,'已确认收到 ✓');pushTo(t,[from],'✅ 还款已确认',`${mname(t,me)} 确认收到了你的 ${fmt(amount,cur)}${ft}`,`?trip=${t.id}&tab=bal`,e.id)}
 }
 function celebrate(t,before,msg){if(before&&!Object.values(balances(t)).some(v=>v)){confetti();buzz([20,60,20]);toast('🎉 全部结清！')}else toast(msg)}
@@ -1403,8 +1449,11 @@ function backup(){const t=trip();download(`${t.name}-备份.json`,JSON.stringify
 function summaryText(t){
   const b=balances(t),xs=t.simplify!==false?simplify(b):pairwise(t);
   const total=live(t).filter(e=>e.type!=='payment').reduce((a,e)=>a+baseTotal(e,t),0);
-  if(BIZ(t)){const z=bizSum(t);return `【${t.name}】分账清单\n营业额 ${fmt(z.inc,t.base)} · 成本 ${fmt(z.cost,t.base)} · 利润 ${fmt(z.profit,t.base)}\n\n`+xs.map(x=>`${mname(t,x.from)} → ${mname(t,x.to)}  ${fmt(x.amt,t.base)}`).join('\n')+'\n\n— 来自 旅账'}
-  return `【${t.name}】结算清单\n总花费 ${fmt(total,t.base)} · ${activeM(t).length} 人\n\n`+xs.map(x=>`${mname(t,x.from)} → ${mname(t,x.to)}  ${fmt(x.amt,t.base)}`).join('\n')+'\n\n— 来自 旅账';
+  if(BIZ(t)){const z=bizSum(t),f=funds(t),cs=simplify(b);
+    return `【${t.name}】账目\n营业额 ${fmt(z.inc,t.base)} · 成本 ${fmt(z.cost,t.base)} · 利润 ${fmt(z.profit,t.base)}${z.cap?`\n投资 ${fmt(z.cap,t.base)} · ${payback(t,z).replace(/^🎉 /,'')}`:''}\n\n`+
+      activeM(t).map(m=>`${m.name}：${f.cap[m.id]?`本金 ${fmt(f.cap[m.id],t.base)}，`:''}分到利润 ${fmt(f.gain[m.id]||0,t.base)}${f.wd[m.id]?`，已分红 ${fmt(f.wd[m.id],t.base)}`:''}，手上 ${fmt(f.held[m.id]||0,t.base)}`).join('\n')+
+      (cs.length?'\n\n如果现在结业，这样转：\n'+cs.map(x=>`${mname(t,x.from)} → ${mname(t,x.to)}  ${fmt(x.amt,t.base)}`).join('\n'):'')+'\n\n— 来自 '+APP_NAME}
+  return `【${t.name}】结算清单\n总花费 ${fmt(total,t.base)} · ${activeM(t).length} 人\n\n`+xs.map(x=>`${mname(t,x.from)} → ${mname(t,x.to)}  ${fmt(x.amt,t.base)}`).join('\n')+'\n\n— 来自 '+APP_NAME;
 }
 
 function deleteExpense(id){
@@ -1476,8 +1525,11 @@ const ACT={
     const old=S.me[t.id]&&mem(t,S.me[t.id]);if(old&&old.id!==m.id&&old.device===DEV){old.device=null;old.updatedAt=now()}
     m.device=DEV;m.updatedAt=now();S.me[t.id]=m.id;save();render();pushSyncMe()},
   sharesByCap(){const t=trip(),c=capOf(t),tot=Object.values(c).reduce((a,v)=>a+v,0);if(!tot)return toast('还没有记投资');
-    if(!confirm('把股份改成每人投资的比例？\n'+activeM(t).map(m=>`${m.name}：${Math.round((c[m.id]||0)/tot*100)}%`).join('\n')+'\n\n只影响之后新记的收入和支出。'))return;
-    t.shares=Object.fromEntries(activeM(t).map(m=>[m.id,+((c[m.id]||0)/tot*100).toFixed(2)]));t.metaAt=now();save();render();toast('✓ 股份已按投资比例设好')},
+    if(!confirm('把股份改成每人投资的比例？\n'+activeM(t).map(m=>`${m.name}：${Math.round((c[m.id]||0)/tot*100)}%`).join('\n')+'\n\n之前「按股份」分的收入和支出也会一起按新股份算。'))return;
+    t.shares=Object.fromEntries(activeM(t).map(m=>[m.id,+((c[m.id]||0)/tot*100).toFixed(2)]));t.sharesOk=true;t.metaAt=now();applyShares(t);save();render();toast('✓ 股份已按投资比例设好')},
+  sharesKeep(){const t=trip();t.sharesOk=true;t.metaAt=now();save();render();toast('好的，利润按现在的股份分')},
+  edCapMode(el){ed.payMode=el.dataset.v;if(ed.payMode==='multi'&&!Object.keys(ed.payers).length&&ed.amountStr)ed.payers={[ed.payer]:ed.amountStr};renderEditor();buzz(8)},
+  edSplitOpen(){ed.splitOpen=true;renderEditor()},
   edInc(el){const t=trip();ed.capital=el.dataset.v==='cap';ed.income=el.dataset.v==='1';if(ed.capital){renderEditor();buzz(8);return}if(!catsFor(t,ed.income).some(c=>c[0]===ed.category))ed.category=catsFor(t,ed.income)[0][0];renderEditor();buzz(8)},
   add(){const t=trip();if(!S.me[t.id]){toast('👋 先在上面选一下你是谁');scrollTo({top:0,behavior:'smooth'});return}openEditor(null)},
   avatar(){openAvatar()},
@@ -1530,7 +1582,15 @@ const ACT={
   scanItems(){applyScanItems();renderEditor()},
   rescan(el){if(ed&&ed.scanFile)scanReceipt(ed.scanFile,el.dataset.l)},
   restore(el){const t=trip(),e=t.expenses.find(x=>x.id===el.dataset.id);if(!e)return;if(!canEdit(t,e))return toast(lockMsg(t,e));e.deleted=false;e.updatedAt=now();e.by=S.me[t.id]||null;flashIds.add(e.id);save();render();toast('已恢复「'+e.title+'」')},
-  settle(el){closeSheet();openSettle({from:el.dataset.from,to:el.dataset.to||undefined,amt:el.dataset.amt,bill:el.dataset.bill})},
+  settle(el){closeSheet();openSettle({from:el.dataset.from,to:el.dataset.to||undefined,amt:el.dataset.amt,bill:el.dataset.bill,kind:el.dataset.kind})},
+  selfPayout(el){const t=trip(),me=S.me[t.id],max=+el.dataset.amt;if(!me||!(max>0))return;
+    openSheet(`<div class="sheet-head"><button data-act="closeSheet">取消</button><b>💸 拿分红</b><button class="go" data-act="selfPayoutGo" data-max="${max}">我拿了</button></div>
+    <div class="sheet-body"><p class="mut" style="margin-top:0">从你手上的生意资金里拿出来，变成你自己的钱。最多可以拿 <b>${fmt(max,t.base)}</b>，想留些周转就少拿一点。</p>
+     <div class="amtrow"><select disabled><option>${t.base}</option></select><input class="bigamt" id="po-amt" inputmode="decimal" value="${plain(max,t.base)}"></div></div>`)},
+  selfPayoutGo(el){const t=trip(),me=S.me[t.id],a=toMinor($('#po-amt').value,t.base),max=+el.dataset.max;
+    if(!(a>0))return toast('请输入金额');if(a>max&&!confirm(`比你分到的利润多了 ${fmt(a-max,t.base)}，多拿的会算你先借走。继续？`))return;closeSheet();
+    const e={id:uid(),createdAt:now(),type:'payment',payout:true,from:me,to:me,amount:a,currency:t.base,rate:1,title:'分红',category:'settle',date:today(),updatedAt:now(),by:me,createdBy:me,status:'confirmed',confirmedAt:now()};
+    t.expenses.push(e);flashIds.add(e.id);save();render();toast(`✓ 已记录：你拿了 ${fmt(a,t.base)} 分红`);buzz()},
   memberEdit(el){closeSheet();openEditor(el.dataset.id)},
   stSave,
   stDel(el){closeSheet();deleteExpense(el.dataset.id)},
@@ -1544,7 +1604,7 @@ const ACT={
   async syncNow(){await refreshCurrent();closeSheet();toast(syncState==='ok'?'☁️ 已是最新':'同步失败，稍后重试')},
   importSheet:openImport,
   async copyText(el){toast(await copy(el.dataset.v)?'已复制 ✓':'复制失败，请长按文本框手动复制')},
-  async shareText(el){try{await navigator.share({title:'旅账同步',text:el.dataset.v})}catch{}},
+  async shareText(el){try{await navigator.share({title:APP_NAME,text:el.dataset.v})}catch{}},
   async pasteImport(){try{$('#imp-text').value=await navigator.clipboard.readText()}catch{toast('请长按输入框手动粘贴')}},
   doImport(){const v=$('#imp-text').value;if(!v.trim())return toast('先粘贴同步码');doImport(v)},
   exportCSV,backup,
@@ -1609,7 +1669,7 @@ document.addEventListener('change',async ev=>{const el=ev.target,t=trip();
     if(k==='base'){t.base=el.value;t.metaAt=now()}
     if(k==='simplify'){t.simplify=el.checked;t.metaAt=now()}
     if(k==='mode'){t.mode=el.value;if(el.value==='biz'&&tEmoji(t)==='🧳')t.emoji='🏪';if(el.value==='trip'&&t.emoji==='🏪')t.emoji='🧳';t.metaAt=now()}
-    if(k==='share'){const v=num(el.value);t.shares={...(t.shares||{}),[el.dataset.id]:v>=0&&el.value.trim()!==''?v:1};t.metaAt=now()}
+    if(k==='share'){const v=num(el.value);t.shares={...(t.shares||{}),[el.dataset.id]:v>=0&&el.value.trim()!==''?v:1};t.sharesOk=true;t.metaAt=now();applyShares(t)}
     if(k==='mname'){const m=mem(t,el.dataset.id);m.name=el.value.trim()||m.name;m.updatedAt=now()}
     save();render();
   }

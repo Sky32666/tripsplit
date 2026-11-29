@@ -1,4 +1,4 @@
--- 旅账：在 Supabase 的 SQL Editor 里整段运行一次
+-- 合账（原名旅账）：在 Supabase 的 SQL Editor 里整段运行一次
 -- 一张表存所有东西：每一行是一个旅行 / 成员 / 账单，data 里是完整内容
 create table if not exists ts_rows (
   id text primary key,

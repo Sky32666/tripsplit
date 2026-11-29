@@ -1,4 +1,4 @@
-// 旅账 · 锁屏推送（和慢慢来同一套做法）
+// 合账 · 锁屏推送（和慢慢来同一套做法）
 // App 里有人记账 / 还钱 / 确认收款时调用这里，推送给同一个旅行里相关的人
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";

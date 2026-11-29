@@ -1,4 +1,4 @@
--- 旅账 · 锁屏推送：记录每台手机在每个旅行里是谁、推送地址是什么
+-- 合账（原名旅账） · 锁屏推送：记录每台手机在每个旅行里是谁、推送地址是什么
 -- 在 Supabase 的 SQL Editor 里整段运行一次
 create table if not exists ts_push (
   endpoint text not null,        -- 这台手机的推送地址
