@@ -317,15 +317,21 @@ const CUR=['CNY','USD','EUR','JPY','KRW','HKD','TWD','MOP','SGD','MYR','THB','VN
 const CURNAME={CNY:'人民币',USD:'美元',EUR:'欧元',JPY:'日元',KRW:'韩元',HKD:'港币',TWD:'新台币',MOP:'澳门元',SGD:'新加坡元',MYR:'马币',THB:'泰铢',VND:'越南盾',IDR:'印尼盾',PHP:'菲律宾比索',AUD:'澳元',NZD:'纽币',GBP:'英镑',CAD:'加元',CHF:'瑞郎'};
 const COLORS=['#2f6b5a','#b8733a','#6b5b95','#3f6f8f','#a0525e','#5f7f3a','#8a6a3b','#2f5d6b','#7a4f6b','#4a5551','#9a5b2c','#55703a'];
 const EMOJI=['🧳','🏝️','🗻','🏙️','🏕️','🚗','✈️','🍣','🎌','🌸','🏖️','🎡','🗼','⛩️','🐫','🚢'];
-const THEMES={mountain:{name:'旅途',icon:'✈️',c:['#2f6b5a','#6f957f'],bg:'#eef2ee'},lake:{name:'湖畔',icon:'🛶',c:['#2f5d6b','#7fa6ae'],bg:'#ebf1f3'},maple:{name:'秋日',icon:'🍂',c:['#9a5b2c','#d39a62'],bg:'#f6efe7'},night:{name:'夜空',icon:'🌙',c:['#2d3b4a','#61788a'],bg:'#eceff3'},
-  sea:{name:'海边',icon:'🏖️',c:['#2c6470','#86b3b0'],bg:'#eaf3f2'},tea:{name:'抹茶',icon:'🍵',c:['#55703a','#a3b98a'],bg:'#f0f3e8'},sand:{name:'沙丘',icon:'🐫',c:['#8a6a3b','#c9ac7c'],bg:'#f5f0e6'},stone:{name:'石板',icon:'🪨',c:['#4a5551','#8d9a95'],bg:'#eff0ef'}};
+const THEMES={mountain:{name:'鼠尾草',icon:'🌿',c:['#2f6b5a','#6f957f'],bg:'#eef2ee'},lake:{name:'雾蓝',icon:'💧',c:['#2f5d6b','#7fa6ae'],bg:'#ebf1f3'},maple:{name:'焦糖',icon:'🍯',c:['#9a5b2c','#d39a62'],bg:'#f6efe7'},night:{name:'墨蓝',icon:'🌙',c:['#2d3b4a','#61788a'],bg:'#eceff3'},
+  sea:{name:'青瓷',icon:'🫖',c:['#2c6470','#86b3b0'],bg:'#eaf3f2'},tea:{name:'抹茶',icon:'🍵',c:['#55703a','#a3b98a'],bg:'#f0f3e8'},sand:{name:'奶茶',icon:'🧋',c:['#8a6a3b','#c9ac7c'],bg:'#f5f0e6'},stone:{name:'石墨',icon:'✏️',c:['#4a5551','#8d9a95'],bg:'#eff0ef'}};
 function applyTheme(th){const rs=document.documentElement.style;rs.setProperty('--pri',th.c[0]);rs.setProperty('--pri2',th.c[1]);rs.setProperty('--tbg',th.bg);
   const dark=matchMedia('(prefers-color-scheme: dark)').matches,mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=dark?getComputedStyle(document.body||document.documentElement).backgroundColor||th.bg:th.bg}
 const tripStart=t=>t.start||live(t).filter(e=>e.type!=='payment').map(e=>e.date).sort()[0]||null;
 const tEmoji=t=>!t.emoji||t.emoji==='⛰️'?'🧳':t.emoji;
 const theme=t=>THEMES[typeof S!=='undefined'&&S.prefs&&S.prefs.theme]||THEMES.mountain;
 const themesHTML=(cur,act)=>Object.entries(THEMES).map(([k,v])=>`<button class="th ${cur===k?'on':''}" style="--a:${v.c[0]};--b:${v.c[1]}" data-act="${act}" data-k="${k}">${v.icon}<br>${v.name}</button>`).join('');
-function greeting(){const h=new Date().getHours();return h<5?'夜深了 🌙 早点休息':h<11?'早安 ☀️ 今天去哪儿玩？':h<14?'午饭吃点好的 🍜':h<18?'下午茶时间 🧋':h<22?'晚上好 🌆 今天开心吗？':'夜深了 🌙 早点休息'}
+// 问候语看场合：首页通用，旅行和生意各说各的
+function greeting(t){const h=new Date().getHours(),m=!t?'home':BIZ(t)?'biz':'trip';
+  if(h<5||h>=22)return m==='biz'?'夜深了 🌙 收档辛苦了':'夜深了 🌙 早点休息';
+  if(h<11)return{home:'早安 ☀️',trip:'早安 ☀️ 今天去哪儿玩？',biz:'早安 ☀️ 今天也开张大吉'}[m];
+  if(h<14)return m==='biz'?'午市加油 💪':'午饭吃点好的 🍜';
+  if(h<18)return m==='biz'?'下午好 🧋 记得补货':'下午茶时间 🧋';
+  return m==='biz'?'晚上好 🌆 生意兴隆':'晚上好 🌆 今天开心吗？'}
 const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
 
 const _dg={};
@@ -624,10 +630,10 @@ function homeView(){
   return `<header class="top"><div class="brand">${APP_NAME}<small>一起花的钱、一起做的生意，都算清楚</small></div></header>
   <main class="wrap">
   <div class="hello-card">${greeting()}</div>
-  ${cards||`<div class="empty"><div class="e">🧳✈️🏝️</div><p>和朋友出去玩，谁付了钱、谁欠谁<br>和伙伴摆摊，本金、利润、分红<br>都交给 ${APP_NAME} 算清楚 🎉</p></div>`}
+  ${cards||`<div class="empty"><img src="icon.svg" alt="" width="92" height="92" style="display:block;margin:0 auto 10px;border-radius:22px;box-shadow:var(--sh)"><p>和朋友出去玩，谁付了钱、谁欠谁<br>和伙伴摆摊，本金、利润、分红<br>都交给 ${APP_NAME} 算清楚 🎉</p></div>`}
   <div class="grid2"><button class="btn primary block big" data-act="newTrip" data-m="trip" style="margin:0">✈️ 创建旅行</button><button class="btn primary block big" data-act="newTrip" data-m="biz" style="margin:0">🏪 创建生意</button></div>
   <button class="btn block big" data-act="joinSheet">🔑 加入（房间码）</button>
-  ${!ids.length?`<p class="mut small" style="text-align:center">朋友创建了旅行？问 TA 要<b>房间码和密码</b>，点「加入」</p>`:''}
+  ${!ids.length?`<p class="mut small" style="text-align:center">朋友或伙伴已经建好了？问 TA 要<b>房间码和密码</b>，点「加入」</p>`:''}
   </main>`;
 }
 function tripView(t){const p=_vc;_vc=['list','bal','stats'].includes(view.tab)?wantVC(t):null;try{return _tripView(t)}finally{_vc=p}}
@@ -650,7 +656,7 @@ function _tripView(t){
   <button class="icon" data-act="invite" title="邀请朋友" id="syncdot">${syncIcon(t)}</button></header>
   <main class="wrap">${who}<div id="pushban"></div>${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">💸 有 <b>${pendingFor(t,me).length} 笔${PAYW(t)}</b>等你确认收到 ›</div>`:''}
   <section class="hero">
-   <div class="hero-row"><span class="stamp">${biz?'🏪':th.icon} ${dayLbl}</span><span class="greet">${greeting()}</span></div>
+   <div class="hero-row"><span class="stamp">${biz?'🏪':'✈️'} ${dayLbl}</span><span class="greet">${greeting(t)}</span></div>
    ${biz?`<div class="lbl">利润${bs.profit<0?'（目前亏本）':''}</div>
    <div class="big" data-v="${vB(bs.profit,t)}" data-c="${vcOf(t)}">${fB(bs.profit,t)}</div>
    <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">营业额 ${fB(bs.inc,t)} · 成本 ${fB(bs.cost,t)}${bs.cap?` · 投资 ${fB(bs.cap,t)}`:''}</span></div>${bs.cap||bs.cost?`<div class="small" style="opacity:.92;margin-top:4px">${payback(t,bs)}</div>`:''}`
@@ -977,7 +983,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=28;
+const APP_VER=29;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
