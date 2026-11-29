@@ -652,7 +652,7 @@ function rowHTML(t,e,me){
   const n=Object.keys(sharesOf(e)).length;
   const foreign=e.currency!==t.base?` · ${fmt(e.amount,e.currency)}`:'';
   if(BIZ(t)){const v=baseTotal(e,t);
-    return `<div class="row" data-act="edit" data-id="${e.id}"><div class="ico" style="--cc:${CATCOL[e.category]||'#64748b'}">${c[1]}</div><div class="mid"><div class="t">${esc(e.title)}${e.receipt?' 📎':''}</div><div class="s">${e.capital?`${payer} 投资${(()=>{const h=Object.keys(e.split.exact||{})[0];return h&&!(h in e.payers)?` · 钱在 ${esc(mname(t,h))} 那里`:''})()}`:activeM(t).length>1?payer+(e.income?' 收的':' 付的'):(e.income?'收入':'支出')}${e.currency!==t.base?' · '+fmt(e.amount,e.currency):''}</div></div><div class="amt"><b class="${e.capital?'':e.income?'pos':'neg'}">${e.capital?'':e.income?'+':'−'}${fB(v,t)}</b></div></div>`}
+    return `<div class="row" data-act="edit" data-id="${e.id}"><div class="ico" style="--cc:${CATCOL[e.category]||'#64748b'}">${c[1]}</div><div class="mid"><div class="t">${esc(e.title)}${e.receipt?' 📎':''}</div><div class="s">${e.capital?`${pids.map(p=>esc(mname(t,p))).join('、')} 投资${(()=>{const h=Object.keys(e.split.exact||{})[0];return h&&!(h in e.payers)?` · 钱在 ${esc(mname(t,h))} 那里`:''})()}`:activeM(t).length>1?payer+(e.income?' 收的':' 付的'):(e.income?'收入':'支出')}${e.currency!==t.base?' · '+fmt(e.amount,e.currency):''}</div></div><div class="amt"><b class="${e.capital?'':e.income?'pos':'neg'}">${e.capital?'':e.income?'+':'−'}${fB(v,t)}</b></div></div>`}
   let right=`<b>${fB(baseTotal(e,t),t)}</b>`;
   if(me){const{paid,owed}=baseSplit(e,t);const net=(paid[me]||0)-(owed[me]||0);
     right=net>0?`<span class="pos">你借出<b>${fB(net,t)}</b></span>`:net<0?`<span class="neg">你欠<b>${fB(-net,t)}</b></span>`:`<span class="mut">不涉及<b style="font-weight:500">${fB(baseTotal(e,t),t)}</b></span>`;
@@ -923,7 +923,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=24;
+const APP_VER=25;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1031,7 +1031,7 @@ function openEditor(id){
     if(e.type==='payment')return openPayment(e);
     if(!canEdit(t,e))return openView(e);
     const c=e.currency,s=v=>v==null||v===''?'':plain(v,c),pids=Object.keys(e.payers),sp=e.split;
-    ed={id,isNew:false,income:!!e.income,capital:!!e.capital,holder:e.capital?Object.keys(e.split.exact||{})[0]:null,payCur:e.payCur||t.base,payCurSet:true,title:e.title,category:e.category,date:e.date,currency:c,amountStr:s(e.amount),rate:c===t.base?'':String(e.rate),
+    ed={id,isNew:false,income:!!e.income,capital:!!e.capital,holder:e.capital?(Object.keys(e.split.exact||{}).length>1?'__self':Object.keys(e.split.exact||{})[0]):null,payCur:e.payCur||t.base,payCurSet:true,title:e.title,category:e.category,date:e.date,currency:c,amountStr:s(e.amount),rate:c===t.base?'':String(e.rate),
       payMode:pids.length>1?'multi':'single',payer:pids[0],payers:mapObj(e.payers,s),mode:sp.mode,
       equal:sp.equal?[...sp.equal]:[...M],exact:mapObj(sp.exact||{},s),percent:mapObj(sp.percent||{},String),
       shares:sp.shares?mapObj(sp.shares,String):mapObj(ones(M),String),
@@ -1074,14 +1074,14 @@ function renderEditor(focus){
    ${scanBox()}
    <input class="in" data-f="title" placeholder="${biz?(cap?'例如：开店本金':inc?'例如：今天卖了 50 份':'例如：进货鸡蛋、面粉'):'买了什么？例如：晚餐烧肉'}" value="${esc(ed.title)}" style="font-size:17px">
    <div class="amtrow"><select data-f="currency">${[...new Set([...CUR,...WISE_CUR,c])].map(x=>`<option value="${x}" ${x===c?'selected':''}>${x}</option>`).join('')}</select>
-    ${ed.mode==='items'?`<div class="bigamt" id="ed-total"></div>`:`<input class="bigamt" data-f="amountStr" inputmode="decimal" placeholder="0" value="${esc(ed.amountStr)}">`}</div>
+    ${ed.mode==='items'||(BIZ(t)&&ed.capital&&ed.payMode==='multi')?`<div class="bigamt" id="ed-total"></div>`:`<input class="bigamt" data-f="amountStr" inputmode="decimal" placeholder="0" value="${esc(ed.amountStr)}">`}</div>
    ${c!==t.base?`<div class="ratebox">1 ${c} = <input data-f="rate" inputmode="decimal" placeholder="汇率" value="${esc(ed.rate)}"> ${t.base} <button class="btn sm" data-act="edRate">🔄 Wise</button><span id="ed-conv" class="mut small" style="width:100%"></span><span id="ed-rsrc" class="mut small" style="width:100%">${esc(ed.rateSrc||'')}</span></div>`:''}
    ${biz?'':`<label class="fld" style="margin-top:8px"><span>💱 大家还钱给付款人时用</span><select data-f="payCur">${[...new Set([t.base,c,ed.payCur,...tripCurs(t)])].map(x=>`<option value="${x}" ${x===ed.payCur?'selected':''}>${x} ${curName(x)}</option>`).join('')}</select></label>`}
    <div class="chips" style="margin-top:10px;${cap?'display:none':''}">${catsFor(t,inc).map(x=>`<button class="chip ${ed.category===x[0]?'on':''}" data-act="edCat" data-c="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>
    <div class="grid2"><label class="fld"><span>日期</span><input type="date" data-f="date" value="${ed.date}"></label>
-    ${solo?'':`<label class="fld"><span>${cap?'谁投资的':inc?'钱在谁那里（谁收的）':'谁付的钱'}</span><select data-f="payer">${M.map(m=>`<option value="${m.id}" ${ed.payMode==='single'&&ed.payer===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}${cap?'':`<option value="__multi" ${ed.payMode==='multi'?'selected':''}>${inc?'多人一起收…':'多人一起付…'}</option>`}</select></label>`}</div>
-   ${solo||cap?'':multi}
-   ${cap&&!solo?`<label class="fld"><span>这笔钱现在放在谁那里（拿去买东西的人）</span><select data-f="holder">${M.map(m=>`<option value="${m.id}" ${(ed.holder||ed.payer)===m.id?'selected':''}>${esc(m.name)}${m.id===ed.payer?'（自己保管）':''}</option>`).join('')}</select></label>`:''}
+    ${solo?'':`<label class="fld"><span>${cap?'谁投资的':inc?'钱在谁那里（谁收的）':'谁付的钱'}</span><select data-f="payer">${M.map(m=>`<option value="${m.id}" ${ed.payMode==='single'&&ed.payer===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="__multi" ${ed.payMode==='multi'?'selected':''}>${cap?'大家一起投资…':inc?'多人一起收…':'多人一起付…'}</option></select></label>`}</div>
+   ${solo?'':cap&&ed.payMode==='multi'?multi.replace('每人付了多少','每人投了多少（没投的留空）'):cap?'':multi}
+   ${cap&&!solo?(()=>{const mul=ed.payMode==='multi',h=ed.holder||(mul?'__self':ed.payer);return `<label class="fld"><span>${mul?'这些钱现在放在谁那里':'这笔钱现在放在谁那里（拿去买东西的人）'}</span><select data-f="holder">${mul?`<option value="__self" ${h==='__self'?'selected':''}>各自保管（钱还在自己那里）</option>`:''}${M.map(m=>`<option value="${m.id}" ${h===m.id?'selected':''}>${mul?'都交给 ':''}${esc(m.name)}${!mul&&m.id===ed.payer?'（自己保管）':''}</option>`).join('')}</select></label>`})():''}
    ${solo||cap?'':`${biz?`<div class="mut small" style="margin:10px 2px -4px">${inc?'这笔收入怎么分':'这笔成本怎么分摊'}（默认按股份）</div>`:''}<div class="seg">${MODES.map(([k,l])=>`<button class="${ed.mode===k?'on':''}" data-act="edMode" data-m="${k}">${biz&&k==='shares'?'按股份':l}</button>`).join('')}</div>
    <div id="ed-split">${split}</div>`}
    <div class="preview" id="ed-preview" ${solo||cap?'style="display:none"':''}></div>
@@ -1129,7 +1129,12 @@ function edCompute(){
   const rate=c===t.base?1:num(ed.rate);
   if(c!==t.base&&!(rate>0))err.push(`请填写 ${c} → ${t.base} 汇率`);
   const e={type:'expense',amount:A,currency:c,rate,payers,split};
-  if(BIZ(t)&&ed.capital){e.capital=true;const h=ed.holder||ed.payer;e.payers={[ed.payer]:A};e.split={mode:'exact',exact:{[h]:A}};return{e,err:err.filter(x=>!/分摊|份数|百分比|没分配|多分配|付款合计/.test(x)),A}}
+  if(BIZ(t)&&ed.capital){e.capital=true;const er=err.filter(x=>!/分摊|份数|百分比|没分配|多分配|付款合计|请输入金额/.test(x));
+    if(ed.payMode==='multi'){const ps={};for(const id in ed.payers){const v=mi(ed.payers[id]);if(v>0)ps[id]=v}
+      A=Object.values(ps).reduce((a,v)=>a+v,0);e.amount=A;e.payers=ps;if(!(A>0))er.unshift('填一下每人投了多少');
+      const h=ed.holder&&ed.holder!=='__self'?ed.holder:null;e.split={mode:'exact',exact:h?{[h]:A}:{...ps}}}
+    else{if(!(A>0))er.unshift('请输入金额');const h=ed.holder&&ed.holder!=='__self'?ed.holder:ed.payer;e.payers={[ed.payer]:A};e.split={mode:'exact',exact:{[h]:A}}}
+    return{e,err:er,A}}
   if(ed.income&&BIZ(t))e.income=true;
   return{e,err,A};
 }
@@ -1459,7 +1464,7 @@ const ACT={
   sharesByCap(){const t=trip(),c=capOf(t),tot=Object.values(c).reduce((a,v)=>a+v,0);if(!tot)return toast('还没有记投资');
     if(!confirm('把股份改成每人投资的比例？\n'+activeM(t).map(m=>`${m.name}：${Math.round((c[m.id]||0)/tot*100)}%`).join('\n')+'\n\n只影响之后新记的收入和支出。'))return;
     t.shares=Object.fromEntries(activeM(t).map(m=>[m.id,+((c[m.id]||0)/tot*100).toFixed(2)]));t.metaAt=now();save();render();toast('✓ 股份已按投资比例设好')},
-  edInc(el){const t=trip();ed.capital=el.dataset.v==='cap';ed.income=el.dataset.v==='1';if(ed.capital){ed.payMode='single';renderEditor();buzz(8);return}if(!catsFor(t,ed.income).some(c=>c[0]===ed.category))ed.category=catsFor(t,ed.income)[0][0];renderEditor();buzz(8)},
+  edInc(el){const t=trip();ed.capital=el.dataset.v==='cap';ed.income=el.dataset.v==='1';if(ed.capital){renderEditor();buzz(8);return}if(!catsFor(t,ed.income).some(c=>c[0]===ed.category))ed.category=catsFor(t,ed.income)[0][0];renderEditor();buzz(8)},
   add(){const t=trip();if(!S.me[t.id]){toast('👋 先在上面选一下你是谁');scrollTo({top:0,behavior:'smooth'});return}openEditor(null)},
   avatar(){openAvatar()},
   invite(){openInvite()},
@@ -1568,7 +1573,7 @@ document.addEventListener('input',ev=>{const el=ev.target;
 document.addEventListener('change',async ev=>{const el=ev.target,t=trip();
   if(ed&&el.tagName==='SELECT'&&el.dataset.f){
     if(el.dataset.f==='payCur'){ed.payCur=el.value;ed.payCurSet=true}
-    else if(el.dataset.f==='holder'){ed.holder=el.value}
+    else if(el.dataset.f==='holder'){ed.holder=el.value;edPreview()}
     else if(el.dataset.f==='currency'){ed.currency=el.value;if(!ed.payCurSet)ed.payCur=el.value;ed.rate=el.value===t.base?'':String(t.rates?.[el.value]||'');ed.rateSrc='';renderEditor();autoRate(!ed.isNew)}
     else if(el.dataset.f==='payer'){if(el.value==='__multi'){ed.payMode='multi';if(!Object.keys(ed.payers).length&&ed.amountStr)ed.payers={[ed.payer]:ed.amountStr}}else{ed.payMode='single';ed.payer=el.value}renderEditor()}
   }
