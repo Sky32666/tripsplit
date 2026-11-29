@@ -261,6 +261,20 @@ const PAYW=t=>BIZ(t)?'转账':'还款';
 // 生意：营业额 / 成本 / 利润（都用本位币）
 function bizSum(t,arr){let inc=0,cost=0,cap=0;for(const e of arr||live(t))if(e.type!=='payment'){const v=baseTotal(e,t);if(e.capital)cap+=v;else if(e.income)inc+=v;else cost+=v}return{inc,cost,cap,profit:inc-cost}}
 // 每个人投资了多少（本金）
+// 生意资金现在在谁手上：拿着的本金 + 收到的钱 − 付出去的钱 ± 互相转账
+function funds(t){const held={},gain={},cap=capOf(t);t.members.forEach(m=>{held[m.id]=0;gain[m.id]=0});
+  for(const e of eff(t)){const T=baseTotal(e,t);
+    if(e.type==='payment'){held[e.from]=(held[e.from]||0)-T;held[e.to]=(held[e.to]||0)+T;continue}
+    const{paid,owed}=baseSplit(e,t);
+    if(e.capital){for(const k in owed)held[k]=(held[k]||0)+owed[k]}
+    else if(e.income){for(const k in owed)held[k]=(held[k]||0)+owed[k];for(const k in paid)gain[k]=(gain[k]||0)+paid[k]}
+    else{for(const k in paid)held[k]=(held[k]||0)-paid[k];for(const k in owed)gain[k]=(gain[k]||0)-owed[k]}}
+  return{held,gain,cap}}
+function fundsCard(t){const{held,gain,cap}=funds(t),me=S.me[t.id];
+  const ms=t.members.filter(m=>!m.deleted||held[m.id]||cap[m.id]);const tot=ms.reduce((a,m)=>a+(held[m.id]||0),0);const solo=activeM(t).length<2;
+  return `<div class="card"><h3>💰 资金在谁手上 <span class="mut small" style="font-weight:500">· 一共 ${fB(tot,t)}</span></h3>
+  ${ms.map(m=>{const h=held[m.id]||0,c=cap[m.id]||0,g=gain[m.id]||0;return `<div class="brow" data-act="memberSheet" data-id="${m.id}">${av(t,m.id,'lg')}<div class="n">${esc(m.name)}${me===m.id?' <span class="mut small">（我）</span>':''}<div class="mut small" style="font-weight:500">${c?`本金 ${fB(c,t)} · `:''}${solo?'利润':'分到利润'} ${g<0?'−':'+'}${fB(Math.abs(g),t)}</div></div><div style="text-align:right;flex:none">${h<0?`<span class="neg small">自己垫了</span><br><b class="neg">${fB(-h,t)}</b>`:`<span class="mut small">手上还有</span><br><b>${fB(h,t)}</b>`}</div></div>`}).join('')}
+  <p class="mut small" style="margin:6px 2px 0">手上资金 = 拿着的本金 + 收到的钱 − 付出去的钱。${solo?'':'照下面转账之后，每人手上就刚好是「自己的本金 + 分到的利润」。'}</p></div>`}
 function capOf(t){const r={};for(const e of live(t))if(e.capital){const{paid}=baseSplit(e,t);for(const k in paid)r[k]=(r[k]||0)+paid[k]}return r}
 const CUR=['CNY','USD','EUR','JPY','KRW','HKD','TWD','MOP','SGD','MYR','THB','VND','IDR','PHP','AUD','NZD','GBP','CAD','CHF'];
 const CURNAME={CNY:'人民币',USD:'美元',EUR:'欧元',JPY:'日元',KRW:'韩元',HKD:'港币',TWD:'新台币',MOP:'澳门元',SGD:'新加坡元',MYR:'马币',THB:'泰铢',VND:'越南盾',IDR:'印尼盾',PHP:'菲律宾比索',AUD:'澳元',NZD:'纽币',GBP:'英镑',CAD:'加元',CHF:'瑞郎'};
@@ -561,7 +575,7 @@ function homeView(){
   const ids=S.order.filter(id=>S.trips[id]),th=theme();
   const cards=ids.map(id=>{const t=S.trips[id],me=S.me[id];
     const total=live(t).filter(e=>e.type!=='payment').reduce((a,e)=>a+baseTotal(e,t),0);
-    let bal='';if(me){const b=balances(t)[me]||0;bal=b>0?`<span class="pos">${BIZ(t)?'伙伴该给你':'别人欠你'} ${fmt(b,t.base)}</span>`:b<0?`<span class="neg">${BIZ(t)?'你该转给伙伴':'你欠别人'} ${fmt(-b,t.base)}</span>`:`<span class="mut">${BIZ(t)?'':'已结清 ✓'}</span>`}
+    let bal='';if(me){const b=balances(t)[me]||0;bal=BIZ(t)?(()=>{const h=funds(t).held[me]||0;return h<0?`<span class="neg">你自己垫了 ${fmt(-h,t.base)}</span>`:`<span class="mut">你手上资金 ${fmt(h,t.base)}</span>`})():b>0?`<span class="pos">别人欠你 ${fmt(b,t.base)}</span>`:b<0?`<span class="neg">你欠别人 ${fmt(-b,t.base)}</span>`:`<span class="mut">已结清 ✓</span>`}
     const un=unreadCount(t);
     return `<div class="postcard" data-act="open" data-id="${id}" style="--a:${th.c[0]};--b:${th.c[1]}">
       <div class="pc-top"><span class="pc-emoji">${tEmoji(t)}</span><span class="pc-stamp">${t.code?'🔑 '+t.code:th.icon}</span></div>
@@ -587,7 +601,7 @@ function _tripView(t){
   const biz=BIZ(t),bs=biz?bizSum(t):null;
   const dayLbl=biz?(first&&dayDiff(first,today())>=0?`开张第 ${dayDiff(first,today())+1} 天`:'准备开张'):!first?'准备出发 ✈️':dn>1?`Day ${dn}`:dn===1?'Day 1 出发啦':dn===0?'明天出发 ✈️':`还有 ${-dn+1} 天出发`;
   let meLine='';
-  if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}（我）</span><b>${biz?(n<2?'一个人做，全归你 💪':b>0?'伙伴该给你 '+fB(b,t)+' 💰':b<0?'你该转给伙伴 '+fB(-b,t):'账已分清 ✓'):b>0?'别人欠你 '+fB(b,t)+' 💰':b<0?'你欠别人 '+fB(-b,t):'已结清 ✓'}</b></div>`}
+  if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}（我）</span><b>${biz?(()=>{const h=funds(t).held[me]||0;return h<0?'你自己垫了 '+fB(-h,t):'你手上资金 '+fB(h,t)})():b>0?'别人欠你 '+fB(b,t)+' 💰':b<0?'你欠别人 '+fB(-b,t):'已结清 ✓'}</b></div>`}
   const who=me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>先选一下你是谁</b>，才能记账和还钱 ›</div>`;
   const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>withVC(t,_statsView),feed:feedView,set:setView}[view.tab](t);
   const un=unreadCount(t);
@@ -718,7 +732,7 @@ function _balView(t){
   const done=`<div class="empty" style="padding:16px"><div class="e">🎉</div><div>${BIZ(t)?'钱都分清了 👍':'大家都结清了，继续玩吧！'}</div></div>`;
   const tail=xs=>`${xs.length?`<button class="btn block" data-act="copySummary">📋 复制结算清单（发到群聊）</button>`:''}<button class="btn ghost block" data-act="settle">＋ 记录一笔${PAYW(t)}</button><p class="mut small" style="margin:4px 2px 0">${BIZ(t)?`💡 转账的人点「我已转」后，要等对方点「确认收到」才算数。${live(t).some(e=>e.capital)?'<br>💼 已经算上退还本金：如果现在结束，照这样转，每人就拿回自己的本金 + 分到的利润。':''}`:'💡 欠钱的人点「我已还」后，要等收钱的人点「确认收到」才算还清。'}</p>`;
   let how;
-  if(BIZ(t)&&activeM(t).length<2)return `<div class="card"><div class="empty" style="padding:16px"><div class="e">💪</div><p>一个人做生意，赚的全归你，不用分账。<br>想和伙伴合伙？去 ⚙️ 设置 加成员，再填股份。</p></div></div>`;
+  if(BIZ(t)&&activeM(t).length<2)return fundsCard(t)+`<div class="card"><div class="empty" style="padding:16px"><div class="e">💪</div><p>一个人做生意，赚的全归你，不用分账。<br>想和伙伴合伙？去 ⚙️ 设置 加成员，再填股份。</p></div></div>`;
   if(simp){const xs=simplify(b);how=`<div class="card"><h3>💸 ${BIZ(t)?'怎么分钱':'怎么还钱'} <span class="mut small" style="font-weight:500">· 已合并成最少转账</span></h3>${xrows(xs)||done}${tail(xs)}</div>`}
   else{
     const BL=billLines(t);
@@ -730,7 +744,7 @@ function _balView(t){
     how=`<div class="card"><h3>🧾 每笔账单谁欠谁 <span class="mut small" style="font-weight:500">· 没有合并</span></h3>${bills||'<p class="mut">还没有账单</p>'}</div>
     <div class="card"><h3>🤝 两个人之间合计</h3>${xrows(xs)||done}${tail(xs)}</div>`;
   }
-  return `${pendCard}<div class="card"><h3>👥 每个人的结余 <span class="mut small" style="font-weight:500">· 点名字看明细</span></h3>${rows||'<p class="mut">还没有成员</p>'}</div>
+  return `${pendCard}${BIZ(t)?fundsCard(t):`<div class="card"><h3>👥 每个人的结余 <span class="mut small" style="font-weight:500">· 点名字看明细</span></h3>${rows||'<p class="mut">还没有成员</p>'}</div>`}
   <div class="card"><div class="switch"><div><b>简化债务</b><div class="mut small">${simp?'开：合并转账，让还款次数最少':'关：按每一笔账单分别显示谁欠谁'}</div></div><input type="checkbox" data-ts="simplify" ${simp?'checked':''}></div></div>
   ${how}`;
 }
@@ -923,7 +937,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=25;
+const APP_VER=26;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
