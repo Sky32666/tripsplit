@@ -188,6 +188,7 @@ h3{margin:2px 0 10px;font-size:15.5px;font-weight:800}
 div.bigamt{color:var(--mut);display:flex;align-items:center;overflow:hidden;white-space:nowrap}
 .ratebox{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--chip);border-radius:14px;padding:9px 11px;font-size:14px}
 .ratebox input{width:100px;min-width:0;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:6px 8px}
+.monh{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 2px;font-size:17px}.monh span{font-size:13px;opacity:.7}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .grid2 .fld{margin:6px 0}
 @media (max-width:380px){.grid2{grid-template-columns:minmax(0,1fr)}}
@@ -253,10 +254,16 @@ const CATCOL={food:'#f97316',transport:'#3b82f6',stay:'#8b5cf6',ticket:'#ec4899'
 const BIZ_IN=[['sales','💰','营业额'],['order','📦','订单 / 批发'],['otherin','🎁','其他收入']];
 const BIZ_OUT=[['stock','🥚','进货 / 材料'],['rent','🏪','摊位租金'],['pack','🛍️','包装耗材'],['transport','🚕','交通'],['equip','🧰','设备'],['wage','👷','人工'],['ads','📣','宣传'],['fee','💳','手续费'],['other','📌','其他']];
 const CAP_CAT=['capital','💼','投资 / 本金'];
-Object.assign(CATCOL,{capital:'#2f5d6b',sales:'#16a34a',order:'#0d9488',otherin:'#65a30d',stock:'#f97316',rent:'#8b5cf6',pack:'#eab308',equip:'#3b82f6',wage:'#ec4899',ads:'#14b8a6',fee:'#a16207'});
-const cat=k=>k==='capital'?CAP_CAT:CATS.find(c=>c[0]===k)||BIZ_IN.find(c=>c[0]===k)||BIZ_OUT.find(c=>c[0]===k)||CATS[CATS.length-1];
+// 日常模式：生活开销的类别
+const LIFE_CATS=[['food','🍜','餐饮'],['grocery','🥬','买菜 / 超市'],['transport','🚗','交通 / 油钱'],['home','🏠','房租 / 房贷'],['bills','💡','水电网 / 话费'],['daily','🧻','日用品'],['shop','🛍️','购物'],['fun','🎬','娱乐'],['health','💊','医疗'],['kids','🧸','孩子 / 宠物'],['gift','🎁','人情 / 红包'],['other','📌','其他']];
+Object.assign(CATCOL,{home:'#8b5cf6',bills:'#0ea5e9',daily:'#a3a3a3',health:'#ef4444',kids:'#f472b6',gift:'#dc2626',capital:'#2f5d6b',sales:'#16a34a',order:'#0d9488',otherin:'#65a30d',stock:'#f97316',rent:'#8b5cf6',pack:'#eab308',equip:'#3b82f6',wage:'#ec4899',ads:'#14b8a6',fee:'#a16207'});
+const cat=k=>k==='capital'?CAP_CAT:(S.cur&&LIFE(S.trips[S.cur])&&LIFE_CATS.find(c=>c[0]===k))||CATS.find(c=>c[0]===k)||LIFE_CATS.find(c=>c[0]===k)||BIZ_IN.find(c=>c[0]===k)||BIZ_OUT.find(c=>c[0]===k)||CATS[CATS.length-1];
 const BIZ=t=>!!t&&t.mode==='biz';
-const catsFor=(t,inc)=>BIZ(t)?(inc?BIZ_IN:BIZ_OUT):CATS;
+const LIFE=t=>!!t&&t.mode==='life';
+const ym=d=>d.slice(0,7),thisMonth=()=>ym(today());
+const monTot=(t,m)=>live(t).filter(e=>e.type!=='payment'&&ym(e.date)===m).reduce((a,e)=>a+baseTotal(e,t),0);
+const prevMon=m=>{let[y,mo]=m.split('-').map(Number);mo--;if(!mo){mo=12;y--}return y+'-'+String(mo).padStart(2,'0')};
+const catsFor=(t,inc)=>BIZ(t)?(inc?BIZ_IN:BIZ_OUT):LIFE(t)?LIFE_CATS:CATS;
 const shareOf=(t,id)=>{const r=(t.shares||{})[id];if(r==null||r==='')return 1;const v=+r;return v>=0?v:1}; // 0 = 不分利润（例如只出力不出钱时可以改）
 const PAYW=t=>BIZ(t)?'转账':'还款';
 // 生意：营业额 / 成本 / 利润（都用本位币）
@@ -326,12 +333,12 @@ const tEmoji=t=>!t.emoji||t.emoji==='⛰️'?'🧳':t.emoji;
 const theme=t=>THEMES[typeof S!=='undefined'&&S.prefs&&S.prefs.theme]||THEMES.mountain;
 const themesHTML=(cur,act)=>Object.entries(THEMES).map(([k,v])=>`<button class="th ${cur===k?'on':''}" style="--a:${v.c[0]};--b:${v.c[1]}" data-act="${act}" data-k="${k}">${v.icon}<br>${v.name}</button>`).join('');
 // 问候语看场合：首页通用，旅行和生意各说各的
-function greeting(t){const h=new Date().getHours(),m=!t?'home':BIZ(t)?'biz':'trip';
+function greeting(t){const h=new Date().getHours(),m=!t?'home':BIZ(t)?'biz':LIFE(t)?'life':'trip';
   if(h<5||h>=22)return m==='biz'?'夜深了 🌙 收档辛苦了':'夜深了 🌙 早点休息';
-  if(h<11)return{home:'早安 ☀️',trip:'早安 ☀️ 今天去哪儿玩？',biz:'早安 ☀️ 今天也开张大吉'}[m];
+  if(h<11)return{home:'早安 ☀️',trip:'早安 ☀️ 今天去哪儿玩？',biz:'早安 ☀️ 今天也开张大吉',life:'早安 ☀️ 早餐吃了吗？'}[m];
   if(h<14)return m==='biz'?'午市加油 💪':'午饭吃点好的 🍜';
   if(h<18)return m==='biz'?'下午好 🧋 记得补货':'下午茶时间 🧋';
-  return m==='biz'?'晚上好 🌆 生意兴隆':'晚上好 🌆 今天开心吗？'}
+  return m==='biz'?'晚上好 🌆 生意兴隆':m==='life'?'晚上好 🌆 今天辛苦了':'晚上好 🌆 今天开心吗？'}
 const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
 
 const _dg={};
@@ -625,13 +632,13 @@ function homeView(){
     return `<div class="postcard" data-act="open" data-id="${id}" style="--a:${th.c[0]};--b:${th.c[1]}">
       <div class="pc-top"><span class="pc-emoji">${tEmoji(t)}</span><span class="pc-stamp">${t.code?'🔑 '+t.code:th.icon}</span></div>
       <div class="pc-body"><div class="pc-name">${esc(t.name)}${un?` <span class="badge" style="position:static;display:inline-block;border:0">${un}</span>`:''}</div>
-      <div class="pc-meta">${avStack(t)}<span>${BIZ(t)?(z=>z.prior?`🏪 连之前赚的 ${fmt(z.net,t.base)}`:`🏪 利润 ${fmt(z.profit,t.base)}`)(bizSum(t)):`${activeM(t).length} 人 · 一共 ${fmt(total,t.base)}`}</span></div>
+      <div class="pc-meta">${avStack(t)}<span>${BIZ(t)?(z=>z.prior?`🏪 连之前赚的 ${fmt(z.net,t.base)}`:`🏪 利润 ${fmt(z.profit,t.base)}`)(bizSum(t)):LIFE(t)?`🏠 这个月 ${fmt(monTot(t,thisMonth()),t.base)}`:`${activeM(t).length} 人 · 一共 ${fmt(total,t.base)}`}</span></div>
       <div class="pc-bal">${bal}</div></div></div>`}).join('');
-  return `<header class="top"><div class="brand">${APP_NAME}<small>一起花的钱、一起做的生意，都算清楚</small></div></header>
+  return `<header class="top"><div class="brand">${APP_NAME}<small>旅行、日常、做生意，都算清楚</small></div></header>
   <main class="wrap">
   <div class="hello-card">${greeting()}</div>
-  ${cards||`<div class="empty"><img src="icon.svg" alt="" width="92" height="92" style="display:block;margin:0 auto 10px;border-radius:22px;box-shadow:var(--sh)"><p>和朋友出去玩，谁付了钱、谁欠谁<br>和伙伴摆摊，本金、利润、分红<br>都交给 ${APP_NAME} 算清楚 🎉</p></div>`}
-  <div class="grid2"><button class="btn primary block big" data-act="newTrip" data-m="trip" style="margin:0">✈️ 创建旅行</button><button class="btn primary block big" data-act="newTrip" data-m="biz" style="margin:0">🏪 创建生意</button></div>
+  ${cards||`<div class="empty"><img src="icon.svg" alt="" width="92" height="92" style="display:block;margin:0 auto 10px;border-radius:22px;box-shadow:var(--sh)"><p>和朋友出去玩，谁付了钱、谁欠谁<br>自己或和家人的日常开销，每月花多少<br>和伙伴摆摊，本金、利润、分红<br>都交给 ${APP_NAME} 算清楚 🎉</p></div>`}
+  <div class="mut small" style="margin:6px 4px">＋ 新建一个账本</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><button class="btn primary block big" data-act="newTrip" data-m="trip" style="margin:0;padding-left:4px;padding-right:4px">✈️ 旅行</button><button class="btn primary block big" data-act="newTrip" data-m="life" style="margin:0;padding-left:4px;padding-right:4px">🏠 日常</button><button class="btn primary block big" data-act="newTrip" data-m="biz" style="margin:0;padding-left:4px;padding-right:4px">🏪 生意</button></div>
   <button class="btn block big" data-act="joinSheet">🔑 加入（房间码）</button>
   ${!ids.length?`<p class="mut small" style="text-align:center">朋友或伙伴已经建好了？问 TA 要<b>房间码和密码</b>，点「加入」</p>`:''}
   </main>`;
@@ -644,9 +651,11 @@ function _tripView(t){
   const total=ex.reduce((a,e)=>a+baseTotal(e,t),0),n=activeM(t).length||1;
   const first=tripStart(t),dn=first?dayDiff(first,today())+1:0;
   const biz=BIZ(t),bs=biz?bizSum(t):null;
-  const dayLbl=biz?(first&&dayDiff(first,today())>=0?`开张第 ${dayDiff(first,today())+1} 天`:'准备开张'):!first?'准备出发 ✈️':dn>1?`Day ${dn}`:dn===1?'Day 1 出发啦':dn===0?'明天出发 ✈️':`还有 ${-dn+1} 天出发`;
+  const life=LIFE(t),solo=activeM(t).length<2,mt=life?monTot(t,thisMonth()):0,td=life?live(t).filter(e=>e.type!=='payment'&&e.date===today()).reduce((a,e)=>a+baseTotal(e,t),0):0;
+  const dayLbl=life?`${new Date().getMonth()+1} 月`:biz?(first&&dayDiff(first,today())>=0?`开张第 ${dayDiff(first,today())+1} 天`:'准备开张'):!first?'准备出发 ✈️':dn>1?`Day ${dn}`:dn===1?'Day 1 出发啦':dn===0?'明天出发 ✈️':`还有 ${-dn+1} 天出发`;
   let meLine='';
-  if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}（我）</span><b>${biz?(()=>{const h=funds(t).held[me]||0;return h<0?'你自己垫了 '+fB(-h,t):'你手上资金 '+fB(h,t)})():b>0?'别人欠你 '+fB(b,t)+' 💰':b<0?'你欠别人 '+fB(-b,t):'已结清 ✓'}</b></div>`}
+  if(me&&life&&solo)meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}</span><b>${td?'今天花了 '+fB(td,t):'今天还没花钱 👍'}</b></div>`;
+  else if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}（我）</span><b>${biz?(()=>{const h=funds(t).held[me]||0;return h<0?'你自己垫了 '+fB(-h,t):'你手上资金 '+fB(h,t)})():b>0?'别人欠你 '+fB(b,t)+' 💰':b<0?'你欠别人 '+fB(-b,t):'已结清 ✓'}</b></div>`}
   const who=me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>先选一下你是谁</b>，才能记账和还钱 ›</div>`;
   const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>withVC(t,_statsView),feed:feedView,set:setView}[view.tab](t);
   const un=unreadCount(t);
@@ -656,10 +665,13 @@ function _tripView(t){
   <button class="icon" data-act="invite" title="邀请朋友" id="syncdot">${syncIcon(t)}</button></header>
   <main class="wrap">${who}<div id="pushban"></div>${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">💸 有 <b>${pendingFor(t,me).length} 笔${PAYW(t)}</b>等你确认收到 ›</div>`:''}
   <section class="hero">
-   <div class="hero-row"><span class="stamp">${biz?'🏪':'✈️'} ${dayLbl}</span><span class="greet">${greeting(t)}</span></div>
+   <div class="hero-row"><span class="stamp">${biz?'🏪':life?'🏠':'✈️'} ${dayLbl}</span><span class="greet">${greeting(t)}</span></div>
    ${biz?`<div class="lbl">${bs.prior?`连之前赚的一共${bs.net<0?'（亏本了）':''}`:`利润${bs.profit<0?'（目前亏本）':''}`}</div>
    <div class="big" data-v="${vB(bs.prior?bs.net:bs.profit,t)}" data-c="${vcOf(t)}">${fB(bs.prior?bs.net:bs.profit,t)}</div>
    <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">营业额 ${fB(bs.inc,t)} · 成本 ${fB(bs.cost,t)}${bs.cap?` · 投资 ${fB(bs.cap,t)}`:''}${bs.prior?` · 之前赚的 ${fB(bs.prior,t)}`:''}</span></div>${bs.cap||bs.cost?`<div class="small" style="opacity:.92;margin-top:4px">${payback(t,bs)}</div>`:''}`
+   :life?`<div class="lbl">这个月${solo?'':'一起'}花了</div>
+   <div class="big" data-v="${vB(mt,t)}" data-c="${vcOf(t)}">${fB(mt,t)}</div>
+   <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${solo?'':avStack(t)}<span class="small" style="opacity:.92">上个月 ${fB(monTot(t,prevMon(thisMonth())),t)}${solo?'':` · ${n} 人`}${!solo||!td?'':''}</span></div>`
    :`<div class="lbl">大家一起花了</div>
    <div class="big" data-v="${vB(total,t)}" data-c="${vcOf(t)}">${fB(total,t)}</div>
    <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">${n} 人 · 人均 ${fB(Math.round(total/n),t)}</span></div>`}
@@ -673,7 +685,7 @@ function _tripView(t){
 }
 function listView(t){
   return `<div class="search"><input id="search" type="search" placeholder="🔍 搜账单、备注、人名" value="${esc(view.q)}"><label class="scanbtn">📷 扫收据<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label></div>
-  <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">全部</button>${(BIZ(t)?[['__in','💰','收入'],['__out','🧾','支出'],...(live(t).some(e=>e.capital)?[['capital','💼','投资']]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
+  <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">全部</button>${(BIZ(t)?[['__in','💰','收入'],['__out','🧾','支出'],...(live(t).some(e=>e.capital)?[['capital','💼','投资']]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:LIFE(t)?LIFE_CATS.filter(c=>live(t).some(e=>e.category===c[0])):CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
   <div id="explist" class="${animNext?'anim':''}">${listItems(t)}</div>`;
 }
 const vcPins=()=>{if(!S.prefs.vcPins)S.prefs.vcPins=Object.entries(S.prefs.vcFav||{}).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,4);return S.prefs.vcPins};
@@ -692,12 +704,13 @@ function _listItems(t){
   if(!ex.length)return `<div class="empty"><div class="e">🔍</div><p>没有找到匹配的账单</p></div>`;
   ex.sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt||0)-(a.createdAt||0));
   const groups={};ex.forEach(e=>(groups[e.date]=groups[e.date]||[]).push(e));
-  const first=tripStart(t);
+  const first=LIFE(t)?null:tripStart(t);let lastM='';
   return Object.entries(groups).map(([d,arr])=>{
+    let mh='';if(LIFE(t)&&ym(d)!==lastM){lastM=ym(d);mh=`<div class="monh"><b>${+d.slice(0,4)===new Date().getFullYear()?'':d.slice(0,4)+' 年 '}${+d.slice(5,7)} 月</b><span>一共 ${fB(monTot(t,lastM),t)}</span></div>`}
     const dt=new Date(d+'T00:00');const wd='日一二三四五六'[dt.getDay()];
     const dayTotal=arr.filter(e=>e.type!=='payment').reduce((a,e)=>a+baseTotal(e,t),0);
     if(BIZ(t)){const p=bizSum(t,arr).profit;return `<div class="dayh"><span>${dt.getMonth()+1}月${dt.getDate()}日 周${wd}</span><span class="${p>=0?'pos':'neg'}">${p?`${p>0?'赚':'亏'} ${fB(Math.abs(p),t)}`:''}</span></div><div class="list">${arr.map(e=>`<div class="sw${flashIds.has(e.id)?' flash':''}"><div class="sw-bg">🗑 删除</div>${rowHTML(t,e,me)}</div>`).join('')}</div>`}
-    return `<div class="dayh"><span>${first?(d>=first?`<b>Day ${dayDiff(first,d)+1}</b> · `:'<b>出发前</b> · '):''}${dt.getMonth()+1}月${dt.getDate()}日 周${wd}</span><span>${dayTotal?fB(dayTotal,t):''}</span></div><div class="list">${arr.map(e=>`<div class="sw${flashIds.has(e.id)?' flash':''}"><div class="sw-bg">🗑 删除</div>${rowHTML(t,e,me)}</div>`).join('')}</div>`;
+    return mh+`<div class="dayh"><span>${first?(d>=first?`<b>Day ${dayDiff(first,d)+1}</b> · `:'<b>出发前</b> · '):''}${dt.getMonth()+1}月${dt.getDate()}日 周${wd}</span><span>${dayTotal?fB(dayTotal,t):''}</span></div><div class="list">${arr.map(e=>`<div class="sw${flashIds.has(e.id)?' flash':''}"><div class="sw-bg">🗑 删除</div>${rowHTML(t,e,me)}</div>`).join('')}</div>`;
   }).join('');
 }
 let _blC={k:'',v:null};
@@ -774,9 +787,10 @@ function _balView(t){
     return x.from===me?`<button class="btn sm primary" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${BIZ(t)?'我已转':'我已还'}</button>`:x.to===me?`<button class="btn sm" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">已收到</button>`:''};
   const pendCard=pend.length?`<div class="card" style="border:1.5px solid var(--pri)"><h3>⏳ 等待确认的${PAYW(t)}</h3>${pend.map(e=>`<div class="xfer">${av(t,e.from)}<div class="n"><b>${esc(mname(t,e.from))}</b> 说已${BIZ(t)?(e.payout?'分红给':'转给'):'还给'} <b>${esc(mname(t,e.to))}</b>${forTxt(t,e)?` <span class="mut small">（${esc(forTxt(t,e))}）</span>`:''}<br><b>${fmt(e.amount,e.currency)}</b> <span class="mut small">${relTime(e.updatedAt||0)}</span></div>${e.to===me?`<div style="display:flex;flex-direction:column;gap:6px;flex:none"><button class="btn sm primary" data-act="payConfirm" data-id="${e.id}">✓ 确认收到</button><button class="btn sm" data-act="payReject" data-id="${e.id}">没收到</button></div>`:e.from===me?`<button class="btn sm" data-act="edit" data-id="${e.id}">等 TA 确认…</button>`:'<span class="mut small" style="flex:none">等待确认</span>'}</div>`).join('')}</div>`:'';
   const xrows=xs=>xs.map(x=>`<div class="xfer">${av(t,x.from)}<div class="n"><b>${esc(mname(t,x.from))}</b> 给 <b>${esc(mname(t,x.to))}</b><br><b class="${x.from===me?'neg':x.to===me?'pos':''}">${fB(x.amt,t)}</b></div>${av(t,x.to)}${xbtn(x)}</div>`).join('');
-  const done=`<div class="empty" style="padding:16px"><div class="e">🎉</div><div>${BIZ(t)?'钱都分清了 👍':'大家都结清了，继续玩吧！'}</div></div>`;
+  const done=`<div class="empty" style="padding:16px"><div class="e">🎉</div><div>${BIZ(t)?'钱都分清了 👍':LIFE(t)?'都结清了 👍':'大家都结清了，继续玩吧！'}</div></div>`;
   const tail=xs=>`${xs.length?`<button class="btn block" data-act="copySummary">📋 复制结算清单（发到群聊）</button>`:''}<button class="btn ghost block" data-act="settle">＋ 记录一笔${PAYW(t)}</button><p class="mut small" style="margin:4px 2px 0">${BIZ(t)?`💡 转账的人点「我已转」后，要等对方点「确认收到」才算数。${live(t).some(e=>e.capital)?'<br>💼 已经算上退还本金：如果现在结束，照这样转，每人就拿回自己的本金 + 分到的利润。':''}`:'💡 欠钱的人点「我已还」后，要等收钱的人点「确认收到」才算还清。'}</p>`;
   let how;
+  if(LIFE(t)&&activeM(t).length<2)return `<div class="card"><div class="empty" style="padding:16px"><div class="e">🏠</div><p>自己记账，不用跟谁结算。<br>想和伴侣、家人或室友一起记？去 ⚙️ 设置 → 邀请 TA 加入，或者加成员。</p></div></div>`;
   if(BIZ(t)&&activeM(t).length<2)return fundsCard(t)+`<div class="card"><div class="empty" style="padding:16px"><div class="e">💪</div><p>一个人做生意，赚的全归你，不用分账。<br>想和伙伴合伙？去 ⚙️ 设置 加成员，再填股份。</p></div></div>`;
   if(simp){const xs=simplify(b);how=`<div class="card"><h3>💸 ${BIZ(t)?'怎么分钱':'怎么还钱'} <span class="mut small" style="font-weight:500">· 已合并成最少转账</span></h3>${xrows(xs)||done}${tail(xs)}</div>`}
   else{
@@ -821,12 +835,18 @@ function _bizStats(t){
 }
 function _statsView(t){
   if(BIZ(t))return _bizStats(t);
-  const ex=live(t).filter(e=>e.type!=='payment');
+  const allEx=live(t).filter(e=>e.type!=='payment'),life=LIFE(t);
+  let ex=allEx,monCard='',mon='';
+  if(life&&allEx.length){const ms=[...new Set([thisMonth(),...allEx.map(e=>ym(e.date))])].sort();mon=view.mon&&ms.includes(view.mon)?view.mon:thisMonth();ex=allEx.filter(e=>ym(e.date)===mon);
+    const show=ms.slice(-12),tots=show.map(m=>monTot(t,m)),mx=Math.max(1,...tots),pv=monTot(t,prevMon(mon)),cur=monTot(t,mon);
+    monCard=`<div class="card"><h3>每月花费 <span class="mut small" style="font-weight:500">· 点一下看那个月</span></h3><div class="days">${show.map((m,i)=>`<div data-act="statMon" data-m="${m}" style="cursor:pointer;${m===mon?'':'opacity:.55'}"><span style="margin-bottom:2px">${Math.round(fromMinor(vB(tots[i],t),vcOf(t)))}</span><i style="height:${tots[i]/mx*100}%"></i><span>${+m.slice(5)}月</span></div>`).join('')}</div>
+    ${pv?`<p class="mut small" style="margin:6px 2px 0">${mon===thisMonth()?'这个月到今天，比上个月整月':+mon.slice(5)+' 月比上个月'}${cur>pv?`多花了 <b class="neg">${fB(cur-pv,t)}</b>（+${Math.round((cur-pv)/pv*100)}%）`:cur<pv?`少花了 <b class="pos">${fB(pv-cur,t)}</b>（−${Math.round((pv-cur)/pv*100)}%）`:'花得一样'}</p>`:''}</div>`;
+    if(!ex.length)return monCard+`<div class="empty"><div class="e">📊</div><p>${+mon.slice(5)} 月还没有记录</p></div>`}
   if(!ex.length)return `<div class="empty"><div class="e">📊</div><p>记几笔账之后这里会出现图表</p></div>`;
   const byCat={},byDay={},cons={},paid={};let total=0;
   for(const e of ex){const{T,paid:p,owed:o}=baseSplit(e,t);total+=T;byCat[e.category]=(byCat[e.category]||0)+T;byDay[e.date]=(byDay[e.date]||0)+T;
     for(const k in o)cons[k]=(cons[k]||0)+o[k];for(const k in p)paid[k]=(paid[k]||0)+p[k]}
-  const n=activeM(t).length||1,nd=Object.keys(byDay).length||1;
+  const n=activeM(t).length||1,nd=life?(mon===thisMonth()?new Date().getDate():new Date(+mon.slice(0,4),+mon.slice(5),0).getDate()):Object.keys(byDay).length||1;
   const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
   const C=2*Math.PI*40;let off=0;
   const arcs=cats.map(([k,v])=>{const len=v/total*C,s=`<circle r="40" cx="60" cy="60" fill="none" stroke="${CATCOL[k]||'#888'}" stroke-width="18" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;off+=len;return s}).join('');
@@ -838,6 +858,10 @@ function _statsView(t){
     <div class="small mut" style="display:flex;justify-content:space-between"><span>垫付</span><span>${fB(paid[m.id]||0,t)}</span></div><div class="bar"><i style="width:${(paid[m.id]||0)/maxP*100}%;background:${m.color};opacity:.45"></i></div></div>`).join('');
   const days=Object.entries(byDay).sort((a,b)=>a[0].localeCompare(b[0])),maxD=Math.max(...days.map(d=>d[1]));
   const dayBars=days.map(([d,v])=>`<div title="${d} ${fB(v,t)}"><span style="margin-bottom:2px">${Math.round(fromMinor(vB(v,t),vcOf(t)))}</span><i style="height:${v/maxD*100}%"></i><span>${+d.slice(5,7)}/${+d.slice(8)}</span></div>`).join('');
+  if(life)return `${monCard}<div class="card"><div class="stat4"><div><span class="mut small">${+mon.slice(5)} 月花了</span><b>${fB(total,t)}</b></div>${n>1?`<div><span class="mut small">人均</span><b>${fB(Math.round(total/n),t)}</b></div>`:''}<div><span class="mut small">日均</span><b>${fB(Math.round(total/nd),t)}</b></div><div><span class="mut small">笔数</span><b>${ex.length} 笔</b></div></div></div>
+  <div class="card"><h3>钱花在哪</h3><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${donut}<div class="legend" style="flex:1;min-width:150px">${legend}</div></div></div>
+  ${n>1?`<div class="card"><h3>每人消费 vs 垫付</h3>${ppl}</div>`:''}
+  <div class="card"><h3>${+mon.slice(5)} 月每天花费</h3><div class="days">${dayBars}</div></div>`;
   return `<div class="card"><div class="stat4"><div><span class="mut small">总花费</span><b>${fB(total,t)}</b></div><div><span class="mut small">人均</span><b>${fB(Math.round(total/n),t)}</b></div><div><span class="mut small">日均</span><b>${fB(Math.round(total/nd),t)}</b></div><div><span class="mut small">账单数</span><b>${ex.length} 笔</b></div></div></div>
   <div class="card"><h3>按类别</h3><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${donut}<div class="legend" style="flex:1;min-width:150px">${legend}</div></div></div>
   <div class="card"><h3>每人消费 vs 垫付</h3>${ppl}</div>
@@ -849,9 +873,9 @@ function setView(t){
   return `<div class="card"><h3>🔑 房间</h3>
    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><div class="mut small">房间码</div><div style="font-family:var(--display);font-size:30px;letter-spacing:4px">${esc(t.code||'——')}</div></div><button class="btn primary" data-act="invite">邀请朋友</button></div>
    ${isOwner?`<div class="mem" style="margin-top:10px"><input id="newPw" type="text" placeholder="${t.pw?'改密码（至少 4 位）':'设一个密码（至少 4 位）'}" autocomplete="off"><button class="btn sm" data-act="setPw">保存</button></div>`:''}
-   <label class="fld"><span>模式</span><select data-ts="mode"><option value="trip" ${BIZ(t)?'':'selected'}>✈️ 旅行</option><option value="biz" ${BIZ(t)?'selected':''}>🏪 做生意 / 摆摊</option></select></label>
+   <label class="fld"><span>模式</span><select data-ts="mode"><option value="trip" ${BIZ(t)||LIFE(t)?'':'selected'}>✈️ 旅行</option><option value="life" ${LIFE(t)?'selected':''}>🏠 日常生活</option><option value="biz" ${BIZ(t)?'selected':''}>🏪 做生意 / 摆摊</option></select></label>
    <label class="fld"><span>${BIZ(t)?'生意名称':'旅行名称'}</span><input data-ts="name" value="${esc(t.name)}"></label>
-   <label class="fld"><span>${BIZ(t)?'开张日期':'出发日期（Day 1；之前的账单算「出发前」）'}</span><input type="date" data-ts="start" value="${t.start||''}"></label>
+   ${LIFE(t)?'':`<label class="fld"><span>${BIZ(t)?'开张日期':'出发日期（Day 1；之前的账单算「出发前」）'}</span><input type="date" data-ts="start" value="${t.start||''}"></label>`}
    <label class="fld"><span>结算币种 ${hasEx?'（已有账单，不能更改）':''}</span><select data-ts="base" ${hasEx?'disabled':''}>${CUR.map(c=>`<option value="${c}" ${c===t.base?'selected':''}>${c} ${CURNAME[c]}</option>`).join('')}</select></label></div>
   <div class="card"><h3>👥 成员</h3>${me?`<button class="btn block" data-act="avatar" style="margin-top:0">${av(t,me)} 换我的头像</button>`:''}${ms}
    <div class="mem"><input id="newMember" placeholder="添加成员名字"><button class="btn sm primary" data-act="addMember">添加</button></div></div>
@@ -983,7 +1007,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=30;
+const APP_VER=31;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1003,23 +1027,23 @@ async function hashPw(code,pw){const d=await crypto.subtle.digest('SHA-256',new 
 async function findTrip(code){if(!sb)return null;const{data,error}=await sb.from('ts_rows').select('trip_id,data').eq('kind','trip').eq('data->>code',code).limit(1);if(error)throw error;return data&&data[0]||null}
 async function newCode(){for(let i=0;i<6;i++){const c=randCode();try{if(!(await findTrip(c)))return c}catch{return c}}return randCode()}
 function openNewTrip(el){
-  const m=(el&&el.dataset&&el.dataset.m)||el||'trip',biz=m==='biz';
+  const m=(el&&el.dataset&&el.dataset.m)||el||'trip',biz=m==='biz',life=m==='life';
   const keep=id=>esc($('#'+id)?.value||'');
   const base=$('#nt-base')?.value||'MYR';
-  openSheet(`<div class="sheet-head"><button data-act="closeSheet">取消</button><b>${biz?'创建生意 🏪':'创建旅行 ✈️'}</b><button class="go" data-act="createTrip" data-m="${m}">创建</button></div>
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">取消</button><b>${biz?'创建生意 🏪':life?'创建日常账本 🏠':'创建旅行 ✈️'}</b><button class="go" data-act="createTrip" data-m="${m}">创建</button></div>
   <div class="sheet-body">
-   <div class="seg" style="margin-top:0"><button class="${biz?'':'on'}" data-act="newTrip" data-m="trip">✈️ 一起去旅行</button><button class="${biz?'on':''}" data-act="newTrip" data-m="biz">🏪 做生意 / 摆摊</button></div>
-   <p class="mut small" style="margin:2px 2px 8px">${biz?'记收入和支出（进货、摊租…），自动算利润；几个人合伙就按股份分钱，一个人做也可以。':'记大家花的钱，自动算谁欠谁。'}</p>
-   <label class="fld"><span>${biz?'生意叫什么？':'去哪儿玩？'}</span><input id="nt-name" value="${keep('nt-name')}" placeholder="${biz?'例如：夜市鸡蛋仔':'例如：大阪京都 6 日游'}"></label>
-   <label class="fld"><span>房间密码（${biz?'伙伴':'朋友'}加入时要输入，至少 4 位）</span><input id="nt-pw" type="text" autocomplete="off" value="${keep('nt-pw')}" placeholder="例如：8888"></label>
+   <div class="seg" style="margin-top:0"><button class="${m==='trip'?'on':''}" data-act="newTrip" data-m="trip">✈️ 旅行</button><button class="${life?'on':''}" data-act="newTrip" data-m="life">🏠 日常</button><button class="${biz?'on':''}" data-act="newTrip" data-m="biz">🏪 生意</button></div>
+   <p class="mut small" style="margin:2px 2px 8px">${life?'记每天的生活开销，看每个月花了多少、花在哪。自己记也行；和伴侣、家人或室友一起记，会自动算谁该给谁多少。':biz?'记收入和支出（进货、摊租…），自动算利润；几个人合伙就按股份分钱，一个人做也可以。':'记大家花的钱，自动算谁欠谁。'}</p>
+   <label class="fld"><span>${biz?'生意叫什么？':life?'账本叫什么？':'去哪儿玩？'}</span><input id="nt-name" value="${keep('nt-name')}" placeholder="${biz?'例如：夜市鸡蛋仔':life?'例如：我的生活费 / 我们家 / 室友公账':'例如：大阪京都 6 日游'}"></label>
+   <label class="fld"><span>房间密码（${biz?'伙伴':life?'家人':'朋友'}加入时要输入，至少 4 位）</span><input id="nt-pw" type="text" autocomplete="off" value="${keep('nt-pw')}" placeholder="例如：8888"></label>
    <label class="fld"><span>你的名字</span><input id="nt-me" value="${keep('nt-me')}" placeholder="我"></label>
-   <label class="fld"><span>${biz?'一起做的伙伴（一个人做就留空，可以之后再加）':'一起去的朋友（空格或逗号隔开，可以之后再加）'}</span><textarea id="nt-others" rows="2" placeholder="小明 小红 阿杰">${keep('nt-others')}</textarea></label>
-   <label class="fld"><span>${biz?'开张日期':'出发日期'}</span><input id="nt-start" type="date" value="${$('#nt-start')?.value||today()}"></label>
+   <label class="fld"><span>${biz?'一起做的伙伴（一个人做就留空，可以之后再加）':life?'一起记的人（伴侣、家人、室友；自己记就留空）':'一起去的朋友（空格或逗号隔开，可以之后再加）'}</span><textarea id="nt-others" rows="2" placeholder="小明 小红 阿杰">${keep('nt-others')}</textarea></label>
+   ${life?'':`<label class="fld"><span>${biz?'开张日期':'出发日期'}</span><input id="nt-start" type="date" value="${$('#nt-start')?.value||today()}"></label>`}
    <label class="fld"><span>结算币种</span><select id="nt-base">${CUR.map(c=>`<option value="${c}" ${c===base?'selected':''}>${c} ${CURNAME[c]}</option>`).join('')}</select></label></div>`);
 }
 async function createTrip(el){
-  const biz=el&&el.dataset&&el.dataset.m==='biz';
-  const name=$('#nt-name').value.trim()||(biz?'我的生意':'我的旅行'),base=$('#nt-base').value,pw=$('#nt-pw').value.trim();
+  const biz=el&&el.dataset&&el.dataset.m==='biz',life=el&&el.dataset&&el.dataset.m==='life';
+  const name=$('#nt-name').value.trim()||(biz?'我的生意':life?'我的生活费':'我的旅行'),base=$('#nt-base').value,pw=$('#nt-pw').value.trim();
   if(pw.length<4)return toast('密码至少 4 位');
   const meName=$('#nt-me').value.trim()||'我';
   const others=$('#nt-others').value.split(/[\s,，、;；]+/).map(s=>s.trim()).filter(Boolean);
@@ -1028,7 +1052,7 @@ async function createTrip(el){
   const code=await newCode();
   const members=names.map((n,i)=>({id:uid(),name:n,color:COLORS[i%COLORS.length],updatedAt:now()}));
   members[0].device=DEV;
-  const t={id:uid(),name,base,mode:biz?'biz':'trip',shares:{},start:$('#nt-start').value||today(),emoji:biz?'🏪':'🧳',code,pw:await hashPw(code,pw),owner:members[0].id,members,expenses:[],rates:{},simplify:true,createdAt:now(),metaAt:now(),cloud:!!sb};
+  const t={id:uid(),name,base,mode:biz?'biz':life?'life':'trip',shares:{},start:life?null:($('#nt-start').value||today()),emoji:biz?'🏪':life?'🏠':'🧳',code,pw:await hashPw(code,pw),owner:members[0].id,members,expenses:[],rates:{},simplify:true,createdAt:now(),metaAt:now(),cloud:!!sb};
   S.trips[t.id]=t;S.order.unshift(t.id);S.me[t.id]=members[0].id;S.pw[t.id]=pw;S.seen[t.id]=now();S.cur=t.id;view={tab:'list',q:'',cat:''};animNext=true;
   save();closeSheet();render();confetti();openInvite();
 }
@@ -1124,7 +1148,7 @@ function renderEditor(focus){
     if(key==='percent')split+=`<button class="btn sm" data-act="edPctEven">平均分配百分比</button>`;
   }
   const multi=ed.payMode==='multi'?`<div class="card" style="margin:6px 0 0;padding:8px 12px"><div class="mut small">每人付了多少</div>${M.map(m=>`<div class="mrow">${av(t,m.id)}<div class="n">${esc(m.name)}</div><input data-f="payers.${m.id}" inputmode="decimal" placeholder="0" value="${esc(ed.payers[m.id]??'')}"><span class="u">${c}</span></div>`).join('')}</div>`:'';
-  const biz=BIZ(t),cap=biz&&ed.capital,inc=biz&&ed.income&&!cap,solo=biz&&activeM(t).length<2;
+  const biz=BIZ(t),cap=biz&&ed.capital,inc=biz&&ed.income&&!cap,solo=(biz||LIFE(t))&&activeM(t).length<2;
   $('#sheet').innerHTML=`<div class="sheet-head"><button data-act="closeSheet">取消</button><b>${ed.isNew?'记一笔':biz?'编辑':'编辑账单'}</b><button class="go" data-act="edSave">保存</button></div>
   <div class="sheet-body">
    ${biz?`<div class="seg" style="margin-top:0"><button class="${inc?'on':''}" data-act="edInc" data-v="1">💰 收入</button><button class="${!inc&&!cap?'on':''}" data-act="edInc" data-v="0">🧾 支出</button><button class="${cap?'on':''}" data-act="edInc" data-v="cap">💼 投资</button></div>${cap?'<p class="mut small" style="margin:2px 2px 6px">前期谁出了多少本钱。投资不算成本，也不算利润；会显示每人投了多少、什么时候回本。</p><div class="mut small" style="margin:4px 2px 2px">这笔钱从哪来？</div><div class="seg" style="margin-top:0"><button class="'+(ed.prior?'':'on')+'" data-act="edPrior" data-v="0">👛 自己掏的</button><button class="'+(ed.prior?'on':'')+'" data-act="edPrior" data-v="1">🎁 之前赚的（如代购）</button></div>'+(ed.prior?'<p class="mut small" style="margin:2px 2px 6px">用之前赚的钱当本钱：花掉了不算亏，主页会显示「连之前赚的一共」还剩多少。</p>':''):''}`:''}
@@ -1137,7 +1161,7 @@ function renderEditor(focus){
    <div class="amtrow"><select data-f="currency">${[...new Set([...CUR,...WISE_CUR,c])].map(x=>`<option value="${x}" ${x===c?'selected':''}>${x}</option>`).join('')}</select>
     ${ed.mode==='items'||(BIZ(t)&&ed.capital&&ed.payMode==='multi')?`<div class="bigamt" id="ed-total"></div>`:`<input class="bigamt" data-f="amountStr" inputmode="decimal" placeholder="0" value="${esc(ed.amountStr)}">`}</div>
    ${c!==t.base?`<div class="ratebox">1 ${c} = <input data-f="rate" inputmode="decimal" placeholder="汇率" value="${esc(ed.rate)}"> ${t.base} <button class="btn sm" data-act="edRate">🔄 Wise</button><span id="ed-conv" class="mut small" style="width:100%"></span><span id="ed-rsrc" class="mut small" style="width:100%">${esc(ed.rateSrc||'')}</span></div>`:''}
-   ${biz?'':`<label class="fld" style="margin-top:8px"><span>💱 大家还钱给付款人时用</span><select data-f="payCur">${[...new Set([t.base,c,ed.payCur,...tripCurs(t)])].map(x=>`<option value="${x}" ${x===ed.payCur?'selected':''}>${x} ${curName(x)}</option>`).join('')}</select></label>`}
+   ${biz||solo?'':`<label class="fld" style="margin-top:8px"><span>💱 大家还钱给付款人时用</span><select data-f="payCur">${[...new Set([t.base,c,ed.payCur,...tripCurs(t)])].map(x=>`<option value="${x}" ${x===ed.payCur?'selected':''}>${x} ${curName(x)}</option>`).join('')}</select></label>`}
    <div class="chips" style="margin-top:10px;${cap?'display:none':''}">${catsFor(t,inc).map(x=>`<button class="chip ${ed.category===x[0]?'on':''}" data-act="edCat" data-c="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>
    ${cap&&!solo?`<div class="seg"><button class="${ed.payMode==='multi'?'':'on'}" data-act="edCapMode" data-v="single">👤 一个人出</button><button class="${ed.payMode==='multi'?'on':''}" data-act="edCapMode" data-v="multi">👥 大家一起出</button></div>`:''}
    <div class="grid2"><label class="fld"><span>日期</span><input type="date" data-f="date" value="${ed.date}"></label>
@@ -1585,6 +1609,7 @@ const ACT={
   edSave,
   edDel(){const id=ed.id;closeSheet();deleteExpense(id)},
   memberSheet(el){openMember(el.dataset.id)},
+  statMon(el){view.mon=el.dataset.m;render()},
   statCat(el){view.tab='list';view.cat=el.dataset.c;view.q='';animNext=true;render();scrollTo(0,0)},
   scanItems(){applyScanItems();renderEditor()},
   rescan(el){if(ed&&ed.scanFile)scanReceipt(ed.scanFile,el.dataset.l)},
@@ -1675,7 +1700,7 @@ document.addEventListener('change',async ev=>{const el=ev.target,t=trip();
     if(k==='start'){t.start=el.value||null;t.metaAt=now()}
     if(k==='base'){t.base=el.value;t.metaAt=now()}
     if(k==='simplify'){t.simplify=el.checked;t.metaAt=now()}
-    if(k==='mode'){t.mode=el.value;if(el.value==='biz'&&tEmoji(t)==='🧳')t.emoji='🏪';if(el.value==='trip'&&t.emoji==='🏪')t.emoji='🧳';t.metaAt=now()}
+    if(k==='mode'){t.mode=el.value;const dflt={trip:'🧳',biz:'🏪',life:'🏠'};if(Object.values(dflt).includes(tEmoji(t))||t.emoji==='🏠')t.emoji=dflt[el.value];t.metaAt=now()}
     if(k==='share'){const v=num(el.value);t.shares={...(t.shares||{}),[el.dataset.id]:v>=0&&el.value.trim()!==''?v:1};t.sharesOk=true;t.metaAt=now();applyShares(t)}
     if(k==='mname'){const m=mem(t,el.dataset.id);m.name=el.value.trim()||m.name;m.updatedAt=now()}
     save();render();
