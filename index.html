@@ -368,7 +368,7 @@ const cloudOn=!devNoCloud&&!!(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&
 let sb=null;try{if(cloudOn)sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey)}catch(e){console.warn(e)}
 let syncState='ok',flushTimer=null,flushing=false,chan=null,chanKey='';
 function rowsOf(t){
-  const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
+  const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,products:t.products||[],createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
   t.members.forEach(m=>rows.push({id:m.id,trip_id:t.id,kind:'member',data:m,updated_at:m.updatedAt||0}));
   t.expenses.forEach(e=>rows.push({id:e.id,trip_id:t.id,kind:'expense',data:e,updated_at:e.updatedAt||0}));
   return rows;
@@ -808,13 +808,42 @@ function _balView(t){
   <div class="card"><div class="switch"><div><b>简化债务</b><div class="mut small">${simp?'开：合并转账，让还款次数最少':'关：按每一笔账单分别显示谁欠谁'}</div></div><input type="checkbox" data-ts="simplify" ${simp?'checked':''}></div></div>
   ${how}`;
 }
+// 商品成本：每样材料「买 RM x 可以做 y 份」→ 每份成本
+let pe=null;
+const prodCost=(p,t)=>(p.mats||[]).reduce((a,m)=>{const c=toMinor(m.cost||0,t.base),y=num(m.y||1)||1;return a+(c>0?c/y:0)},0);
+function prodsCard(t){const ps=(t.products||[]);const cap=bizSum(t).cap;
+  return `<div class="card"><h3>🧮 每样商品赚多少 <span class="mut small" style="font-weight:500">· 算成本和售价</span></h3>
+  ${ps.length?ps.map(p=>{const c=Math.round(prodCost(p,t)),pr=toMinor(p.price||0,t.base),g=pr-c;return `<div class="mrow" data-act="prodEdit" data-id="${p.id}" style="cursor:pointer"><div class="ico" style="--cc:#16a34a;width:36px;height:36px;font-size:18px">${esc(p.emoji||'🥤')}</div><div class="n">${esc(p.name||'未命名')}<div class="mut small" style="font-weight:500">成本 ${fB(c,t)} · 卖 ${pr?fB(pr,t):'—'}${pr&&cap&&g>0?` · 卖 ${Math.ceil(cap/g)} ${esc(p.unit||'份')}赚回投资`:''}</div></div><div style="text-align:right;flex:none">${pr?`<span class="mut small">每${esc(p.unit||'份')}赚</span><br><b class="${g<0?'neg':'pos'}">${g<0?'−':''}${fB(Math.abs(g),t)}</b>`:'<span class="mut small">还没填售价</span>'}</div></div>`}).join(''):'<p class="mut small" style="margin:0 2px 8px">例如「绿豆沙牛乳」：把绿豆、牛乳、糖、杯子、吸管的成本填进去，就知道一杯成本多少、卖多少能赚多少。</p>'}
+  <button class="btn sm block" data-act="prodEdit" style="margin-top:8px">＋ 加商品</button></div>`}
+function prodSheet(){const t=trip(),u=esc(pe.unit||'份');
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">取消</button><b>${pe.isNew?'加商品':'编辑商品'}</b><button class="go" data-act="prodSave">保存</button></div>
+  <div class="sheet-body">
+   <div style="display:flex;gap:8px"><input class="in" data-pf="emoji" value="${esc(pe.emoji)}" style="width:56px;text-align:center;font-size:20px"><input class="in" data-pf="name" placeholder="商品名，例如：绿豆沙牛乳" value="${esc(pe.name)}" style="flex:1;font-size:17px"></div>
+   <div class="grid2" style="margin-top:8px"><label class="fld" style="margin:0"><span>卖多少钱一${u}（${t.base}）</span><input data-pf="price" inputmode="decimal" placeholder="例如 6" value="${esc(pe.price)}"></label><label class="fld" style="margin:0"><span>单位</span><input data-pf="unit" placeholder="杯 / 份 / 个" value="${esc(pe.unit)}" id="pe-unit"></label></div>
+   <div class="mut small" style="margin:14px 2px 4px">材料和包装：买回来多少钱，可以做几${u}</div>
+   ${pe.mats.map((m,i)=>`<div class="mem" style="gap:6px;align-items:center"><input data-pf="mats.${i}.n" placeholder="例如：牛乳 1L" value="${esc(m.n)}" style="flex:1.4;min-width:0"><span class="mut small">${t.base==='MYR'?'RM':t.base}</span><input data-pf="mats.${i}.cost" inputmode="decimal" placeholder="买价" value="${esc(m.cost)}" style="width:58px;flex:none;padding-left:6px;padding-right:6px"><span class="mut small">做</span><input data-pf="mats.${i}.y" inputmode="decimal" placeholder="1" value="${esc(m.y)}" style="width:50px;flex:none;padding-left:6px;padding-right:6px"><span class="mut small">${u}</span><button data-act="prodDelMat" data-i="${i}">✕</button></div>`).join('')}
+   <button class="btn sm block" data-act="prodAddMat" style="margin-top:6px">＋ 加一样材料</button>
+   <p class="mut small" style="margin:4px 2px 0">例如杯子 100 个 25 块，就填 25 做 100${u}；牛乳 1L 7.50 能做 5${u}，就填 7.50 做 5。</p>
+   <div id="pe-sum" class="card" style="margin:12px 0 0;background:var(--bg)"></div>
+   ${pe.isNew?'':`<button class="btn ghost block" data-act="prodDel" style="color:var(--neg);margin-top:10px">删除这个商品</button>`}
+  </div>`);prodSum()}
+function prodSum(){const t=trip(),el=$('#pe-sum');if(!el||!pe)return;const u=esc(pe.unit||'份');
+  const rows=pe.mats.map(m=>{const c=toMinor(m.cost||0,t.base),y=num(m.y||1)||1;return{n:m.n,v:c>0?c/y:0}}).filter(x=>x.v>0);
+  const c=rows.reduce((a,x)=>a+x.v,0),pr=toMinor(pe.price||0,t.base),g=pr-c,cap=bizSum(t).cap;
+  const sug=k=>fB(Math.ceil(c/(1-k)/10)*10,t);
+  el.innerHTML=!c?'<p class="mut small" style="margin:0">填了材料之后，这里会算出每'+u+'成本。</p>':`
+   ${rows.map(x=>`<div class="small" style="display:flex;justify-content:space-between"><span>${esc(x.n||'材料')}</span><span>${fB(Math.round(x.v),t)}</span></div>`).join('')}
+   <div style="display:flex;justify-content:space-between;margin-top:6px;border-top:1px dashed var(--line,#ccc);padding-top:6px"><b>一${u}成本</b><b>${fB(Math.round(c),t)}</b></div>
+   ${pr?`<div style="display:flex;justify-content:space-between"><span>卖</span><span>${fB(pr,t)}</span></div><div style="display:flex;justify-content:space-between;font-size:18px"><b>每${u}赚</b><b class="${g<0?'neg':'pos'}">${g<0?'−':''}${fB(Math.round(Math.abs(g)),t)}</b></div>
+   <div class="mut small">利润率 ${Math.round(g/pr*100)}%${g>0?` · 卖 10 ${u}赚 ${fB(Math.round(g*10),t)}${cap?` · 卖 ${Math.ceil(cap/g)} ${u}赚回前期投资 ${fB(cap,t)}`:''}`:' · ⚠️ 卖这个价会亏本'}</div>`:''}
+   <div class="mut small" style="margin-top:6px">💡 参考售价：想赚一半（利润率 50%）卖 ${sug(.5)}，利润率 60% 卖 ${sug(.6)}，70% 卖 ${sug(.7)}</div>`}
 function _bizStats(t){
   const all=live(t).filter(e=>e.type!=='payment'),ex=all.filter(e=>!e.capital);
   const capM=capOf(t),capT=Object.values(capM).reduce((a,v)=>a+v,0),ms0=activeM(t);
   const capCard=capT?`<div class="card"><h3>💼 前期投资 <span class="mut small" style="font-weight:500">· 一共 ${fB(capT,t)}</span></h3>${ms0.filter(m=>capM[m.id]).map(m=>`<div class="mrow">${av(t,m.id)}<div class="n">${esc(m.name)} <span class="mut small">${Math.round(capM[m.id]/capT*100)}%</span></div><b>${fB(capM[m.id],t)}</b></div>`).join('')}
-    ${(()=>{const z=bizSum(t,all),pc=z.cost?Math.min(100,Math.round(z.inc/z.cost*100)):100;return `<div style="margin-top:8px"><div class="small" style="display:flex;justify-content:space-between"><span>回本进度 <span class="mut">（卖的钱 ÷ 花的钱）</span></span><b>${z.profit>=0?'🎉 已回本':pc+'%'}</b></div><div class="bar"><i style="width:${pc}%;background:var(--pos)"></i></div><div class="mut small">${z.profit>=0?`本金都赚回来了，还净赚 ${fB(z.profit,t)}`:z.prior?payback(t,z):`再卖 ${fB(-z.profit,t)} 就回本`}</div>${z.prior?`<div class="mut small" style="margin-top:4px">🎁 其中 ${fB(z.prior,t)} 是之前赚的（例如代购），花掉不算亏。</div>`:''}</div>`})()}
+    ${(()=>{const z=bizSum(t,all),pc=z.cost?Math.min(100,Math.round(z.inc/z.cost*100)):0;return `<div style="margin-top:8px"><div class="small" style="display:flex;justify-content:space-between"><span>回本进度 <span class="mut">（卖的钱 ÷ 花的钱）</span></span><b>${!z.cost&&!z.inc?'还没开始':z.profit>=0?'🎉 已回本':pc+'%'}</b></div><div class="bar"><i style="width:${pc}%;background:var(--pos)"></i></div><div class="mut small">${!z.cost&&!z.inc?'记了进货和收入之后，这里会显示回本进度':z.profit>=0?`本金都赚回来了，还净赚 ${fB(z.profit,t)}`:z.prior?payback(t,z):`再卖 ${fB(-z.profit,t)} 就回本`}</div>${z.prior?`<div class="mut small" style="margin-top:4px">🎁 其中 ${fB(z.prior,t)} 是之前赚的（例如代购），花掉不算亏。</div>`:''}</div>`})()}
     ${ms0.length>1?`<button class="btn sm block" data-act="sharesByCap" style="margin-top:8px">🤝 按投资比例设股份</button>`:''}</div>`:'';
-  if(!ex.length)return capCard||`<div class="empty"><div class="e">📊</div><p>记几笔收入和支出之后，这里会算出利润</p></div>`;
+  if(!ex.length)return prodsCard(t)+(capCard||`<div class="empty"><div class="e">📊</div><p>记几笔收入和支出之后，这里会算出利润</p></div>`);
   const{inc,cost,profit}=bizSum(t,ex),byCat={},byDay={},ms=activeM(t),gain={};
   for(const e of ex){const v=baseTotal(e,t);if(!e.income)byCat[e.category]=(byCat[e.category]||0)+v;
     const d=byDay[e.date]=byDay[e.date]||{i:0,c:0};e.income?d.i+=v:d.c+=v;
@@ -829,7 +858,7 @@ function _bizStats(t){
   const tot=ms.reduce((a,m)=>a+shareOf(t,m.id),0)||1;
   const ppl=ms.length>1?`<div class="card"><h3>🤝 每个人分到的利润</h3>${ms.map(m=>`<div class="mrow">${av(t,m.id)}<div class="n">${esc(m.name)} <span class="mut small">股份 ${Math.round(shareOf(t,m.id)/tot*100)}%</span></div><b class="${(gain[m.id]||0)<0?'neg':'pos'}">${fB(gain[m.id]||0,t)}</b></div>`).join('')}<p class="mut small" style="margin:6px 2px 0">每笔收入、支出按当时选的分法算。谁该转钱给谁，看「🤝 分账」。</p></div>`:'';
   return `<div class="card"><div class="stat4"><div><span class="mut small">营业额</span><b class="pos">${fB(inc,t)}</b></div><div><span class="mut small">成本</span><b class="neg">${fB(cost,t)}</b></div><div><span class="mut small">利润</span><b class="${profit<0?'neg':''}">${fB(profit,t)}</b></div><div><span class="mut small">利润率</span><b>${inc?Math.round(profit/inc*100)+'%':'—'}</b></div>${(z=>z.prior?`<div style="grid-column:1/-1"><span class="mut small">🎁 本钱里 ${fB(z.prior,t)} 是之前赚的，连它一共</span><b class="${z.net<0?'neg':'pos'}">${fB(z.net,t)}</b></div>`:'')(bizSum(t))}</div></div>
-  ${capCard}${ppl}
+  ${capCard}${prodsCard(t)}${ppl}
   <div class="card"><h3>每天赚多少</h3><div class="days">${dayBars}</div><p class="mut small" style="margin:4px 2px 0">红色是那天亏本</p></div>
   ${cost?`<div class="card"><h3>钱花在哪</h3><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${donut}<div class="legend" style="flex:1;min-width:150px">${legend}</div></div></div>`:''}`;
 }
@@ -887,7 +916,7 @@ function setView(t){
 }
 /* ================= Sheet / 工具 ================= */
 function openSheet(html){const r=$('#sheet-root');r.innerHTML=`<div class="backdrop" data-act="closeSheet"></div><div class="sheet" id="sheet">${html}</div>`;r.classList.add('open');document.body.style.overflow='hidden'}
-function closeSheet(){const r=$('#sheet-root');r.classList.remove('open');r.innerHTML='';document.body.style.overflow='';ed=null}
+function closeSheet(){const r=$('#sheet-root');r.classList.remove('open');r.innerHTML='';document.body.style.overflow='';ed=null;pe=null}
 let _tt;function toast(m,undo){const el=$('#toast');el.textContent='';const sp=document.createElement('span');sp.textContent=m;el.append(sp);
   if(undo){const b=document.createElement('button');b.textContent='撤销';b.onclick=()=>{el.classList.remove('show');undo()};el.append(b)}
   el.style.pointerEvents=undo?'auto':'none';el.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),undo?4500:2400)}
@@ -1007,7 +1036,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=31;
+const APP_VER=32;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1609,6 +1638,14 @@ const ACT={
   edSave,
   edDel(){const id=ed.id;closeSheet();deleteExpense(id)},
   memberSheet(el){openMember(el.dataset.id)},
+  prodEdit(el){const t=trip(),p=(t.products||[]).find(x=>x.id===el.dataset.id);
+    pe=p?{...JSON.parse(JSON.stringify(p)),isNew:false}:{id:uid(),isNew:true,emoji:'🥤',name:'',price:'',unit:'杯',mats:[{n:'',cost:'',y:''},{n:'杯子 + 吸管',cost:'',y:''}]};prodSheet()},
+  prodAddMat(){pe.mats.push({n:'',cost:'',y:''});prodSheet();const ins=document.querySelectorAll('[data-pf$=".n"]');ins[ins.length-1]?.focus()},
+  prodDelMat(el){pe.mats.splice(+el.dataset.i,1);prodSheet()},
+  prodSave(){const t=trip();if(!pe.name.trim())return toast('填一下商品名');const{isNew,...p}=pe;p.name=p.name.trim();p.mats=p.mats.filter(m=>m.n||num(m.cost||0));p.ts=now();
+    t.products=t.products||[];const i=t.products.findIndex(x=>x.id===p.id);if(i<0)t.products.push(p);else t.products[i]=p;
+    t.metaAt=now();pe=null;save();closeSheet();render();toast('✓ 已保存')},
+  prodDel(){const t=trip();if(!confirm('删除「'+(pe.name||'这个商品')+'」？'))return;t.products=(t.products||[]).filter(x=>x.id!==pe.id);t.metaAt=now();pe=null;save();closeSheet();render()},
   statMon(el){view.mon=el.dataset.m;render()},
   statCat(el){view.tab='list';view.cat=el.dataset.c;view.q='';animNext=true;render();scrollTo(0,0)},
   scanItems(){applyScanItems();renderEditor()},
@@ -1674,6 +1711,7 @@ document.addEventListener('touchend',async()=>{
 document.addEventListener('input',ev=>{const el=ev.target;
   if(el.id==='st-amt'&&stS){stS.typed=true;updStSrc()}
   if(ed&&el.dataset.f&&el.tagName!=='SELECT'){setPath(ed,el.dataset.f,el.value);if(el.dataset.f==='rate'){ed.rateSrc='✏️ 手动填写的汇率';updRateSrc()}edPreview()}
+  if(pe&&el.dataset.pf){setPath(pe,el.dataset.pf,el.value);prodSum()}
   if(el.id==='search'){view.q=el.value;$('#explist').innerHTML=listItems(trip())}
 });
 document.addEventListener('change',async ev=>{const el=ev.target,t=trip();
