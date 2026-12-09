@@ -355,7 +355,7 @@ function fmt(m,c){try{return new Intl.NumberFormat('zh-CN',{style:'currency',cur
 const plain=(m,c)=>String(+fromMinor(m,c).toFixed(digits(c)));
 
 /* ================= 存储 ================= */
-let S=load();S.seen=S.seen||{};S.pw=S.pw||{};S.prefs=Object.assign({toast:true,sound:true,vibrate:true},S.prefs||{});
+let S=load();S.seen=S.seen||{};S.pw=S.pw||{};S.tok=S.tok||{};S.prefs=Object.assign({toast:true,sound:true,vibrate:true},S.prefs||{});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.trips)return Object.assign({order:[],me:{},cur:null,synced:{}},s)}catch{}return{trips:{},order:[],me:{},cur:null,synced:{}}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('存储空间满了，试试删除部分收据照片')}}
 function save(){persist();scheduleFlush()}
@@ -375,17 +375,47 @@ function rowsOf(t){
 }
 function pendingRows(){const out=[];for(const id in S.trips){const t=S.trips[id];if(!t.cloud)continue;for(const r of rowsOf(t))if(r.updated_at>(S.synced[r.id]||0))out.push(r)}return out}
 function scheduleFlush(){if(!sb)return;clearTimeout(flushTimer);flushTimer=setTimeout(flush,300)}
+/* ---- 服务器接口：数据库已锁上，读写都经过服务器函数，凭「房间钥匙」 ---- */
+async function api(op,body){
+  const r=await fetch(fnUrl(),{method:'POST',headers:fnHeaders(),body:JSON.stringify({op,...body})});
+  let j={};try{j=await r.json()}catch{}
+  if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.status=r.status;e.body=j;throw e}return j}
+const pwhOf=async t=>S.pw[t.id]&&t.code?hashPw(t.code,S.pw[t.id]):t.pw;
+const tokP={};
+// 拿到这个房间的钥匙：新房间就在服务器上建，旧房间用保存的密码自动换一把（只试一次，失败就请用户重新输入，不会一直试把房间锁住）
+function ensureToken(id){
+  if(S.tok[id])return Promise.resolve(S.tok[id]);
+  const t=S.trips[id];if(!t)return Promise.reject(Object.assign(new Error('no room'),{status:401}));
+  if(t.authErr)return Promise.reject(Object.assign(new Error('need password'),{status:403}));
+  return tokP[id]=tokP[id]||(async()=>{try{
+    if(!t.code){t.code=randCode();t.metaAt=now()}
+    const pw0=await pwhOf(t);if(!pw0)throw Object.assign(new Error('need password'),{status:403});
+    const join=async()=>{const j=await api('join',{code:t.code,pw:await pwhOf(t)});if(j.trip_id!==id)throw Object.assign(new Error('wrong room'),{status:403});return j.token};
+    const create=async()=>{for(let i=0;i<6;i++){try{return(await api('create',{trip_id:id,code:t.code,pw:await pwhOf(t)})).token}
+      catch(e){if(e.status!==409)throw e;if(e.body&&e.body.error==='exists')return join();
+        t.code=randCode();if(S.pw[id])t.pw=await hashPw(t.code,S.pw[id]);t.metaAt=now()}}throw new Error('code')};
+    let tok;if(S.synced[id]){try{tok=await join()}catch(e){if(e.status!==404)throw e;tok=await create()}}else tok=await create();
+    S.tok[id]=tok;t.authErr=false;persist();return tok}finally{delete tokP[id]}})();
+}
+// 钥匙失效 / 密码改过：停下这个房间的同步，请用户重新输入密码
+function authFail(id,e){const t=S.trips[id];if(!t||!e)return;
+  if(e.status===401||e.status===403||e.status===429){delete S.tok[id];t.authErr=true;persist();if(S.cur===id)renderSoft()}}
+function chunks(list){const out=[];let cur=[],sz=0;for(const r of list){const n=JSON.stringify(r).length;if(cur.length&&(sz+n>800000||cur.length>=200)){out.push(cur);cur=[];sz=0}cur.push(r);sz+=n}if(cur.length)out.push(cur);return out}
 async function flush(){
   if(!sb||flushing)return;
-  const rows=pendingRows();if(!rows.length){setSync('ok');return}
-  flushing=true;setSync('busy');let ok=false;
-  try{for(let i=0;i<rows.length;i+=100){const chunk=rows.slice(i,i+100);const{error}=await sb.from('ts_rows').upsert(chunk);if(error)throw error;
-      chunk.forEach(r=>S.synced[r.id]=Math.max(S.synced[r.id]||0,r.updated_at))}
-    persist();ok=true;setSync('ok')}
-  catch(e){console.warn('flush',e);setSync(navigator.onLine===false?'offline':'err')}
-  finally{flushing=false}
-  if(ok&&pendingRows().length)scheduleFlush();
+  const rows=pendingRows().filter(r=>!S.trips[r.trip_id].authErr);if(!rows.length){setSync('ok');return}
+  flushing=true;setSync('busy');let ok=true;
+  const by={};rows.forEach(r=>(by[r.trip_id]=by[r.trip_id]||[]).push(r));
+  for(const id in by){
+    try{const token=await ensureToken(id),list=by[id].sort((a,b)=>(a.kind==='trip'?0:1)-(b.kind==='trip'?0:1));
+      for(const chunk of chunks(list)){await api('push',{trip_id:id,token,rows:chunk});chunk.forEach(r=>S.synced[r.id]=Math.max(S.synced[r.id]||0,r.updated_at))}
+      ping(id,list.map(r=>r.id))}
+    catch(e){ok=false;console.warn('flush',e);authFail(id,e)}}
+  persist();flushing=false;setSync(ok?'ok':navigator.onLine===false?'offline':'err');
+  if(ok&&pendingRows().some(r=>!S.trips[r.trip_id].authErr))scheduleFlush();
 }
+// 告诉同一个房间里在线的人「有新数据」，他们再凭钥匙来拿
+function ping(id,ids){if(chan&&chanKey.startsWith(id+':')&&ids.length)chan.send({type:'broadcast',event:'chg',payload:{ids:ids.slice(0,500)}}).catch(()=>{})}
 function remoteMsg(t,d,old){const w=mname(t,d.by),me=S.me[t.id],a=fmt(d.amount,d.currency);
   if(d.type==='payment'){const st=d.status||'confirmed';if(d.deleted)return `🔔 ${w} 撤回了一笔还款`;
     const ft=forTxt(t,d)?`（${forTxt(t,d)}）`:'';
@@ -410,8 +440,8 @@ function applyRow(r){
   S.synced[r.id]=Math.max(S.synced[r.id]||0,r.updated_at||0);
 }
 async function pullTrip(id){
-  if(!sb)return false;let all=[];
-  for(let from=0;;from+=1000){const{data,error}=await sb.from('ts_rows').select('*').eq('trip_id',id).range(from,from+999);if(error)throw error;all=all.concat(data);if(data.length<1000)break}
+  if(!sb)return false;const token=await ensureToken(id);
+  const all=(await api('pull',{trip_id:id,token})).rows||[];
   if(!all.length)return false;
   all.sort((a,b)=>(a.kind==='trip'?0:1)-(b.kind==='trip'?0:1)).forEach(applyRow);persist();return true;
 }
@@ -420,38 +450,44 @@ function renderSoft(){
   if(a&&$('#app').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){if(a.id==='search')$('#explist').innerHTML=listItems(trip());return}
   render();
 }
-function subscribe(){
-  if(!sb)return;const t=trip(),key=t&&t.cloud?t.id:'';
+function onRemoteRow(r){if(!r||!r.id)return;const t=S.trips[r.trip_id];
+  if(t&&r.kind==='expense'&&r.updated_at>(S.synced[r.id]||0)){const d=r.data,old=t.expenses.find(x=>x.id===r.id),me=S.me[t.id];
+    const tagOnly=old&&d.type==='payment'&&pstat(old)===pstat(d)&&!old.deleted===!d.deleted&&old.amount===d.amount;
+    if(d.by&&d.by!==me&&!tagOnly)notify(remoteMsg(t,d,old));
+    if(!d.deleted)flashIds.add(r.id)}
+  applyRow(r)}
+// 实时：每个房间一个 Broadcast 频道，频道名由房间钥匙算出来（别人猜不到），只传「哪几笔变了」
+async function subscribe(){
+  if(!sb)return;const t=trip(),tok=t&&t.cloud&&S.tok[t.id],key=tok?t.id+':'+tok:'';
   if(key===chanKey)return;
   if(chan){sb.removeChannel(chan);chan=null}
   chanKey=key;if(!key)return;
-  chan=sb.channel('ts-'+key).on('postgres_changes',{event:'*',schema:'public',table:'ts_rows',filter:'trip_id=eq.'+key},p=>{const r=p.new;if(!r||!r.id)return;const t=S.trips[r.trip_id];
-    if(t&&r.kind==='expense'&&r.updated_at>(S.synced[r.id]||0)){const d=r.data,old=t.expenses.find(x=>x.id===r.id),me=S.me[t.id];
-      const tagOnly=old&&d.type==='payment'&&pstat(old)===pstat(d)&&!old.deleted===!d.deleted&&old.amount===d.amount;
-      if(d.by&&d.by!==me&&!tagOnly)notify(remoteMsg(t,d,old));
-      if(!d.deleted)flashIds.add(r.id)}
-    applyRow(r);persist();renderSoft()}).subscribe();
+  const name='r-'+(await hashPw('chan',tok)).slice(0,32);if(chanKey!==key)return;
+  const id=t.id;
+  chan=sb.channel(name,{config:{broadcast:{self:false}}}).on('broadcast',{event:'chg'},async({payload})=>{
+    const ids=((payload&&payload.ids)||[]).map(String).slice(0,500);if(!ids.length||!S.tok[id])return;
+    try{const j=await api('pull',{trip_id:id,token:S.tok[id],ids});(j.rows||[]).sort((a,b)=>(a.kind==='trip'?0:1)-(b.kind==='trip'?0:1)).forEach(onRemoteRow);persist();renderSoft()}
+    catch(e){console.warn('live',e);authFail(id,e)}}).subscribe();
 }
 async function refreshCurrent(){
-  const t=trip();if(!sb||!t||!t.cloud)return;
-  try{await pullTrip(t.id);renderSoft()}catch(e){console.warn('pull',e);setSync(navigator.onLine===false?'offline':'err')}
+  const t=trip();if(!sb||!t||!t.cloud||t.authErr)return;
+  try{await pullTrip(t.id);renderSoft();subscribe()}catch(e){console.warn('pull',e);authFail(t.id,e);setSync(navigator.onLine===false?'offline':'err')}
   flush();
 }
 async function joinTrip(id){
   if(S.trips[id]){S.cur=id;view={tab:'list',q:'',cat:''};persist();render();refreshCurrent();return}
-  if(!sb)return toast('云同步未配置，无法通过链接加入');
-  toast('正在加入…');
-  try{const ok=await pullTrip(id);if(!ok)return toast('找不到这个旅行，链接可能不完整')}
-  catch(e){console.warn(e);return toast('连接云端失败：'+(e.message||'请检查网络'))}
-  S.cur=id;S.seen[id]=now();view={tab:'list',q:'',cat:''};persist();closeSheet();render();toast('🎉 已加入「'+trip().name+'」，先选一下你是谁');pushSyncMe();
+  openJoin('');toast('请输入房间码和密码加入');
 }
 /* ---------- 锁屏推送（和慢慢来同一套：Web Push + Supabase 函数） ---------- */
-const fnUrl=()=>CFG.supabaseUrl+'/functions/v1/hyper-function';
+// 本机开发：localhost 上可以把服务器函数换成本机测试服务器（正式网站不受影响）
+const devFn=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&localStorage.getItem('lvzhang.devfn');
+const fnUrl=()=>devFn||CFG.supabaseUrl+'/functions/v1/hyper-function';
 const fnHeaders=()=>({'Content-Type':'application/json',apikey:CFG.supabaseKey});
 function pushTo(t,to,title,text,url,tag){
   if(!sb||!t||!t.cloud||!CFG.vapidPublicKey)return;
   const me=S.me[t.id];to=[...new Set((to||[]).filter(x=>x&&x!==me))];if(!to.length)return;
-  fetch(fnUrl(),{method:'POST',keepalive:true,headers:fnHeaders(),body:JSON.stringify({trip:t.id,to,from:me,title,text,url:url||`?trip=${t.id}&tab=list`,tag})}).catch(()=>{});
+  if(!S.tok[t.id])return;
+  fetch(fnUrl(),{method:'POST',keepalive:true,headers:fnHeaders(),body:JSON.stringify({trip:t.id,token:S.tok[t.id],to,from:me,title,text,url:url||`?trip=${t.id}&tab=list`,tag})}).catch(()=>{});
 }
 function pushExpense(t,e,verb){
   const me=S.me[t.id],to=Object.keys({...payersOf(e),...sharesOf(e)});
@@ -471,8 +507,8 @@ async function pushState(){
   return(await reg.pushManager.getSubscription())?'on':'off';
 }
 async function savePushRows(sub){
-  const rows=Object.values(S.trips).filter(t=>t.cloud&&S.me[t.id]).map(t=>({endpoint:sub.endpoint,trip_id:t.id,member:S.me[t.id],sub:sub.toJSON(),created:now()}));
-  if(!rows.length)return 0;const{error}=await sb.from('ts_push').upsert(rows);if(error)throw error;return rows.length;
+  const rooms=Object.values(S.trips).filter(t=>t.cloud&&S.me[t.id]&&S.tok[t.id]).map(t=>({trip_id:t.id,token:S.tok[t.id],member:S.me[t.id]}));
+  if(!rooms.length)return 0;return(await api('pushsub',{endpoint:sub.endpoint,sub:sub.toJSON(),rooms})).n||0;
 }
 async function pushSyncMe(){try{if(!sb||!('serviceWorker' in navigator))return;const reg=await swReady();const sub=reg&&await reg.pushManager.getSubscription();if(sub)await savePushRows(sub)}catch(e){console.warn(e)}}
 async function pushEnable(){
@@ -494,7 +530,7 @@ async function pushTest(){
 }
 async function pushReset(){
   try{const reg=await swReady();if(!reg)return;await reg.update().catch(()=>{});const old=await reg.pushManager.getSubscription();
-    if(old){await sb.from('ts_push').delete().eq('endpoint',old.endpoint);await old.unsubscribe().catch(()=>{})}
+    if(old){await api('pushdel',{endpoint:old.endpoint});await old.unsubscribe().catch(()=>{})}
     await pushEnable();
   }catch(e){toast('没连上：'+(e&&e.message||''))}
 }
@@ -523,7 +559,7 @@ async function pushDiag(){
   let local=null;try{const reg='serviceWorker' in navigator&&await swReady();local=reg&&await reg.pushManager.getSubscription()}catch{}
   parts.push('本机订阅 '+ok(local));
   const joined=Object.values(S.trips).filter(t=>t.cloud&&S.me[t.id]).length;parts.push('已加入旅行 '+joined);
-  let server=0;try{if(local&&sb){const{data}=await sb.from('ts_push').select('trip_id').eq('endpoint',local.endpoint);server=(data||[]).length}}catch{}
+  let server=0;try{if(local&&sb){server=(await api('pushcount',{endpoint:local.endpoint})).n||0}}catch{}
   parts.push('服务器记录 '+server);
   el.textContent='诊断：'+parts.join(' · ');
   if(local&&joined&&server<joined)savePushRows(local).then(()=>{if($('#push-diag'))pushDiag()}).catch(()=>{});
@@ -656,7 +692,7 @@ function _tripView(t){
   let meLine='';
   if(me&&life&&solo)meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}</span><b>${td?'今天花了 '+fB(td,t):'今天还没花钱 👍'}</b></div>`;
   else if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}（我）</span><b>${biz?(()=>{const h=funds(t).held[me]||0;return h<0?'你自己垫了 '+fB(-h,t):'你手上资金 '+fB(h,t)})():b>0?'别人欠你 '+fB(b,t)+' 💰':b<0?'你欠别人 '+fB(-b,t):'已结清 ✓'}</b></div>`}
-  const who=me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>先选一下你是谁</b>，才能记账和还钱 ›</div>`;
+  const who=(t.cloud&&t.authErr?`<div class="banner" data-act="reauth" style="cursor:pointer">🔒 需要<b>重新输入房间密码</b>才能继续同步（可能有人改了密码）›</div>`:'')+(me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>先选一下你是谁</b>，才能记账和还钱 ›</div>`);
   const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>withVC(t,_statsView),feed:feedView,set:setView}[view.tab](t);
   const un=unreadCount(t);
   const nav=biz?[['list','🧾','流水'],['bal','🤝','分账'],null,['stats','📊','统计'],['set','⚙️','设置']]:[['list','🧾','账单'],['bal','⚖️','结余'],null,['stats','📊','统计'],['set','⚙️','设置']];
@@ -1036,7 +1072,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=32;
+const APP_VER=33;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1053,8 +1089,8 @@ async function checkUpdate(){
 const CODE_AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const randCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_AB[b%CODE_AB.length]).join('');
 async function hashPw(code,pw){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('lvzhang:'+code+':'+pw));return Array.from(new Uint8Array(d),b=>b.toString(16).padStart(2,'0')).join('')}
-async function findTrip(code){if(!sb)return null;const{data,error}=await sb.from('ts_rows').select('trip_id,data').eq('kind','trip').eq('data->>code',code).limit(1);if(error)throw error;return data&&data[0]||null}
-async function newCode(){for(let i=0;i<6;i++){const c=randCode();try{if(!(await findTrip(c)))return c}catch{return c}}return randCode()}
+// 房间码撞了的话，服务器建房间时会拒绝，再换一个
+async function newCode(){return randCode()}
 function openNewTrip(el){
   const m=(el&&el.dataset&&el.dataset.m)||el||'trip',biz=m==='biz',life=m==='life';
   const keep=id=>esc($('#'+id)?.value||'');
@@ -1099,17 +1135,18 @@ async function doJoin(){
   const code=($('#jn-code').value||'').toUpperCase().replace(/[^A-Z0-9]/g,''),pw=$('#jn-pw').value.trim();
   if(code.length!==6)return toast('房间码是 6 位');
   const local=Object.values(S.trips).find(t=>t.code===code);
-  if(local){closeSheet();S.cur=local.id;view={tab:'list',q:'',cat:''};persist();render();refreshCurrent();if(!S.me[local.id])openWho();return}
+  if(local&&(!local.cloud||S.tok[local.id])&&!local.authErr){closeSheet();S.cur=local.id;view={tab:'list',q:'',cat:''};persist();render();refreshCurrent();if(!S.me[local.id])openWho();return}
   if(!sb)return toast('没有连上云端');
   const b=$('[data-act=doJoin]');if(b){b.disabled=true;b.textContent='加入中…'}
   const reset=()=>{if(b){b.disabled=false;b.textContent='加入'}};
   try{
-    const row=await findTrip(code);if(!row){reset();return toast('找不到这个房间码')}
-    if(row.data.pw&&row.data.pw!==await hashPw(code,pw)){reset();return toast('密码不对')}
-    if(!(await pullTrip(row.trip_id))){reset();return toast('房间是空的')}
-    const t=S.trips[row.trip_id];t.cloud=true;S.pw[t.id]=pw;S.seen[t.id]=now();S.cur=t.id;view={tab:'list',q:'',cat:''};animNext=true;persist();
-    closeSheet();render();openWho();
-  }catch(e){reset();toast('连接失败：'+(e.message||'检查网络'))}
+    const j=await api('join',{code,pw:await hashPw(code,pw)});
+    S.tok[j.trip_id]=j.token;if(S.trips[j.trip_id])S.trips[j.trip_id].authErr=false;
+    if(!(await pullTrip(j.trip_id))){reset();return toast('房间是空的')}
+    const t=S.trips[j.trip_id];t.cloud=true;t.authErr=false;S.pw[t.id]=pw;S.seen[t.id]=now();S.cur=t.id;view={tab:'list',q:'',cat:''};animNext=true;persist();
+    closeSheet();render();if(!S.me[t.id])openWho();else toast('✓ 已重新连上');flush();subscribe();pushSyncMe();
+  }catch(e){reset();const b=e.body||{};
+    toast(e.status===404?'找不到这个房间码':e.status===403?`密码不对${b.left?`（再错 ${b.left} 次，这个房间会暂时不能加入）`:''}`:e.status===429?`输错太多次，请 ${Math.max(1,Math.ceil(((b.until||0)-Date.now())/60000))} 分钟后再试`:'连接失败：'+(e.message||'检查网络'))}
 }
 function openWho(){
   const t=trip();if(!t)return;
@@ -1603,7 +1640,9 @@ const ACT={
     if(activeM(t).some(m=>m.name===n))return toast('名单里已经有「'+n+'」了，直接点它');
     const m={id:uid(),name:n,color:COLORS[t.members.length%COLORS.length],updatedAt:now()};t.members.push(m);claimMe(t,m)},
   async setPw(){const t=trip(),v=($('#newPw').value||'').trim();if(v.length<4)return toast('密码至少 4 位');if(!t.code){t.code=await newCode()}
-    t.pw=await hashPw(t.code,v);t.metaAt=now();S.pw[t.id]=v;save();render();toast('✓ 密码已更新')},
+    const h=await hashPw(t.code,v);
+    if(t.cloud&&sb){try{await api('setpw',{trip_id:t.id,token:await ensureToken(t.id),pw:h})}catch(e){authFail(t.id,e);return toast('没改成：'+(e.status===401||e.status===403?'先重新输入旧密码':e.message||'检查网络'))}}
+    t.pw=h;t.metaAt=now();S.pw[t.id]=v;save();render();toast('✓ 密码已更新')},
   avEmoji(el){setMyAvatar({avatar:el.dataset.e})},
   avColor(el){setMyAvatar({color:el.dataset.c})},
   avReset(){setMyAvatar({avatar:null})},
@@ -1669,7 +1708,8 @@ const ACT={
   async copySummary(){toast(await copy(summaryText(trip()))?'已复制，去群里粘贴吧':'复制失败')},
   syncOut:openSyncOut,
   async cloudOn(){const t=trip();if(!sb)return;t.cloud=true;persist();closeSheet();render();await flush();
-    if(syncState==='ok'){toast('☁️ 已上传到云端');openSyncOut()}else toast('上传失败：请确认已在 Supabase 运行 schema.sql')},
+    if(syncState==='ok'){toast('☁️ 已上传到云端');openSyncOut()}else toast('上传失败，稍后再试')},
+  reauth(){const t=trip();openJoin(t.code||'')},
   async syncNow(){await refreshCurrent();closeSheet();toast(syncState==='ok'?'☁️ 已是最新':'同步失败，稍后重试')},
   importSheet:openImport,
   async copyText(el){toast(await copy(el.dataset.v)?'已复制 ✓':'复制失败，请长按文本框手动复制')},

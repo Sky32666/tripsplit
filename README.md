@@ -31,6 +31,7 @@
 ## 文件
 - `index.html`：整个 App
 - `config.js`：Supabase 地址 + publishable key（公开的，不是密码）
-- `schema.sql` / `push.sql`：在 Supabase SQL Editor 跑一次建表
+- `schema.sql` / `push.sql`：在 Supabase SQL Editor 跑一次建表，再跑 `secure.sql`（锁表 + 房间表）
+- 安全：前端的公开 key 读不到任何表；所有读写都经过 `hyper-function`，先用房间码 + 密码换一把「房间钥匙」，之后凭钥匙同步。密码连续错 5 次锁 30 分钟
 - `supabase/functions/ts-notify/index.ts`：推送 + Wise 汇率（部署名 `hyper-function`）
 - 本机测试：在 localhost 的浏览器里 `localStorage.setItem('lvzhang.nocloud','1')`，就完全不连云端

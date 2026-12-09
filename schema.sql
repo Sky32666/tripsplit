@@ -9,11 +9,7 @@ create table if not exists ts_rows (
 );
 create index if not exists ts_rows_trip on ts_rows (trip_id);
 
--- 和 manmanlai 一样：知道旅行链接（随机 ID）就能读写
 alter table ts_rows enable row level security;
-drop policy if exists "open ts_rows" on ts_rows;
-create policy "open ts_rows" on ts_rows for all using (true) with check (true);
+-- 不加任何访问规则：前端碰不到这张表，只有服务器函数（hyper-function）能读写。运行完再运行 secure.sql。
 
--- 实时同步
-alter table ts_rows replica identity full;
-alter publication supabase_realtime add table ts_rows;
+-- 实时同步用 Broadcast 频道，不需要表的实时推送

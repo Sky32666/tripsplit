@@ -10,5 +10,4 @@ create table if not exists ts_push (
 );
 create index if not exists ts_push_trip on ts_push (trip_id);
 alter table ts_push enable row level security;
-drop policy if exists "open ts_push" on ts_push;
-create policy "open ts_push" on ts_push for all using (true) with check (true);
+-- 不加任何访问规则：前端碰不到这张表，只有服务器函数（hyper-function）能读写。运行完再运行 secure.sql。

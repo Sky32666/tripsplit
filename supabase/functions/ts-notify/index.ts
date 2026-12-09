@@ -1,12 +1,16 @@
-// 合账 · 锁屏推送（和慢慢来同一套做法）
-// App 里有人记账 / 还钱 / 确认收款时调用这里，推送给同一个旅行里相关的人
+// 合账 · 服务器函数（在 Supabase 里叫 hyper-function）
+// 数据库表已经锁上，前端的公开 key 碰不到；所有读写都经过这里，先检查房间钥匙或密码。
+//   create / join / setpw      —— 建房间、用房间码+密码加入（输错太多次会暂时锁住）、改密码
+//   pull / push                —— 读写账单（要房间钥匙）
+//   pushsub / pushdel / pushcount / notify / endpoint —— 锁屏推送
+//   rate                       —— Wise 实时汇率
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const sb = createClient(
-  Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")!,
-);
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+if (!SERVICE) throw new Error("SUPABASE_SERVICE_ROLE_KEY missing"); // 表锁上之后必须用服务端 key
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE);
+
 // 苹果只认没有路径的网址（或 mailto:），所以把路径去掉
 const subject = (Deno.env.get("VAPID_SUBJECT") ?? "https://sky32666.github.io").replace(/^(https:\/\/[^/]+).*$/, "$1");
 webpush.setVapidDetails(subject, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
@@ -17,9 +21,38 @@ const cors = {
 };
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const clip = (v: unknown, n: number) => String(v ?? "").slice(0, n);
+const now = () => Date.now();
+
+const MAX_FAILS = 5;            // 连续输错 5 次
+const LOCK_MS = 30 * 60e3;      // 锁 30 分钟
+const ID = /^[A-Za-z0-9_-]{4,40}$/;
+const CODE = /^[A-Z0-9]{6}$/;
+const HASH = /^[0-9a-f]{64}$/;
+
+function newToken() {
+  const b = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+// 防止靠比较时间猜出钥匙
+function same(a: string, b: string) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+async function room(trip_id: unknown) {
+  if (typeof trip_id !== "string" || !ID.test(trip_id)) return null;
+  const { data } = await sb.from("ts_rooms").select("*").eq("trip_id", trip_id).maybeSingle();
+  return data as null | { trip_id: string; code: string; pw: string | null; token: string | null; fails: number; locked_until: number };
+}
+// 有效的房间钥匙才放行
+async function authed(trip_id: unknown, token: unknown) {
+  const r = await room(trip_id);
+  return r && r.token && same(r.token, String(token ?? "")) ? r : null;
+}
 
 type Sub = { endpoint: string; trip_id: string; member: string; sub: webpush.PushSubscription };
-
 async function send(s: Sub, payload: Record<string, unknown>) {
   try {
     await webpush.sendNotification(s.sub, JSON.stringify(payload), { TTL: 86400, urgency: "high" });
@@ -33,47 +66,150 @@ async function send(s: Sub, payload: Record<string, unknown>) {
 }
 
 const rateCache = new Map<string, { at: number; v: unknown }>();
+const KINDS = new Set(["trip", "member", "expense"]);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const body = await req.json().catch(() => ({}));
-  const clip = (v: unknown, n: number) => String(v ?? "").slice(0, n);
+  const op = String(body.op ?? "");
 
-  // 实时汇率：浏览器不能直接读 Wise（没有 CORS），这里代取 Wise 的中间价
+  // ---------- 实时汇率：浏览器不能直接读 Wise（没有 CORS），这里代取 Wise 的中间价 ----------
   if (body.rate) {
     const f = String(body.rate.from ?? "").toUpperCase(), t = String(body.rate.to ?? "").toUpperCase();
     if (!/^[A-Z]{3}$/.test(f) || !/^[A-Z]{3}$/.test(t)) return json({ error: "bad currency" }, 400);
     const k = f + t, hit = rateCache.get(k);
-    if (hit && Date.now() - hit.at < 5 * 60e3) return json(hit.v);
+    if (hit && now() - hit.at < 5 * 60e3) return json(hit.v);
     try {
       const r = await fetch(`https://wise.com/rates/live?source=${f}&target=${t}`, { headers: { "User-Agent": "Mozilla/5.0" } });
       const j = await r.json();
       if (!(j.value > 0)) return json({ error: "no rate" }, 502);
-      const v = { rate: j.value, time: j.time ?? Date.now(), src: "wise" };
-      rateCache.set(k, { at: Date.now(), v });
+      const v = { rate: j.value, time: j.time ?? now(), src: "wise" };
+      rateCache.set(k, { at: now(), v });
       return json(v);
     } catch (e) {
       return json({ error: (e as Error).message }, 502);
     }
   }
 
-  // 测试：只发给这一台手机
+  // ---------- 建房间：只有全新的房间可以建（已经有账单的房间不能被别人「重新建」抢走） ----------
+  if (op === "create") {
+    const { trip_id, pw } = body, code = String(body.code ?? "").toUpperCase();
+    if (typeof trip_id !== "string" || !ID.test(trip_id) || !CODE.test(code) || !HASH.test(String(pw))) return json({ error: "bad request" }, 400);
+    if (await room(trip_id)) return json({ error: "exists" }, 409);
+    const { count } = await sb.from("ts_rows").select("id", { count: "exact", head: true }).eq("trip_id", trip_id);
+    if (count) return json({ error: "exists" }, 409);
+    const token = newToken();
+    const { error } = await sb.from("ts_rooms").insert({ trip_id, code, pw, token, created: now() });
+    if (error) return json({ error: error.code === "23505" ? "code taken" : "db" }, error.code === "23505" ? 409 : 500);
+    return json({ token });
+  }
+
+  // ---------- 用房间码 + 密码加入 ----------
+  if (op === "join") {
+    const code = String(body.code ?? "").toUpperCase(), pw = String(body.pw ?? "");
+    if (!CODE.test(code)) return json({ error: "not found" }, 404);
+    const { data: r } = await sb.from("ts_rooms").select("*").eq("code", code).maybeSingle();
+    if (!r) return json({ error: "not found" }, 404);
+    if (r.locked_until > now()) return json({ error: "locked", until: r.locked_until }, 429);
+    if (!r.pw || !same(r.pw, pw)) {
+      const fails = (r.fails ?? 0) + 1;
+      const lock = fails >= MAX_FAILS;
+      await sb.from("ts_rooms").update(lock ? { fails: 0, locked_until: now() + LOCK_MS } : { fails }).eq("trip_id", r.trip_id);
+      return json(lock ? { error: "locked", until: now() + LOCK_MS } : { error: "wrong password", left: MAX_FAILS - fails }, lock ? 429 : 403);
+    }
+    let token = r.token;
+    if (!token) token = newToken();
+    await sb.from("ts_rooms").update({ fails: 0, token }).eq("trip_id", r.trip_id);
+    return json({ trip_id: r.trip_id, token });
+  }
+
+  // 下面的都要房间钥匙
+  if (op === "setpw") {
+    const r = await authed(body.trip_id, body.token);
+    if (!r) return json({ error: "unauthorized" }, 401);
+    if (!HASH.test(String(body.pw))) return json({ error: "bad request" }, 400);
+    await sb.from("ts_rooms").update({ pw: body.pw, fails: 0, locked_until: 0 }).eq("trip_id", r.trip_id);
+    return json({ ok: true });
+  }
+
+  if (op === "pull") {
+    const r = await authed(body.trip_id, body.token);
+    if (!r) return json({ error: "unauthorized" }, 401);
+    const ids = Array.isArray(body.ids) ? body.ids.map(String).slice(0, 500) : null;
+    let all: unknown[] = [];
+    for (let from = 0; ; from += 1000) {
+      let q = sb.from("ts_rows").select("*").eq("trip_id", r.trip_id);
+      if (ids) q = q.in("id", ids);
+      const { data, error } = await q.range(from, from + 999);
+      if (error) return json({ error: "db" }, 500);
+      all = all.concat(data ?? []);
+      if (!data || data.length < 1000) break;
+    }
+    return json({ rows: all });
+  }
+
+  if (op === "push") {
+    const r = await authed(body.trip_id, body.token);
+    if (!r) return json({ error: "unauthorized" }, 401);
+    const rows = (Array.isArray(body.rows) ? body.rows : []).filter((x: Record<string, unknown>) =>
+      x && typeof x.id === "string" && ID.test(x.id) && x.trip_id === r.trip_id && KINDS.has(String(x.kind)) &&
+      x.data && typeof x.data === "object" && Number.isFinite(x.updated_at) &&
+      (x.kind !== "trip" || x.id === r.trip_id)
+    ).slice(0, 500).map((x: Record<string, unknown>) => ({ id: x.id, trip_id: r.trip_id, kind: x.kind, data: x.data, updated_at: x.updated_at }));
+    if (!rows.length) return json({ ok: true, n: 0 });
+    // 同一个 id 不能是别的房间的（不能借机改别人的数据）
+    const { data: clash } = await sb.from("ts_rows").select("id").in("id", rows.map((x: { id: string }) => x.id)).neq("trip_id", r.trip_id);
+    const bad = new Set((clash ?? []).map((x: { id: string }) => x.id));
+    const ok = rows.filter((x: { id: string }) => !bad.has(x.id));
+    const { error } = await sb.from("ts_rows").upsert(ok);
+    if (error) return json({ error: "db" }, 500);
+    return json({ ok: true, n: ok.length });
+  }
+
+  // ---------- 锁屏推送 ----------
+  if (op === "pushsub") {
+    const endpoint = clip(body.endpoint, 1000), sub = body.sub;
+    if (!/^https:\/\//.test(endpoint) || !sub || typeof sub !== "object") return json({ error: "bad request" }, 400);
+    const rows = [];
+    for (const x of (Array.isArray(body.rooms) ? body.rooms : []).slice(0, 50)) {
+      if (await authed(x.trip_id, x.token)) rows.push({ endpoint, trip_id: x.trip_id, member: clip(x.member, 40), sub, created: now() });
+    }
+    if (rows.length) {
+      const { error } = await sb.from("ts_push").upsert(rows);
+      if (error) return json({ error: "db" }, 500);
+    }
+    return json({ n: rows.length });
+  }
+  if (op === "pushdel") {
+    const endpoint = clip(body.endpoint, 1000);
+    if (endpoint) await sb.from("ts_push").delete().eq("endpoint", endpoint);
+    return json({ ok: true });
+  }
+  if (op === "pushcount") {
+    const { count } = await sb.from("ts_push").select("trip_id", { count: "exact", head: true }).eq("endpoint", clip(body.endpoint, 1000));
+    return json({ n: count ?? 0 });
+  }
+
+  // 测试：只发给这一台手机（推送地址本身就是这台手机独有的）
   if (body.endpoint) {
-    const { data } = await sb.from("ts_push").select("*").eq("endpoint", body.endpoint).limit(1);
+    const { data } = await sb.from("ts_push").select("*").eq("endpoint", clip(body.endpoint, 1000)).limit(1);
     if (!data?.length) return json({ sent: 0 });
-    const ok = await send(data[0] as Sub, { title: clip(body.title || "🔔 测试通知", 80), body: clip(body.text, 160), url: body.url, tag: "test" });
+    const ok = await send(data[0] as Sub, { title: clip(body.title || "测试通知", 80), body: clip(body.text, 160), url: clip(body.url, 300), tag: "test" });
     return json({ sent: ok ? 1 : 0 });
   }
 
+  // 通知房间里的人：要房间钥匙
   const { trip, to, from, title, text, url, tag } = body;
   if (!trip || !title) return json({ error: "trip and title are required" }, 400);
+  if (!(await authed(trip, body.token))) return json({ error: "unauthorized" }, 401);
   let q = sb.from("ts_push").select("*").eq("trip_id", trip);
-  if (Array.isArray(to) && to.length) q = q.in("member", to.map(String));
+  if (Array.isArray(to) && to.length) q = q.in("member", to.map(String).slice(0, 50));
   if (from) q = q.neq("member", String(from));
   const { data: subs } = await q;
   let sent = 0;
   for (const s of (subs ?? []) as Sub[]) {
-    if (await send(s, { title: clip(title, 80), body: clip(text, 160), url, tag })) sent++;
+    if (await send(s, { title: clip(title, 80), body: clip(text, 160), url: clip(url, 300), tag: clip(tag, 60) })) sent++;
   }
   return json({ sent });
 });
