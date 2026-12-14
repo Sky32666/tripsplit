@@ -325,7 +325,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=12"></script>
+<script src="i18n.js?v=13"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -806,7 +806,7 @@ function _tripView(t){
   const who=(t.cloud&&t.authErr?`<div class="banner" data-act="reauth" style="cursor:pointer">${T("🔒 需要")}<b>${T("重新输入房间密码")}</b>${T("才能继续同步（可能有人改了密码）›")}</div>`:'')+(me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>${T("先选一下你是谁")}</b>${T("，才能记账和还钱 ›")}</div>`);
   const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
   const un=unreadCount(t);
-  const nav=biz?[['list','receipt',T("流水")],['bal','swap',T("分账")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]]:life?[['list','receipt',T("账单")],['fridge','fridge',T("冰箱")],null,...(solo?[]:[['bal','swap',T("结余")]]),['stats','chart',T("统计")],['set','sliders',T("设置")]]:[['list','receipt',T("账单")],['bal','swap',T("结余")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]];
+  const nav=biz?[['list','receipt',T("流水")],['bal','swap',T("分账")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]]:life?[['list','receipt',T("账单")],['fridge','home',T("家里")],null,...(solo?[]:[['bal','swap',T("结余")]]),['stats','chart',T("统计")],['set','sliders',T("设置")]]:[['list','receipt',T("账单")],['bal','swap',T("结余")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]];
   return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
   <button class="icon" data-act="bell" aria-label="${T("动态")}">${ic('bell',20)}${un?`<b class="badge">${un>9?'9+':un}</b>`:''}</button>
   <button class="icon" data-act="invite" title="${T("邀请朋友")}" id="syncdot">${syncIcon(t)}</button></header>
@@ -1186,7 +1186,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=44;
+const APP_VER=45;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1344,6 +1344,7 @@ function renderEditor(focus){
    ${biz||solo?'':`<label class="fld" style="margin-top:8px"><span>${T("💱 大家还钱给付款人时用")}</span><select data-f="payCur">${[...new Set([t.base,c,ed.payCur,...tripCurs(t)])].map(x=>`<option value="${x}" ${x===ed.payCur?'selected':''}>${x} ${curName(x)}</option>`).join('')}</select></label>`}
    <div class="chips" style="margin-top:10px;${cap?'display:none':''}">${catsFor(t,inc).map(x=>`<button class="chip ${ed.category===x[0]?'on':''}" data-act="edCat" data-c="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>
    ${LIFE(t)&&ed.isNew?`<label class="fld" id="ed-fridge" style="${ed.category==='grocery'?'':'display:none'}"><span>${T("顺便放进冰箱（可选）")}</span><input data-f="fridge" value="${esc(ed.fridge||'')}" placeholder="${T("例如：牛奶, 鸡蛋, 菜心")}" autocomplete="off"></label>`:''}
+   ${LIFE(t)&&ed.isNew?`<div class="fld" id="ed-thing" style="${ed.category==='shop'?'':'display:none'}"><button class="chip ${ed.thing?'on':''}" data-act="edThing">${ed.thing?'✓ ':''}${T("要保留的东西，记进「物品」（保修、放在哪）")}</button></div>`:''}
    ${cap&&!solo?`<div class="seg"><button class="${ed.payMode==='multi'?'':'on'}" data-act="edCapMode" data-v="single">${T("👤 一个人出")}</button><button class="${ed.payMode==='multi'?'on':''}" data-act="edCapMode" data-v="multi">${T("👥 大家一起出")}</button></div>`:''}
    <div class="grid2"><label class="fld"><span>${T("日期")}</span><input type="date" data-f="date" value="${ed.date}"></label>
     ${solo||(cap&&ed.payMode==='multi')?'':`<label class="fld"><span>${cap?T("谁投资的"):inc?T("钱在谁那里（谁收的）"):T("谁付的钱")}</span><select data-f="payer">${M.map(m=>`<option value="${m.id}" ${ed.payMode==='single'&&ed.payer===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}${cap?'':`<option value="__multi" ${ed.payMode==='multi'?'selected':''}>${inc?T("多人一起收…"):T("多人一起付…")}</option>`}</select></label>`}</div>
@@ -1432,7 +1433,8 @@ function edSave(){
   const wasNew=ed.isNew;
   if(wasNew){e.createdBy=S.me[t.id]||null;t.expenses.push(e)}
   t.rates=t.rates||{};if(calc.currency!==t.base&&t.rates[calc.currency]!==calc.rate){t.rates[calc.currency]=calc.rate;t.metaAt=now()}t.lastCurrency=calc.currency;
-  const fz=wasNew?stockFromEdit(t,e):0;if(wasNew&&ed.fromBill)billPaid(t,ed.fromBill,ed.billDue&&ed.billDue.slice(0,7));
+  const fz=wasNew?stockFromEdit(t,e):0;if(wasNew&&ed.thing&&LIFE(t)&&ed.category==='shop'){const nm=e.title;addThing(t,{name:nm,price:baseTotal(e,t),bought:e.date,photo:e.receipt||null,wty:ELEC.test(nm)||APPL.test(nm)||KEEPSHOP.test(nm)&&!/uniqlo|h&m|zara|padini|cotton|nike|adidas/i.test(nm)?addDays(e.date,365):null,exId:e.id,place:''})}
+  if(wasNew&&ed.fromBill)billPaid(t,ed.fromBill,ed.billDue&&ed.billDue.slice(0,7));
   save();closeSheet();render();const bmsg=bsnap?budgetCheck(t,bsnap):'';toast(bmsg||(fz?T("已保存，{0} 样放进冰箱",fz):T("已保存 ✓")));
   pushExpense(t,e,wasNew?T("记了一笔"):T("修改了"));
 }
@@ -1784,7 +1786,8 @@ ${T("之前「按股份」分的收入和支出也会一起按新股份算。")}
   async pushReset(){await pushReset();renderPushBox()},
   edit(el){openEditor(el.dataset.id)},
   closeSheet,
-  edCat(el){ed.category=el.dataset.c;document.querySelectorAll('[data-act="edCat"]').forEach(b=>b.classList.toggle('on',b===el));const f=$('#ed-fridge');if(f)f.style.display=ed.category==='grocery'?'':'none'},
+  edCat(el){ed.category=el.dataset.c;document.querySelectorAll('[data-act="edCat"]').forEach(b=>b.classList.toggle('on',b===el));const f=$('#ed-fridge');if(f)f.style.display=ed.category==='grocery'?'':'none';const g=$('#ed-thing');if(g)g.style.display=ed.category==='shop'?'':'none'},
+  edThing(el){ed.thing=!ed.thing;el.classList.toggle('on',ed.thing);el.textContent=(ed.thing?'✓ ':'')+T("要保留的东西，记进「物品」（保修、放在哪）")},
   edMode(el){const m=el.dataset.m,t=trip();
     if(m==='exact'&&!Object.keys(ed.exact).length&&ed.mode==='equal'&&ed.amountStr){const{e}=edCompute();const sh=allocate(e.amount,ones(ed.equal));ed.exact=mapObj(sh,v=>plain(v,ed.currency))}
     if(m==='percent'&&!Object.keys(ed.percent).length){const ids=ed.equal.length?ed.equal:activeM(t).map(x=>x.id);ids.forEach(id=>ed.percent[id]=String(+(100/ids.length).toFixed(2)))}
@@ -2002,7 +2005,7 @@ document.addEventListener('input',ev=>{const el=ev.target;if(!fe||!el.dataset.ff
 const shopItems=t=>items(t).filter(x=>x.status==='list'||x.status==='got');
 const norm=s=>String(s||'').trim().toLowerCase();
 function frequentNames(t){const on=new Set(shopItems(t).map(x=>norm(x.name))),cnt=new Map(),disp=new Map();
-  for(const x of items(t)){const k=norm(x.name);if(!k||on.has(k))continue;cnt.set(k,(cnt.get(k)||0)+1);if(!disp.has(k))disp.set(k,x.name)}
+  for(const x of items(t)){if(x.status==='own')continue;const k=norm(x.name);if(!k||on.has(k))continue;cnt.set(k,(cnt.get(k)||0)+1);if(!disp.has(k))disp.set(k,x.name)}
   return[...cnt].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k])=>disp.get(k))}
 function addToList(t,names){t.items=t.items||[];const on=new Set(shopItems(t).map(x=>norm(x.name))),me=S.me[t.id]||null;let n=0;
   for(const raw of names){const name=raw.trim().slice(0,60);if(!name||on.has(norm(name)))continue;on.add(norm(name));
@@ -2042,8 +2045,8 @@ function stockFromEdit(t,e){if(!LIFE(t))return 0;const names=splitNames(ed.fridg
   if(ed.category==='grocery')n+=addItems(t,names,{exId:e.id}).length;
   if(ed.fromList)view.fs='fridge';return n}
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='shop-in'){ev.preventDefault();ACT.shopAdd()}});
-function fridgeTab(t){const fs=view.fs==='list'?'list':'fridge',n=inStock(t).length,m=shopItems(t).filter(x=>x.status==='list').length;
-  return `<div class="seg" style="margin:4px 0 6px"><button class="${fs==='fridge'?'on':''}" data-act="fsub" data-v="fridge">${T("冰箱")} · ${n}</button><button class="${fs==='list'?'on':''}" data-act="fsub" data-v="list">${T("购物清单")}${m?' · '+m:''}</button></div>`+(fs==='list'?shopView(t):fridgeView(t))}
+function fridgeTab(t){const fs=['list','things'].includes(view.fs)?view.fs:'fridge',n=inStock(t).length,m=shopItems(t).filter(x=>x.status==='list').length;
+  return `<div class="seg" style="margin:4px 0 6px"><button class="${fs==='fridge'?'on':''}" data-act="fsub" data-v="fridge">${T("冰箱")} · ${n}</button><button class="${fs==='list'?'on':''}" data-act="fsub" data-v="list">${T("购物清单")}${m?' · '+m:''}</button><button class="${fs==='things'?'on':''}" data-act="fsub" data-v="things">${T("物品")}</button></div>`+(fs==='list'?shopView(t):fs==='things'?thingsView(t):fridgeView(t))}
 /* ================= 每月预算（日常账本）：总预算 + 可选的分类预算；花到 80% / 100% 提醒 ================= */
 const budOf=t=>t.budgets&&(t.budgets.total||Object.values(t.budgets.cats||{}).some(Boolean))?t.budgets:null;
 const catMonTot=(t,m,c)=>live(t).filter(e=>e.type!=='payment'&&!e.income&&!e.capital&&ym(e.date)===m&&e.category===c).reduce((a,e)=>a+baseTotal(e,t),0);
@@ -2337,6 +2340,74 @@ function reportBanner(t){if(!(LIFE(t)||BIZ(t))||+today().slice(8)>7)return'';con
 const genTitles=()=>{const out=new Set([normM('买菜'),normM(T('买菜'))]),en=(window.I18N||{}).en||{},ms=(window.I18N||{}).ms||{};
   for(const c of LIFE_CATS){const z=c[2] in en?c[2]:Object.keys(en).find(k=>en[k]===c[2])||Object.keys(ms).find(k=>ms[k]===c[2]);out.add(normM(c[2]));if(z)for(const v of[z,en[z],ms[z]])if(v)out.add(normM(v))}
   for(const k of['买菜'])for(const v of[en[k],ms[k]])if(v)out.add(normM(v));out.delete('');return out};
+/* ================= 物品：家电 / 电子 / 家具 / 衣服……记放在哪、保修到哪天、很久没用的提醒（和冰箱同一份数据，status:'own'） ================= */
+const TCATS=[['appliance','bolt',T("家电")],['gadget','card',T("电子产品")],['furniture','home',T("家具")],['clothes','tag',T("衣服鞋包")],['kitchen','cup',T("厨具")],['tool','tool',T("工具")],['doc','briefcase',T("证件文件")],['other','box',T("其他")]];
+const tcat=k=>TCATS.find(c=>c[0]===k)||TCATS.at(-1);
+const things=t=>items(t).filter(x=>x.status==='own');
+const ELEC=/phone|iphone|samsung|xiaomi|oppo|vivo|huawei|honor|realme|ipad|tablet|laptop|macbook|notebook|computer|pc\b|monitor|tv\b|television|camera|watch|airpods|earbud|headphone|speaker|console|switch|playstation|router|printer|手机|电脑|平板|耳机|相机|电视|手表/i;
+const APPL=/fridge|refrigerator|peti sejuk|washer|washing|mesin basuh|dryer|aircond|air ?con|aircon|penghawa|fan|kipas|vacuum|microwave|oven|air fryer|kettle|rice cooker|blender|heater|water filter|purifier|冰箱|洗衣机|冷气|空调|风扇|吸尘|微波|烤箱|气炸|电饭|热水器|净水/i;
+const guessTcat=n=>ELEC.test(n)?'gadget':APPL.test(n)?'appliance':/sofa|table|chair|bed|mattress|tilam|almari|cabinet|wardrobe|desk|shelf|沙发|桌|椅|床|柜|架/i.test(n)?'furniture':/shirt|baju|pants|seluar|dress|jacket|shoe|kasut|bag|beg|衣|裤|裙|鞋|包/i.test(n)?'clothes':'other';
+const wtyDays=x=>x.wty?dayDiff(today(),x.wty):null;
+const STALE=180; // 衣服 / 东西超过半年没用就提醒
+const staleDays=x=>dayDiff(x.lastUsed||x.bought||x.added||today(),today());
+function wtyPill(x){const d=wtyDays(x);if(d==null)return'';if(d<0)return `<span class="dpill">${T("保修已过")}</span>`;
+  return `<span class="dpill ${d<=30?'red':d<=90?'amber':''}">${d<=90?T("保修剩 {0} 天",d):T("保修到 {0}",x.wty.slice(0,7).replace('-','/'))}</span>`}
+function thingsView(t){const L=things(t),q=norm(view.tq||''),fc=view.tc||'';
+  const hit=x=>(!q||norm(x.name).includes(q)||norm(x.place).includes(q)||norm(x.note).includes(q))&&(!fc||x.cat===fc);
+  const row=x=>`<div class="row" data-act="thingEdit" data-id="${x.id}" style="cursor:pointer"><span class="pc-ic" style="width:36px;height:36px">${ic(tcat(x.cat)[1],18)}</span><div class="mid"><div class="t">${esc(x.name)}</div><div class="s">${[x.place&&('📍 '+esc(x.place)),x.bought&&x.bought.slice(0,7).replace('-','/'),x.price&&fB(x.price,t)].filter(Boolean).join(' · ')}</div></div>${wtyPill(x)}</div>`;
+  const soon=L.filter(x=>{const d=wtyDays(x);return d!=null&&d>=0&&d<=60}).sort((a,b)=>wtyDays(a)-wtyDays(b));
+  const stale=L.filter(x=>x.cat==='clothes'&&staleDays(x)>=STALE).sort((a,b)=>staleDays(b)-staleDays(a));
+  const shown=L.filter(hit).sort((a,b)=>(a.cat+a.name).localeCompare(b.cat+b.name));
+  const used=new Set(L.map(x=>x.cat));
+  return `<div class="card fsum"><div><div class="mut small">${T("家里记了")}</div><div class="fbig">${T("{0} 样",L.length)}</div>${soon.length?`<div class="small neg">${T("{0} 样保修快到期",soon.length)}</div>`:''}</div><button class="btn primary" data-act="thingEdit">${ic('plus',18)} ${T("加东西")}</button></div>
+   ${L.length?`<div class="search" style="margin-bottom:8px"><input id="thing-q" type="search" placeholder="${T("找东西：名字或放在哪")}" value="${esc(view.tq||'')}"></div>
+   <div class="chips" style="margin-bottom:6px"><button class="chip ${!fc?'on':''}" data-act="thingCat" data-c="">${T("全部")}</button>${TCATS.filter(c=>used.has(c[0])).map(c=>`<button class="chip ${fc===c[0]?'on':''}" data-act="thingCat" data-c="${c[0]}">${c[2]}</button>`).join('')}</div>`:''}
+   ${!q&&!fc&&soon.length?`<div class="dayh"><span><b>${T("保修快到期")}</b></span><span>${soon.length}</span></div><div class="list">${soon.map(row).join('')}</div>`:''}
+   ${!q&&!fc&&stale.length?`<div class="dayh"><span><b>${T("很久没穿了")}</b> <span class="mut small">${T("超过半年，考虑送人或捐掉？")}</span></span><span>${stale.length}</span></div><div class="list">${stale.slice(0,8).map(row).join('')}</div>`:''}
+   ${shown.length?`<div class="dayh"><span><b>${q||fc?T("找到"):T("全部东西")}</b></span><span>${shown.length}</span></div><div class="list">${shown.map(row).join('')}</div>`:''}
+   ${!L.length?`<div class="empty"><p>${T("还没有记东西")}<br><span class="small">${T("家电、手机、家具、衣服……记下放在哪、什么时候买、保修到哪天。拍收据也能自动加。")}</span></p></div>`:q&&!shown.length?`<div class="empty"><p>${T("没找到")}</p></div>`:''}`}
+let th=null;
+function openThing(id){const t=trip(),x=id?things(t).find(i=>i.id===id):null;
+  th=x?{id:x.id,name:x.name,cat:x.cat||'other',place:x.place||'',bought:x.bought||'',price:x.price?plain(x.price,t.base):'',wty:x.wty||'',note:x.note||'',photo:x.photo||null,lastUsed:x.lastUsed||''}
+    :{id:null,name:'',cat:'other',place:'',bought:today(),price:'',wty:'',note:'',photo:null,lastUsed:''};renderThing()}
+function renderThing(){const t=trip(),places=[...new Set(things(t).map(x=>x.place).filter(Boolean))].slice(0,8);
+  const yrs=[[0,T("没有")],[1,T("1 年")],[2,T("2 年")],[3,T("3 年")],[5,T("5 年")]],base=th.bought||today();
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${th.id?T("物品"):T("加东西")}</b><button class="go" data-act="thingSave">${T("保存")}</button></div>
+  <div class="sheet-body">
+   <label class="fld"><span>${T("名字")}</span><input data-th="name" value="${esc(th.name)}" placeholder="${T("例如：Samsung 冰箱、iPhone 15、黑色外套")}" maxlength="60"></label>
+   <div class="chips" style="flex-wrap:wrap;margin-bottom:12px">${TCATS.map(([k,i,n])=>`<button class="chip ${th.cat===k?'on':''}" data-act="thCat" data-c="${k}">${n}</button>`).join('')}</div>
+   <label class="fld"><span>${T("放在哪里")}</span><input data-th="place" value="${esc(th.place)}" placeholder="${T("例如：主人房衣柜、客厅、储藏室第二层")}" maxlength="60"></label>
+   ${places.length?`<div class="chips" style="flex-wrap:wrap;margin:-4px 0 12px">${places.map(p=>`<button class="chip" data-act="thPlace" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>`:''}
+   <div style="display:flex;gap:10px"><label class="fld" style="flex:1"><span>${T("买的日期")}</span><input type="date" data-th="bought" value="${esc(th.bought)}"></label>
+    <label class="fld" style="flex:1"><span>${T("价钱（{0}）",t.base)}</span><input data-th="price" inputmode="decimal" value="${esc(th.price)}" placeholder="0.00"></label></div>
+   <div class="fld"><span>${T("保修")}</span><div class="chips" style="flex-wrap:wrap">${yrs.map(([y,l])=>{const v=y?addDays(base,Math.round(y*365.25)):'';return `<button class="chip ${th.wty===v?'on':''}" data-act="thWty" data-y="${y}">${l}</button>`}).join('')}</div>
+    <input type="date" data-th="wty" value="${esc(th.wty)}" style="margin-top:8px"></div>
+   <label class="fld"><span>${T("备注（可选）")}</span><input data-th="note" value="${esc(th.note)}" placeholder="${T("型号、序号、保修卡号……")}" maxlength="200"></label>
+   ${th.photo?`<img src="${th.photo}" style="width:100%;border-radius:12px;margin-bottom:8px" alt="">`:''}
+   <label class="btn block">${th.photo?T("换一张收据 / 保修卡照片"):T("📷 加收据 / 保修卡照片")}<input type="file" accept="image/*" id="thing-photo" hidden></label>
+   ${th.id&&th.cat==='clothes'?`<button class="btn block" data-act="thUsed" style="margin-top:8px">${T("今天穿了")}${th.lastUsed?` <span class="mut small">${T("（上次 {0}）",th.lastUsed.slice(5).replace('-','/'))}</span>`:''}</button>`:''}
+   ${th.id?`<button class="btn block" data-act="thDel" style="margin-top:8px;color:var(--neg)">${T("删除 / 已经不在了")}</button>`:''}
+  </div>`)}
+function addThing(t,o){t.items=t.items||[];const x={id:uid(),status:'own',added:today(),by:S.me[t.id]||null,updatedAt:now(),cat:guessTcat(o.name),...o};t.items.push(x);return x}
+Object.assign(ACT,{
+  thingEdit(el){openThing(el.dataset.id||null)},
+  thingCat(el){view.tc=el.dataset.c;render()},
+  thCat(el){th.cat=el.dataset.c;renderThing()},
+  thPlace(el){th.place=el.dataset.p;renderThing()},
+  thWty(el){const y=+el.dataset.y;th.wty=y?addDays(th.bought||today(),Math.round(y*365.25)):'';renderThing()},
+  thUsed(){const t=trip(),x=things(t).find(i=>i.id===th.id);if(!x)return;x.lastUsed=today();x.updatedAt=now();save();closeSheet();render();toast(T("记下了"))},
+  thingSave(){const t=trip(),name=th.name.trim();if(!name)return toast(T("写个名字"));
+    const o={name:name.slice(0,60),cat:th.cat,place:th.place.trim().slice(0,60),bought:th.bought||null,price:num(th.price)>0?toMinor(th.price,t.base):null,wty:th.wty||null,note:th.note.trim().slice(0,200),photo:th.photo||null,lastUsed:th.lastUsed||null};
+    let x=th.id&&things(t).find(i=>i.id===th.id);if(x)Object.assign(x,o,{updatedAt:now()});else x=addThing(t,o);
+    th=null;save();closeSheet();view.fs='things';render();toast(T("已保存 ✓"))},
+  thDel(){const t=trip(),x=things(t).find(i=>i.id===th.id);if(!x)return;x.deleted=true;x.updatedAt=now();th=null;save();closeSheet();render();
+    toast(T("已删除"),()=>{x.deleted=false;x.updatedAt=now();save();render()})},
+});
+document.addEventListener('input',ev=>{const el=ev.target;if(th&&el.dataset.th)th[el.dataset.th]=el.value;
+  if(el.id==='thing-q'){view.tq=el.value;const p=el.selectionStart;render();const n=$('#thing-q');if(n){n.focus();n.setSelectionRange(p,p)}}});
+document.addEventListener('change',async ev=>{const el=ev.target;if(el.id==='thing-photo'&&el.files[0]&&th){try{th.photo=await compressImg(el.files[0])}catch{return toast(T("无法读取这张图片"))}renderThing()}});
+// 记账时：买的是要保留的东西（购物 / 家电店收据），可以顺便记进物品
+const KEEPSHOP=/senheng|harvey norman|courts|machines|switch|apple|samsung|xiaomi|mi store|huawei|thunder match|electrical|elektrik|ikea|homes? ?(?:living)?|furniture|perabot|uniqlo|h&m|zara|padini|cotton on|nike|adidas/i;
 // 统计页：钱花在哪里（按商家）
 function merchCard(t,ex){const by=new Map();
   const gen=genTitles();
@@ -2368,6 +2439,7 @@ function scanExtras(t,r,text){const out={};
   if(u){out.util=u;ed.billDue=u.due||null;ed.category=LIFE_CATS.some(c=>c[0]==='bills')?'bills':ed.category;ed.title=u.name;if(u.amount)ed.amountStr=String(u.amount);
     const b=bills(t).find(x=>normM(x.name).includes(normM(u.name))||normM(u.name).includes(normM(x.name)));
     if(b){out.bill=b.id;ed.fromBill=b.id;ed.title=b.name;ed.category=b.cat||ed.category}return out}
+  if(KEEPSHOP.test(r.merchant||'')){ed.category='shop';ed.thing=true;out.thing=true;return out}
   const food=(r.allItems||[]).filter(it=>isFood(it.name)).map(it=>cleanItem(it.name)).filter(Boolean);
   const groc=MERCH.find(([re,c])=>c==='grocery'&&re.test(r.merchant||''));
   if(groc||food.length>=2){ed.category='grocery';if(food.length&&!(ed.fridge||'').trim())ed.fridge=[...new Set(food)].join(', ');out.fridge=food.length}
@@ -2376,6 +2448,7 @@ function scanExtraBox(){const x=ed&&ed.scan&&ed.scan.x;if(!x)return'';const t=tr
   if(x.util){const u=x.util,b=x.bill&&bills(t).find(z=>z.id===x.bill);
     return `<div class="banner small" style="margin-top:8px">${T("认出是 {0} 的账单",esc(u.name))}${u.due?T("，到期日 {0}",u.due):''}。
       ${b?T("保存后，固定账单「{0}」会标记这个月已付。",esc(b.name)):u.due?`<button class="btn sm" style="margin-top:6px" data-act="scanMkBill">${T("同时加成固定账单（每月 {0} 号提醒）",+u.due.slice(8))}</button>`:''}</div>`}
+  if(x.thing)return `<div class="banner small" style="margin-top:8px">${T("看起来是要保留的东西，保存后会记进「物品」，有保修的话记得去补上日期。")}</div>`;
   if(x.fridge)return `<div class="banner small" style="margin-top:8px">${T("认出 {0} 样吃的，已经填进「放进冰箱」，保存后自动放进冰箱。",x.fridge)}</div>`;
   return''}
 Object.assign(ACT,{

@@ -318,6 +318,26 @@ Deno.serve(async (req) => {
         if (await send(s, { title: l.t(n), body: clip(parts.join(l.mid), 160), url: `?trip=${r.trip_id}&tab=list`, tag: "bill-" + r.trip_id })) sent++;
       }
     }
+    // 物品保修：还有 30 天 / 7 天到期
+    let wq = sb.from("ts_rows").select("trip_id,data").eq("kind", "item").in("data->>wty", [myt(30), myt(7)]);
+    if (only) wq = wq.eq("trip_id", only);
+    const { data: wrows } = await wq;
+    const WL: Record<string, (n: string, d: number) => [string, string]> = {
+      zh: (n, d) => ["保修快到期", `${n} 的保修还有 ${d} 天到期，有问题趁现在拿去修`],
+      en: (n, d) => ["Warranty ending soon", `${n}: warranty ends in ${d} days. Get any problems fixed now.`],
+      ms: (n, d) => ["Waranti hampir tamat", `${n}: waranti tamat dalam ${d} hari. Baiki sebarang masalah sekarang.`],
+    };
+    let wsent = 0;
+    for (const r of (wrows ?? []) as { trip_id: string; data: Record<string, unknown> }[]) {
+      const x = r.data;
+      if (x.deleted || x.status !== "own") continue;
+      const d = x.wty === myt(30) ? 30 : 7;
+      const { data: subs } = await sb.from("ts_push").select("*").eq("trip_id", r.trip_id);
+      for (const s of (subs ?? []) as Sub[]) {
+        const [tt, bb] = (WL[String((s.sub as Record<string, unknown>)?.lang ?? "zh")] ?? WL.zh)(clip(x.name, 40), d);
+        if (await send(s, { title: tt, body: clip(bb, 160), url: `?trip=${r.trip_id}&tab=fridge`, tag: "wty-" + String(x.id) })) { sent++; wsent++; }
+      }
+    }
     // 每月 1 号：上个月月报
     let reports = 0;
     if (firstDay) {
@@ -357,7 +377,7 @@ Deno.serve(async (req) => {
         }
       }
     }
-    return json({ trips: by.size, billTrips, reports, sent });
+    return json({ trips: by.size, billTrips, reports, warranty: (wrows ?? []).length, sent });
   }
 
   // 测试：只发给这一台手机（推送地址本身就是这台手机独有的）
