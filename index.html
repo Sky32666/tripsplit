@@ -314,6 +314,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .walletbtn{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:11px 14px;margin:-2px 0 12px;cursor:pointer;font-weight:600;font-size:14px}
 .walletbtn .ic{color:var(--pri);flex:none}.walletbtn>span:nth-of-type(1){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.walletbtn .mut{margin-left:auto;font-weight:400;font-size:11.5px;white-space:nowrap;flex:none}
 .shoprow.off .mid,.shoprow.off b{opacity:.45}.wisel{border:0;background:var(--chip);border-radius:8px;font-size:12px;padding:3px 4px;margin-top:4px;color:inherit;max-width:120px}
+.rptbtn{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px}.rpt .fbig{font-size:34px;font-weight:800;margin:2px 0 4px}
 .recipe .mid{flex:1;min-width:0}.recipe .t{font-weight:600}.recipe .s{font-size:12.5px;color:var(--mut)}
 
 </style>
@@ -324,7 +325,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=11"></script>
+<script src="i18n.js?v=12"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -676,7 +677,7 @@ async function pushDiag(){
   if(local&&joined&&server<joined)savePushRows(local).then(()=>{if($('#push-diag'))pushDiag()}).catch(()=>{});
 }
 function openFromUrl(q){const p=new URLSearchParams(q),id=p.get('trip'),tab=p.get('tab');
-  if(id&&S.trips[id]){S.cur=id;view={tab:tab||'list',q:'',cat:''};animNext=true;persist();render();refreshCurrent();return true}
+  if(id&&S.trips[id]){S.cur=id;view={tab:tab||'list',q:'',cat:''};animNext=true;persist();render();refreshCurrent();const rm=p.get('report');if(rm&&/^\d{4}-\d{2}$/.test(rm))setTimeout(()=>openReport(rm),300);return true}
   if(tab&&trip()){view.tab=tab;render();return true}return false}
 const joinLink=t=>location.origin+location.pathname+'#join='+t.id;
 let view={tab:'list',q:'',cat:''};
@@ -803,13 +804,13 @@ function _tripView(t){
   if(me&&life&&solo)meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}</span><b>${td?`${T("今天花了")} `+fB(td,t):T("今天还没花钱 👍")}</b></div>`;
   else if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${T("{0}{1}（我）",av(t,me),esc(mname(t,me)))}</span><b>${biz?(()=>{const h=funds(t).held[me]||0;return h<0?`${T("你自己垫了")} `+fB(-h,t):`${T("你手上资金")} `+fB(h,t)})():b>0?`${T("别人欠你")} `+fB(b,t)+' 💰':b<0?`${T("你欠别人")} `+fB(-b,t):T("已结清 ✓")}</b></div>`}
   const who=(t.cloud&&t.authErr?`<div class="banner" data-act="reauth" style="cursor:pointer">${T("🔒 需要")}<b>${T("重新输入房间密码")}</b>${T("才能继续同步（可能有人改了密码）›")}</div>`:'')+(me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>${T("先选一下你是谁")}</b>${T("，才能记账和还钱 ›")}</div>`);
-  const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
+  const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
   const un=unreadCount(t);
   const nav=biz?[['list','receipt',T("流水")],['bal','swap',T("分账")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]]:life?[['list','receipt',T("账单")],['fridge','fridge',T("冰箱")],null,...(solo?[]:[['bal','swap',T("结余")]]),['stats','chart',T("统计")],['set','sliders',T("设置")]]:[['list','receipt',T("账单")],['bal','swap',T("结余")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]];
   return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
   <button class="icon" data-act="bell" aria-label="${T("动态")}">${ic('bell',20)}${un?`<b class="badge">${un>9?'9+':un}</b>`:''}</button>
   <button class="icon" data-act="invite" title="${T("邀请朋友")}" id="syncdot">${syncIcon(t)}</button></header>
-  <main class="wrap">${who}<div id="pushban"></div>${life&&view.tab==='list'?billBanner(t):''}${life&&view.tab==='list'&&soonItems(t).length?`<div class="banner" data-act="tab" data-t="fridge" style="cursor:pointer">${T("冰箱有 {0} 样 3 天内到期",soonItems(t).length)} ›</div>`:''}${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">${T("💸 有")} <b>${T("{0} 笔{1}",pendingFor(t,me).length,PAYW(t))}</b>${T("等你确认收到 ›")}</div>`:''}
+  <main class="wrap">${who}<div id="pushban"></div>${view.tab==='list'?reportBanner(t):''}${life&&view.tab==='list'?billBanner(t):''}${life&&view.tab==='list'&&soonItems(t).length?`<div class="banner" data-act="tab" data-t="fridge" style="cursor:pointer">${T("冰箱有 {0} 样 3 天内到期",soonItems(t).length)} ›</div>`:''}${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">${T("💸 有")} <b>${T("{0} 笔{1}",pendingFor(t,me).length,PAYW(t))}</b>${T("等你确认收到 ›")}</div>`:''}
   <section class="hero"${view.tab==='fridge'?' style="display:none"':''}>
    <div class="hero-row"><span class="stamp">${ic(biz?'store':life?'home':'plane',14)}${dayLbl}</span><span class="greet">${greeting(t)}</span></div>
    ${biz?`<div class="lbl">${bs.prior?`${T("连之前赚的一共{0}",bs.net<0?T("（亏本了）"):'')}`:`${T("利润{0}",bs.profit<0?T("（目前亏本）"):'')}`}</div>
@@ -1185,7 +1186,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=43;
+const APP_VER=44;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2287,9 +2288,58 @@ Object.assign(ACT,{
     const h=hookKeys();delete h[t.id];localStorage.setItem('lvzhang.hooks',JSON.stringify(h));render();toast(T("已关闭"))},
   async hookCopy(){const t=trip(),k=hookKeys()[t.id];if(k&&await copy(hookUrl(t,k)))toast(T("已复制"))},
 });
+/* ================= 月报：上个月一页总结（日常 / 摆摊账本），每月 1 号推送 ================= */
+const lastMon=()=>prevMon(thisMonth());
+const pct=(a,b)=>b?Math.round((a-b)/b*100):null;
+function reportData(t,m){const ex=live(t).filter(e=>e.type!=='payment'&&!e.capital&&ym(e.date)===m),pm=prevMon(m);
+  if(BIZ(t)){const z=bizSum(t,ex),zp=bizSum(t,live(t).filter(e=>e.type!=='payment'&&!e.capital&&ym(e.date)===pm)),days={};
+    for(const e of ex)if(e.income)days[e.date]=(days[e.date]||0)+baseTotal(e,t);
+    const best=Object.entries(days).sort((a,b)=>b[1]-a[1])[0];
+    return{biz:true,n:ex.length,inc:z.inc,cost:z.cost,profit:z.profit,pProfit:zp.profit,pInc:zp.inc,days:Object.keys(days).length,best}}
+  const spend=ex.filter(e=>!e.income),tot=spend.reduce((a,e)=>a+baseTotal(e,t),0),prev=monTot(t,pm),cats={};
+  for(const e of spend)cats[e.category]=(cats[e.category]||0)+baseTotal(e,t);
+  const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,3),big=[...spend].sort((a,b)=>baseTotal(b,t)-baseTotal(a,t))[0];
+  const gen=genTitles(),by=new Map();
+  for(const e of spend){const k=normM(e.title);if(!k||gen.has(k))continue;const g=by.get(k)||{name:e.title,sum:0,n:0};g.sum+=baseTotal(e,t);g.n++;by.set(k,g)}
+  const places=[...by.values()].sort((a,b)=>b.sum-a.sum).slice(0,3);
+  const it=items(t).filter(x=>x.doneAt&&ym(x.doneAt)===m),used=it.filter(x=>x.status==='used').length,toss=it.filter(x=>x.status==='tossed'),waste=toss.reduce((a,x)=>a+(x.price||0),0);
+  const b=budOf(t),cons={};if(activeM(t).length>1)for(const e of spend){const{owed}=baseSplit(e,t);for(const k in owed)cons[k]=(cons[k]||0)+owed[k]}
+  return{biz:false,n:spend.length,tot,prev,top,big,places,used,tossed:toss.length,waste,budget:b&&b.total?b.total:0,cons,days:daysInMon(m)}}
+function reportView(t,m){const r=reportData(t,m),pm=prevMon(m),M=MON(+m.slice(5),+m.slice(0,4)),line=(k,v,cls='')=>`<div class="mrow"><div class="n">${k}</div><b class="${cls}">${v}</b></div>`;
+  const vs=(a,b)=>{const p=pct(a,b);return p==null?'':p>0?`<span class="neg">↑ ${p}%</span>`:p<0?`<span class="pos">↓ ${-p}%</span>`:T("持平")};
+  if(!r.n)return `<div class="empty"><p>${T("{0}没有记录",M)}</p></div>`;
+  if(r.biz)return `<div class="card rpt"><div class="mut small">${T("{0}利润",M)}</div><div class="fbig ${r.profit<0?'neg':'pos'}">${fB(r.profit,t)}</div>
+     <div class="mut small">${T("比 {0}",MON(+pm.slice(5)))} ${vs(r.profit,r.pProfit)}</div></div>
+   <div class="card">${line(T("营业额"),fB(r.inc,t))}${line(T("成本"),fB(r.cost,t))}${line(T("开档天数"),T("{0} 天",r.days))}
+     ${r.days?line(T("平均每天营业额"),fB(Math.round(r.inc/r.days),t)):''}${r.best?line(T("最好的一天"),`${r.best[0].slice(5).replace('-','/')} · ${fB(r.best[1],t)}`):''}</div>`;
+  const tips=[];
+  if(r.budget)tips.push(r.tot>r.budget?T("超出预算 {0}",fB(r.tot-r.budget,t)):T("守住预算，还剩 {0}",fB(r.budget-r.tot,t)));
+  if(r.tossed)tips.push(T("冰箱丢掉 {0} 样{1}",r.tossed,r.waste?T("，大约 {0}",fB(r.waste,t)):''));
+  return `<div class="card rpt"><div class="mut small">${T("{0}一共花了",M)}</div><div class="fbig">${fB(r.tot,t)}</div>
+    <div class="mut small">${r.prev?`${T("比 {0}",MON(+pm.slice(5)))} ${vs(r.tot,r.prev)} · `:''}${T("平均每天 {0}",fB(Math.round(r.tot/r.days),t))} · ${T("{0} 笔",r.n)}</div>
+    ${r.budget?`<div style="margin-top:10px">${budBar(r.tot,r.budget)}<div class="mut small" style="margin-top:4px">${tips[0]}</div></div>`:''}</div>
+   <div class="card"><h3>${T("花最多的类别")}</h3>${r.top.map(([k,v])=>line(`<span style="display:inline-flex;align-items:center;gap:6px">${cat(k)[1]}${cat(k)[2]}</span>`,`${fB(v,t)} <span class="mut small">${Math.round(v/r.tot*100)}%</span>`)).join('')}</div>
+   ${r.places.length?`<div class="card"><h3>${T("花最多的地方")}</h3>${r.places.map(g=>line(`${esc(g.name)}${g.n>1?` <span class="mut small">× ${g.n}</span>`:''}`,fB(g.sum,t))).join('')}</div>`:''}
+   <div class="card">${r.big?line(T("最大的一笔"),`${esc(r.big.title)} · ${fB(baseTotal(r.big,t),t)}`):''}
+    ${r.used+r.tossed?line(T("冰箱"),T("吃完 {0} 样 · 丢掉 {1} 样",r.used,r.tossed),r.tossed?'neg':''):''}${r.waste?line(T("丢掉的东西值"),fB(r.waste,t),'neg'):''}
+    ${Object.keys(r.cons).length?Object.entries(r.cons).sort((a,b)=>b[1]-a[1]).map(([k,v])=>line(`${av(t,k)} ${esc(mname(t,k))}`,fB(v,t))).join(''):''}</div>`}
+function openReport(m){const t=trip();if(!t)return;m=m||lastMon();view.rmon=m;
+  const ms=[...new Set(live(t).filter(e=>e.type!=='payment').map(e=>ym(e.date)))].filter(x=>x<thisMonth()||x===thisMonth()).sort().reverse();if(!ms.includes(m))ms.unshift(m);
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("月报")}</b><span style="width:44px"></span></div>
+  <div class="sheet-body"><div class="chips" style="margin-bottom:12px">${ms.slice(0,12).map(x=>`<button class="chip ${x===m?'on':''}" data-act="rptMon" data-m="${x}">${MON(+x.slice(5),x.slice(0,4)!==thisMonth().slice(0,4)?+x.slice(0,4):0)}</button>`).join('')}</div>
+  ${reportView(t,m)}</div>`);
+  const seen=JSON.parse(localStorage.getItem('lvzhang.rpt')||'{}');seen[t.id]=m>(seen[t.id]||'')?m:seen[t.id];localStorage.setItem('lvzhang.rpt',JSON.stringify(seen))}
+Object.assign(ACT,{report(el){openReport(el&&el.dataset&&el.dataset.m)},rptMon(el){openReport(el.dataset.m)}});
+// 每月 1–7 号：账单页顶上提醒上个月月报（看过就不再提醒）
+function reportBanner(t){if(!(LIFE(t)||BIZ(t))||+today().slice(8)>7)return'';const m=lastMon(),seen=JSON.parse(localStorage.getItem('lvzhang.rpt')||'{}');
+  if((seen[t.id]||'')>=m||!live(t).some(e=>e.type!=='payment'&&ym(e.date)===m))return'';
+  return `<div class="banner" data-act="report" data-m="${m}" style="cursor:pointer">${T("{0}月报出来了，看看钱花去哪里",MON(+m.slice(5)))} ›</div>`}
+const genTitles=()=>{const out=new Set([normM('买菜'),normM(T('买菜'))]),en=(window.I18N||{}).en||{},ms=(window.I18N||{}).ms||{};
+  for(const c of LIFE_CATS){const z=c[2] in en?c[2]:Object.keys(en).find(k=>en[k]===c[2])||Object.keys(ms).find(k=>ms[k]===c[2]);out.add(normM(c[2]));if(z)for(const v of[z,en[z],ms[z]])if(v)out.add(normM(v))}
+  for(const k of['买菜'])for(const v of[en[k],ms[k]])if(v)out.add(normM(v));out.delete('');return out};
 // 统计页：钱花在哪里（按商家）
 function merchCard(t,ex){const by=new Map();
-  const gen=new Set([...LIFE_CATS.flatMap(c=>[normM(c[2]),...(window.I18N?['en','ms'].map(l=>normM(Object.entries(I18N[l]).find(([,v])=>v===c[2])?.[0]||'')):[])]),normM(T("买菜")),normM("买菜")]);
+  const gen=genTitles();
   for(const e of ex){if(e.income||e.capital)continue;const k=normM(e.title);if(!k||gen.has(k))continue;const g=by.get(k)||{name:e.title,sum:0,n:0,cat:e.category};g.sum+=baseTotal(e,t);g.n++;by.set(k,g)}
   const L=[...by.values()].sort((a,b)=>b.sum-a.sum),top=L.slice(0,6),tot=L.reduce((a,g)=>a+g.sum,0)||1,often=[...L].sort((a,b)=>b.n-a.n)[0];
   if(L.length<2)return'';

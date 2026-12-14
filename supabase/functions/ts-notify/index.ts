@@ -257,7 +257,11 @@ Deno.serve(async (req) => {
     if (!key || !same(String(body.key ?? ""), key)) return json({ error: "unauthorized" }, 401);
     const myt = (n: number) => new Date(now() + 8 * 3600e3 + n * 864e5).toISOString().slice(0, 10); // 马来西亚时间
     const d0 = myt(0), d1 = myt(1);
-    const { data: rows, error } = await sb.from("ts_rows").select("trip_id,data").eq("kind", "item").in("data->>exp", [d0, d1]);
+    const only = typeof body.only === "string" && ID.test(body.only) ? body.only : null; // 测试用：只处理这一个房间
+    const firstDay = d0.endsWith("-01") || (only && body.report === true);
+    let iq = sb.from("ts_rows").select("trip_id,data").eq("kind", "item").in("data->>exp", [d0, d1]);
+    if (only) iq = iq.eq("trip_id", only);
+    const { data: rows, error } = await iq;
     if (error) return json({ error: "db" }, 500);
     const by = new Map<string, { today: string[]; tomorrow: string[] }>();
     for (const r of (rows ?? []) as { trip_id: string; data: Record<string, unknown> }[]) {
@@ -285,7 +289,9 @@ Deno.serve(async (req) => {
     const m0 = d0.slice(0, 7);
     const nextM = (m: string) => { let [y, mo] = m.split("-").map(Number); mo++; if (mo > 12) { mo = 1; y++; } return `${y}-${String(mo).padStart(2, "0")}`; };
     const dim = (m: string) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
-    const { data: trips } = await sb.from("ts_rows").select("trip_id,data").eq("kind", "trip").not("data->bills", "is", null);
+    let tq = sb.from("ts_rows").select("trip_id,data").eq("kind", "trip").not("data->bills", "is", null);
+    if (only) tq = tq.eq("trip_id", only);
+    const { data: trips } = await tq;
     const BL: Record<string, { t: (n: number) => string; a: string; b: string; sep: string; mid: string }> = {
       zh: { t: (n) => `${n} 个账单快要付`, a: "今天：", b: "明天：", sep: "、", mid: "；" },
       en: { t: (n) => `${n} bill${n > 1 ? "s" : ""} due`, a: "Today: ", b: "Tomorrow: ", sep: ", ", mid: " · " },
@@ -312,7 +318,46 @@ Deno.serve(async (req) => {
         if (await send(s, { title: l.t(n), body: clip(parts.join(l.mid), 160), url: `?trip=${r.trip_id}&tab=list`, tag: "bill-" + r.trip_id })) sent++;
       }
     }
-    return json({ trips: by.size, billTrips, sent });
+    // 每月 1 号：上个月月报
+    let reports = 0;
+    if (firstDay) {
+      const ym = (d: string) => d.slice(0, 7);
+      const prevM = (m: string) => { let [y, mo] = m.split("-").map(Number); mo--; if (!mo) { mo = 12; y--; } return `${y}-${String(mo).padStart(2, "0")}`; };
+      const pm = only && body.report === true ? m0 : prevM(m0), ppm = prevM(pm);
+      let bq = sb.from("ts_rows").select("trip_id,data").eq("kind", "trip").in("data->>mode", ["life", "biz"]);
+      if (only) bq = bq.eq("trip_id", only);
+      const { data: books } = await bq;
+      const RL: Record<string, { life: (m: string, v: string, p: string) => string; biz: (m: string, v: string) => string; t: string; less: string; more: string }> = {
+        zh: { life: (m, v, p) => `${m} 一共花了 ${v}${p}，点开看钱花去哪里`, biz: (m, v) => `${m} 利润 ${v}，点开看详细`, t: "月报出来了", less: "（比上个月少 {0}%）", more: "（比上个月多 {0}%）" },
+        en: { life: (m, v, p) => `You spent ${v} in ${m}${p}. Tap to see where it went.`, biz: (m, v) => `${m} profit: ${v}. Tap for details.`, t: "Monthly report", less: " (down {0}% on the month before)", more: " (up {0}% on the month before)" },
+        ms: { life: (m, v, p) => `Anda belanja ${v} pada ${m}${p}. Tekan untuk lihat ke mana.`, biz: (m, v) => `Untung ${m}: ${v}. Tekan untuk butiran.`, t: "Laporan bulanan", less: " (turun {0}% berbanding bulan sebelumnya)", more: " (naik {0}% berbanding bulan sebelumnya)" },
+      };
+      const MN: Record<string, string[]> = { zh: [], en: ["January","February","March","April","May","June","July","August","September","October","November","December"], ms: ["Januari","Februari","Mac","April","Mei","Jun","Julai","Ogos","September","Oktober","November","Disember"] };
+      for (const b of (books ?? []) as { trip_id: string; data: Record<string, unknown> }[]) {
+        const base = String(b.data.base ?? "MYR"), biz = b.data.mode === "biz";
+        const { data: ex } = await sb.from("ts_rows").select("data").eq("trip_id", b.trip_id).eq("kind", "expense").or(`data->>date.like.${pm}%,data->>date.like.${ppm}%`);
+        const sum = (m: string) => { let inc = 0, out = 0;
+          for (const r of (ex ?? []) as { data: Record<string, unknown> }[]) { const e = r.data;
+            if (e.deleted || e.type === "payment" || e.capital || !String(e.date ?? "").startsWith(m)) continue;
+            const v = e.currency === base ? Number(e.amount) || 0 : Math.round((Number(e.amount) || 0) * (Number(e.rate) || 0));
+            if (e.income) inc += v; else out += v; }
+          return { inc, out, n: (ex ?? []).length }; };
+        const a = sum(pm), p = sum(ppm);
+        if (!a.inc && !a.out) continue;
+        reports++;
+        const money = (v: number) => `${base === "MYR" ? "RM" : base + " "}${(Math.abs(v) / 100).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const { data: subs } = await sb.from("ts_push").select("*").eq("trip_id", b.trip_id);
+        for (const s of (subs ?? []) as Sub[]) {
+          const lg = String((s.sub as Record<string, unknown>)?.lang ?? "zh"), l = RL[lg] ?? RL.zh, mi = +pm.slice(5) - 1;
+          const mname = lg === "zh" || !MN[lg] ? `${mi + 1} 月` : MN[lg][mi];
+          let body2: string;
+          if (biz) body2 = l.biz(mname, (a.inc - a.out < 0 ? "-" : "") + money(a.inc - a.out));
+          else { const pc = p.out ? Math.round((a.out - p.out) / p.out * 100) : 0; body2 = l.life(mname, money(a.out), pc ? (pc < 0 ? l.less : l.more).replace("{0}", String(Math.abs(pc))) : ""); }
+          if (await send(s, { title: `${clip(b.data.name, 30)} · ${l.t}`, body: clip(body2, 160), url: `?trip=${b.trip_id}&report=${pm}`, tag: "report-" + b.trip_id })) sent++;
+        }
+      }
+    }
+    return json({ trips: by.size, billTrips, reports, sent });
   }
 
   // 测试：只发给这一台手机（推送地址本身就是这台手机独有的）
