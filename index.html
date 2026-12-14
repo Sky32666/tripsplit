@@ -325,7 +325,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=13"></script>
+<script src="i18n.js?v=14"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1014,10 +1014,10 @@ function _statsView(t){
   let ex=allEx,monCard='',mon='';
   if(life&&allEx.length){const ms=[...new Set([thisMonth(),...allEx.map(e=>ym(e.date))])].sort();mon=view.mon&&ms.includes(view.mon)?view.mon:thisMonth();ex=allEx.filter(e=>ym(e.date)===mon);
     const show=ms.slice(-12),tots=show.map(m=>monTot(t,m)),mx=Math.max(1,...tots),pv=monTot(t,prevMon(mon)),cur=monTot(t,mon);
-    monCard=budgetCard(t,mon)+`<div class="card"><h3>${T("每月花费")} <span class="mut small" style="font-weight:500">${T("· 点一下看那个月")}</span></h3><div class="days">${show.map((m,i)=>`<div data-act="statMon" data-m="${m}" style="cursor:pointer;${m===mon?'':'opacity:.55'}"><span style="margin-bottom:2px">${Math.round(fromMinor(vB(tots[i],t),vcOf(t)))}</span><i style="height:${tots[i]/mx*100}%"></i><span>${MONS(+m.slice(5))}</span></div>`).join('')}</div>
+    monCard=budgetCard(t,mon)+goalsSection(t)+`<div class="card"><h3>${T("每月花费")} <span class="mut small" style="font-weight:500">${T("· 点一下看那个月")}</span></h3><div class="days">${show.map((m,i)=>`<div data-act="statMon" data-m="${m}" style="cursor:pointer;${m===mon?'':'opacity:.55'}"><span style="margin-bottom:2px">${Math.round(fromMinor(vB(tots[i],t),vcOf(t)))}</span><i style="height:${tots[i]/mx*100}%"></i><span>${MONS(+m.slice(5))}</span></div>`).join('')}</div>
     ${pv?`<p class="mut small" style="margin:6px 2px 0">${mon===thisMonth()?T("这个月到今天，比上个月整月"):T("{0}比上个月",MON(+mon.slice(5)))}${cur>pv?`${T("多花了")} <b class="neg">${fB(cur-pv,t)}</b>（+${Math.round((cur-pv)/pv*100)}%）`:cur<pv?`${T("少花了")} <b class="pos">${fB(pv-cur,t)}</b>（−${Math.round((pv-cur)/pv*100)}%）`:T("花得一样")}</p>`:''}</div>`;
     if(!ex.length)return monCard+`<div class="empty"><div class="e">📊</div><p>${T("{0}还没有记录",MON(+mon.slice(5)))}</p></div>`}
-  if(!ex.length)return `${life?budgetCard(t,thisMonth()):''}<div class="empty"><div class="e">📊</div><p>${T("记几笔账之后这里会出现图表")}</p></div>`;
+  if(!ex.length)return `${life?budgetCard(t,thisMonth())+goalsSection(t):''}<div class="empty"><div class="e">📊</div><p>${T("记几笔账之后这里会出现图表")}</p></div>`;
   const byCat={},byDay={},cons={},paid={};let total=0;
   for(const e of ex){const{T,paid:p,owed:o}=baseSplit(e,t);total+=T;byCat[e.category]=(byCat[e.category]||0)+T;byDay[e.date]=(byDay[e.date]||0)+T;
     for(const k in o)cons[k]=(cons[k]||0)+o[k];for(const k in p)paid[k]=(paid[k]||0)+p[k]}
@@ -1149,7 +1149,7 @@ async function scanReceipt(file,lang){
   if(r.currency&&r.currency!==ed.currency&&CUR.includes(r.currency)&&!r.total==false){ed.currency=r.currency;ed.rate=r.currency===t.base?'':String(t.rates?.[r.currency]||'')}
   if(r.total!=null)ed.amountStr=String(+r.total.toFixed(digits(ed.currency)));
   if(r.merchant&&!ed.title.trim())ed.title=r.merchant;
-  if(r.date)ed.date=r.date;
+  if(r.date&&r.date<=today())ed.date=r.date;
   ed.scan={status:'done',lang,r,text};ed.scan.x=scanExtras(t,r,text);
   if(ed.mode==='items'&&r.items.length)applyScanItems();
   renderEditor();buzz(15);
@@ -1186,7 +1186,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=45;
+const APP_VER=46;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2005,7 +2005,7 @@ document.addEventListener('input',ev=>{const el=ev.target;if(!fe||!el.dataset.ff
 const shopItems=t=>items(t).filter(x=>x.status==='list'||x.status==='got');
 const norm=s=>String(s||'').trim().toLowerCase();
 function frequentNames(t){const on=new Set(shopItems(t).map(x=>norm(x.name))),cnt=new Map(),disp=new Map();
-  for(const x of items(t)){if(x.status==='own')continue;const k=norm(x.name);if(!k||on.has(k))continue;cnt.set(k,(cnt.get(k)||0)+1);if(!disp.has(k))disp.set(k,x.name)}
+  for(const x of items(t)){if(!['in','used','tossed','list','got','bought'].includes(x.status||'in'))continue;const k=norm(x.name);if(!k||on.has(k))continue;cnt.set(k,(cnt.get(k)||0)+1);if(!disp.has(k))disp.set(k,x.name)}
   return[...cnt].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k])=>disp.get(k))}
 function addToList(t,names){t.items=t.items||[];const on=new Set(shopItems(t).map(x=>norm(x.name))),me=S.me[t.id]||null;let n=0;
   for(const raw of names){const name=raw.trim().slice(0,60);if(!name||on.has(norm(name)))continue;on.add(norm(name));
@@ -2408,6 +2408,60 @@ document.addEventListener('input',ev=>{const el=ev.target;if(th&&el.dataset.th)t
 document.addEventListener('change',async ev=>{const el=ev.target;if(el.id==='thing-photo'&&el.files[0]&&th){try{th.photo=await compressImg(el.files[0])}catch{return toast(T("无法读取这张图片"))}renderThing()}});
 // 记账时：买的是要保留的东西（购物 / 家电店收据），可以顺便记进物品
 const KEEPSHOP=/senheng|harvey norman|courts|machines|switch|apple|samsung|xiaomi|mi store|huawei|thunder match|electrical|elektrik|ikea|homes? ?(?:living)?|furniture|perabot|uniqlo|h&m|zara|padini|cotton on|nike|adidas/i;
+/* ================= 储蓄目标（日常账本）：大家一起存，每一笔存款单独一行同步（两个人同时存不会互相覆盖） ================= */
+const goals=t=>items(t).filter(x=>x.status==='goal');
+const deps=(t,g)=>items(t).filter(x=>x.status==='dep'&&x.goal===g.id);
+const goalSaved=(t,g)=>deps(t,g).reduce((a,d)=>a+(d.amt||0),0);
+const monthsLeft=g=>{if(!g.due)return null;const a=today(),b=g.due;return Math.max(0,(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7))+(+b.slice(8)>=+a.slice(8)?0:-1))};
+function goalCard(t,g){const s=goalSaved(t,g),p=g.target?Math.min(100,s/g.target*100):0,left=g.target-s,ml=monthsLeft(g),done=left<=0;
+  const by={};for(const d of deps(t,g))if(d.by)by[d.by]=(by[d.by]||0)+d.amt;
+  const tip=done?T("🎉 达成了！"):g.due?(ml>0?T("还差 {0}，每个月存 {1} 就来得及",fB(left,t),fB(Math.ceil(left/ml),t)):dayDiff(today(),g.due)>=0?T("还差 {0}，这个月就到期了",fB(left,t)):T("已经过了目标日期，还差 {0}",fB(left,t))):T("还差 {0}",fB(left,t));
+  return `<div class="card goal"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b data-act="goalEdit" data-id="${g.id}" style="cursor:pointer">${esc(g.name)}</b><span class="mut small">${g.due?T("目标 {0}",g.due.slice(0,7).replace('-','/')):''}</span></div>
+   <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px"><b style="font-size:22px">${fB(s,t)}</b><span class="mut small">/ ${fB(g.target,t)} · ${Math.round(p)}%</span></div>
+   <div class="bbar2"><i style="width:${p}%;${done?'background:var(--pos)':''}"></i></div>
+   <div class="small ${done?'pos':'mut'}" style="margin-top:6px">${tip}</div>
+   ${Object.keys(by).length>1?`<div class="mut small" style="margin-top:4px">${Object.entries(by).map(([k,v])=>`${esc(mname(t,k))} ${fB(v,t)}`).join(' · ')}</div>`:''}
+   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm primary" data-act="depOpen" data-id="${g.id}">${T("存一笔")}</button><button class="btn sm" data-act="depOpen" data-id="${g.id}" data-out="1">${T("拿出来用")}</button><button class="btn sm" data-act="goalHist" data-id="${g.id}" style="margin-left:auto">${T("记录")}</button></div></div>`}
+function goalsSection(t){if(!LIFE(t))return'';const G=goals(t);
+  return `<div class="dayh" style="margin-top:4px"><span><b>${T("储蓄目标")}</b></span><button class="btn sm" data-act="goalEdit">${T("＋ 新目标")}</button></div>
+   ${G.length?G.map(g=>goalCard(t,g)).join(''):`<div class="card"><p class="mut small" style="margin:0">${T("例如「台湾旅行基金 RM 3,000」「换车 RM 20,000」。家里每个人都可以存，进度一起看。")}</p></div>`}`}
+let gl=null,dp=null;
+function openGoal(id){const t=trip(),g=id?goals(t).find(x=>x.id===id):null;gl=g?{id:g.id,name:g.name,target:plain(g.target,t.base),due:g.due||''}:{id:null,name:'',target:'',due:''};
+  const q=[[3,T("3 个月")],[6,T("半年")],[12,T("1 年")],[24,T("2 年")]];
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${gl.id?T("储蓄目标"):T("新目标")}</b><button class="go" data-act="goalSave">${T("保存")}</button></div>
+  <div class="sheet-body">
+   <label class="fld"><span>${T("存来做什么")}</span><input data-gl="name" value="${esc(gl.name)}" placeholder="${T("例如：台湾旅行基金、紧急备用金、换车")}" maxlength="40"></label>
+   <label class="fld"><span>${T("目标金额（{0}）",t.base)}</span><input data-gl="target" inputmode="decimal" value="${esc(gl.target)}" placeholder="0.00"></label>
+   <div class="fld"><span>${T("什么时候要（可选）")}</span><div class="chips" style="flex-wrap:wrap;margin-bottom:8px">${q.map(([m,l])=>{const d=new Date();d.setMonth(d.getMonth()+m);return `<button class="chip" data-act="goalDue" data-v="${d.toISOString().slice(0,10)}">${l}</button>`}).join('')}</div><input type="date" data-gl="due" value="${esc(gl.due)}" id="gl-due"></div>
+   ${gl.id?`<button class="btn block" data-act="goalDel" style="margin-top:12px;color:var(--neg)">${T("删除这个目标")}</button>`:''}</div>`)}
+function openDep(id,out){const t=trip(),g=goals(t).find(x=>x.id===id);if(!g)return;dp={goal:id,out:!!out,amt:''};
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${out?T("拿出来用"):T("存一笔")}</b><button class="go" data-act="depSave">${T("保存")}</button></div>
+  <div class="sheet-body"><p class="mut small" style="margin:0 2px 8px">${esc(g.name)} · ${T("已存 {0}",fB(goalSaved(t,g),t))}</p>
+   <input class="bigamt" data-dp="amt" inputmode="decimal" placeholder="0.00" style="width:100%">
+   <div class="chips" style="margin-top:10px">${[50,100,200,500,1000].map(v=>`<button class="chip" data-act="depQuick" data-v="${v}">${v}</button>`).join('')}</div>
+   <p class="mut small" style="margin-top:12px">${out?T("从这个目标拿出来的钱，不会算进花费。"):T("存款只是记录进度，不会算进这个月的花费。")}</p></div>`);setTimeout(()=>$('[data-dp=amt]')?.focus(),250)}
+function goalHist(id){const t=trip(),g=goals(t).find(x=>x.id===id);if(!g)return;const D=deps(t,g).sort((a,b)=>(b.date+b.updatedAt).localeCompare(a.date+a.updatedAt));
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${esc(g.name)}</b><span style="width:44px"></span></div>
+  <div class="sheet-body">${D.length?`<div class="list">${D.map(d=>`<div class="row"><div class="mid"><div class="t">${d.amt<0?T("拿出来"):T("存入")} · ${esc(mname(t,d.by))}</div><div class="s">${d.date}</div></div><b class="${d.amt<0?'neg':'pos'}">${d.amt<0?'−':'+'}${fB(Math.abs(d.amt),t)}</b><button class="xbtn" data-act="depDel" data-id="${d.id}">✕</button></div>`).join('')}</div>`:`<div class="empty"><p>${T("还没有存款记录")}</p></div>`}</div>`)}
+Object.assign(ACT,{
+  goalEdit(el){openGoal(el.dataset.id||null)},
+  goalDue(el){gl.due=el.dataset.v;const i=$('#gl-due');if(i)i.value=gl.due},
+  goalSave(){const t=trip(),name=gl.name.trim(),target=toMinor(gl.target,t.base);if(!name)return toast(T("写个名字"));if(!(target>0))return toast(T("填一下金额"));
+    t.items=t.items||[];let g=gl.id&&goals(t).find(x=>x.id===gl.id);const o={name:name.slice(0,40),target,due:gl.due||null,updatedAt:now()};
+    if(g)Object.assign(g,o);else t.items.push({id:uid(),status:'goal',added:today(),by:S.me[t.id]||null,...o});gl=null;save();closeSheet();render();toast(T("已保存 ✓"))},
+  goalDel(){const t=trip(),g=goals(t).find(x=>x.id===gl.id);if(!g||!confirm(T("删除这个目标和它的存款记录？")))return;
+    for(const x of[g,...deps(t,g)]){x.deleted=true;x.updatedAt=now()}gl=null;save();closeSheet();render();toast(T("已删除"))},
+  depOpen(el){openDep(el.dataset.id,el.dataset.out)},
+  depQuick(el){const i=$('[data-dp=amt]');i.value=el.dataset.v;dp.amt=el.dataset.v},
+  depSave(){const t=trip(),g=goals(t).find(x=>x.id===dp.goal);const a=toMinor(dp.amt,t.base);if(!g)return;if(!(a>0))return toast(T("填一下金额"));
+    const before=goalSaved(t,g);t.items.push({id:uid(),status:'dep',goal:g.id,amt:dp.out?-a:a,by:S.me[t.id]||null,date:today(),updatedAt:now()});dp=null;save();closeSheet();render();
+    const after=goalSaved(t,g);if(before<g.target&&after>=g.target){confetti();toast(T("🎉「{0}」达成了！",g.name))}else toast(T("已保存 ✓"));
+    const me=S.me[t.id];if(me&&a>0)pushTo(t,activeM(t).map(m=>m.id).filter(x=>x!==me),t.name,T("{0} 往「{1}」{2} {3}，现在 {4} / {5}",mname(t,me),g.name,after<before?T("拿出"):T("存了"),fB(a,t),fB(after,t),fB(g.target,t)),`?trip=${t.id}&tab=stats`,'goal-'+g.id)},
+  goalHist(el){goalHist(el.dataset.id)},
+  depDel(el){const t=trip(),d=items(t).find(x=>x.id===el.dataset.id);if(!d)return;const gid=d.goal;d.deleted=true;d.updatedAt=now();save();render();goalHist(gid);
+    toast(T("已删除"),()=>{d.deleted=false;d.updatedAt=now();save();render();goalHist(gid)})},
+});
+document.addEventListener('input',ev=>{const el=ev.target;if(gl&&el.dataset.gl)gl[el.dataset.gl]=el.value;if(dp&&el.dataset.dp)dp[el.dataset.dp]=el.value});
 // 统计页：钱花在哪里（按商家）
 function merchCard(t,ex){const by=new Map();
   const gen=genTitles();
