@@ -66,7 +66,7 @@ async function send(s: Sub, payload: Record<string, unknown>) {
 }
 
 const rateCache = new Map<string, { at: number; v: unknown }>();
-const KINDS = new Set(["trip", "member", "expense"]);
+const KINDS = new Set(["trip", "member", "expense", "item"]);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -141,6 +141,7 @@ Deno.serve(async (req) => {
     for (let from = 0; ; from += 1000) {
       let q = sb.from("ts_rows").select("*").eq("trip_id", r.trip_id);
       if (ids) q = q.in("id", ids);
+      if (!body.items) q = q.neq("kind", "item"); // 旧版 App 不认识冰箱物品，别发给它
       const { data, error } = await q.range(from, from + 999);
       if (error) return json({ error: "db" }, 500);
       all = all.concat(data ?? []);
@@ -189,6 +190,39 @@ Deno.serve(async (req) => {
   if (op === "pushcount") {
     const { count } = await sb.from("ts_push").select("trip_id", { count: "exact", head: true }).eq("endpoint", clip(body.endpoint, 1000));
     return json({ n: count ?? 0 });
+  }
+
+  // ---------- 每天早上（定时任务调用）：冰箱里今天 / 明天到期的东西，推送给这个房间的人 ----------
+  if (op === "expiry") {
+    const key = Deno.env.get("CRON_KEY") ?? "";
+    if (!key || !same(String(body.key ?? ""), key)) return json({ error: "unauthorized" }, 401);
+    const myt = (n: number) => new Date(now() + 8 * 3600e3 + n * 864e5).toISOString().slice(0, 10); // 马来西亚时间
+    const d0 = myt(0), d1 = myt(1);
+    const { data: rows, error } = await sb.from("ts_rows").select("trip_id,data").eq("kind", "item").in("data->>exp", [d0, d1]);
+    if (error) return json({ error: "db" }, 500);
+    const by = new Map<string, { today: string[]; tomorrow: string[] }>();
+    for (const r of (rows ?? []) as { trip_id: string; data: Record<string, unknown> }[]) {
+      const x = r.data;
+      if (x.deleted || (x.status ?? "in") !== "in") continue;
+      const g = by.get(r.trip_id) ?? { today: [], tomorrow: [] };
+      (x.exp === d0 ? g.today : g.tomorrow).push(clip(x.name, 30));
+      by.set(r.trip_id, g);
+    }
+    const L: Record<string, { t: (n: number) => string; a: string; b: string; sep: string; mid: string }> = {
+      zh: { t: (n) => `冰箱：${n} 样快到期`, a: "今天到期：", b: "明天到期：", sep: "、", mid: "；" },
+      en: { t: (n) => `Fridge: ${n} item${n > 1 ? "s" : ""} expiring`, a: "Today: ", b: "Tomorrow: ", sep: ", ", mid: " · " },
+      ms: { t: (n) => `Peti sejuk: ${n} barang hampir luput`, a: "Hari ini: ", b: "Esok: ", sep: ", ", mid: " · " },
+    };
+    let sent = 0;
+    for (const [trip, g] of by) {
+      const { data: subs } = await sb.from("ts_push").select("*").eq("trip_id", trip);
+      for (const s of (subs ?? []) as Sub[]) {
+        const l = L[String((s.sub as Record<string, unknown>)?.lang ?? "zh")] ?? L.zh;
+        const parts = [g.today.length ? l.a + g.today.slice(0, 6).join(l.sep) : "", g.tomorrow.length ? l.b + g.tomorrow.slice(0, 6).join(l.sep) : ""].filter(Boolean);
+        if (await send(s, { title: l.t(g.today.length + g.tomorrow.length), body: clip(parts.join(l.mid), 160), url: `?trip=${trip}&tab=fridge`, tag: "fridge-" + trip })) sent++;
+      }
+    }
+    return json({ trips: by.size, sent });
   }
 
   // 测试：只发给这一台手机（推送地址本身就是这台手机独有的）
