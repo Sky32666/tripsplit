@@ -198,7 +198,7 @@ async function wa(req: Request, url: URL) {
   return json({ ok: true }); // 一定要回 200，不然 Meta 会一直重发
 }
 // 一个 WhatsApp 可以连好几个账本：ts_wa 每个（号码, 账本）一行；ts_wa_cur 记「现在用的账本」、上一次记的几笔（撤销用）、切换清单
-type WaCur = { phone_hash: string; trip_id: string | null; last_ids: string[] | null; pick: string[] | null; pick_at: number | null };
+type WaCur = { phone_hash: string; trip_id: string | null; last_ids: string[] | null; pick: string[] | null; pick_at: number | null; last_in?: number | null; phone_id?: string | null; ask_trip?: string | null; ask_at?: number | null };
 const WX: Record<string, Record<string, string>> = {
   zh: { list: "你连着这些账本，回数字切换：", now: "现在记进「{0}」", tip: "\n\n临时记进别的账本：在前面加账本名字，例如「{0} 午餐 12」", into: "（{0}）", photo: "📷 收到照片，已放进「{0}」。打开合账 App 确认一下金额就记好了。", photoBig: "照片太大了，请截图或换一张小一点的。", linkedMore: "你现在连着 {0} 个账本，发「切换」可以换。" },
   en: { list: "Your linked books. Reply with a number to switch:", now: "Now recording into \"{0}\"", tip: "\n\nTo record into another book just once, start with its name, e.g. \"{0} lunch 12\"", into: " ({0})", photo: "📷 Photo received and saved to \"{0}\". Open the app to confirm the amount.", photoBig: "That photo is too large. Please send a screenshot or a smaller photo.", linkedMore: "You have {0} books linked. Send \"switch\" to change." },
@@ -222,7 +222,32 @@ function waPrefix(line: string, links: WaLink[]) {
   const w = m[1].toLowerCase(), hit = links.filter((l) => (l.tpl?.name ?? "").toLowerCase().includes(w));
   return hit.length === 1 ? { link: hit[0], rest: m[2] } : null;
 }
+const WS: Record<string, { t: (b: string, m: string) => string; spent: string; inc: string; cost: string; profit: string; top: string; none: string; vs: (p: number) => string }> = {
+  zh: { t: (b, m) => `📊 ${b} · ${m}`, spent: "一共花了", inc: "营业额", cost: "成本", profit: "利润", top: "花最多的：", none: "这个月还没有记录。", vs: (p) => p < 0 ? `比上个月少 ${-p}%` : `比上个月多 ${p}%` },
+  en: { t: (b, m) => `📊 ${b} · ${m}`, spent: "Spent", inc: "Sales", cost: "Costs", profit: "Profit", top: "Most spent on:", none: "No records for this month yet.", vs: (p) => p < 0 ? `down ${-p}% on the month before` : `up ${p}% on the month before` },
+  ms: { t: (b, m) => `📊 ${b} · ${m}`, spent: "Jumlah belanja", inc: "Jualan", cost: "Kos", profit: "Untung", top: "Paling banyak:", none: "Belum ada rekod bulan ini.", vs: (p) => p < 0 ? `turun ${-p}% berbanding bulan sebelum` : `naik ${p}% berbanding bulan sebelum` },
+};
+const WCN: Record<string, string> = { food: "餐饮", grocery: "买菜", transport: "交通", home: "房租/房贷", bills: "水电网", daily: "日用品", shop: "购物", fun: "娱乐", health: "医疗", kids: "孩子/宠物", gift: "人情", other: "其他", stay: "住宿", ticket: "门票", drink: "饮品" };
+const ymShift = (m: string, d: number) => { let [y, mo] = m.split("-").map(Number); mo += d; while (mo < 1) { mo += 12; y--; } while (mo > 12) { mo -= 12; y++; } return `${y}-${String(mo).padStart(2, "0")}`; };
+async function waSummary(l: WaLink, lang: string, shift: number) {
+  const X = WS[lang] ?? WS.zh, m = ymShift(mytDay().slice(0, 7), shift), pm = ymShift(m, -1), cur = l.tpl.currency;
+  const { data: ex } = await sb.from("ts_rows").select("data").eq("trip_id", l.trip_id).eq("kind", "expense").or(`data->>date.like.${m}%,data->>date.like.${pm}%`);
+  const agg = (mm: string) => { let inc = 0, out = 0; const cat: Record<string, number> = {};
+    for (const r of (ex ?? []) as { data: Record<string, unknown> }[]) { const e = r.data;
+      if (e.deleted || e.type === "payment" || e.capital || !String(e.date ?? "").startsWith(mm)) continue;
+      const v = e.currency === cur ? Number(e.amount) || 0 : Math.round((Number(e.amount) || 0) * (Number(e.rate) || 0));
+      if (e.income) inc += v; else { out += v; const c = String(e.category ?? "other"); cat[c] = (cat[c] ?? 0) + v; } }
+    return { inc, out, cat }; };
+  const a = agg(m), p = agg(pm), money = (v: number) => `${cur === "MYR" ? "RM" : cur + " "}${(v / 100).toFixed(2)}`;
+  const head = X.t(l.tpl.name || "合账", m);
+  if (!a.inc && !a.out) return `${head}\n${X.none}`;
+  if (l.tpl.biz) return `${head}\n${X.inc} ${money(a.inc)}\n${X.cost} ${money(a.out)}\n${X.profit} ${money(a.inc - a.out)}`;
+  const top = Object.entries(a.cat).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c, v]) => `${lang === "zh" ? WCN[c] ?? c : c} ${money(v)}`).join("、");
+  const pc = p.out ? Math.round((a.out - p.out) / p.out * 100) : 0;
+  return `${head}\n${X.spent} ${money(a.out)}${pc ? `（${X.vs(pc)}）` : ""}\n${X.top}${top}`;
+}
 async function waHandle(phoneId: string, sender: string, text: string, msgId: string, image?: { id: string; mime: string }) {
+  text = text.trim();
   let from = sender;
   const lang = waLang(text), L = WT[lang], X = WX[lang], ph = await sha("wa|" + sender);
   console.log("wa handle", /^(?:link|连接|sambung)\s*[A-Za-z0-9]{6}$/i.test(text) ? "link" : image ? "image" : "other", text.length);
@@ -241,7 +266,14 @@ async function waHandle(phoneId: string, sender: string, text: string, msgId: st
   const links = await waLinks(ph);
   if (!links.length) return waSend(phoneId, from, L.notlinked);
   const cur = await waCur(ph);
-  const main = links.find((l) => l.trip_id === cur.trip_id) ?? links[0];
+  await waSetCur(ph, { last_in: now(), phone_id: phoneId }); // 24 小时内才能主动发信息给对方
+  let main = links.find((l) => l.trip_id === cur.trip_id) ?? links[0];
+  // 晚上问了「今天营业额多少？」，直接回数字就记成那个摊位的营业额
+  const ask = cur.ask_trip && (cur.ask_at ?? 0) > now() - 8 * 3600e3 ? links.find((l) => l.trip_id === cur.ask_trip) : null;
+  if (ask && /^\+?\s*(?:rm\s*)?\d{1,6}(?:[.,]\d{1,2})?\s*(?:rm|块|元)?$/i.test(text)) {
+    main = ask; text = "+ " + L.income + " " + text.replace(/^\+\s*/, "");
+    await waSetCur(ph, { ask_trip: null });
+  }
   from = main.tpl?.reply || links.find((l) => l.tpl?.reply)?.tpl.reply || from; // 测试号码只能回复允许名单里的电话号码
   const many = links.length > 1, nm = (l: WaLink) => l.tpl?.name || "合账";
   // 切换账本
@@ -271,6 +303,9 @@ async function waHandle(phoneId: string, sender: string, text: string, msgId: st
     await waSetCur(ph, { last_ids: [] });
     return waSend(phoneId, from, names.length ? wf(L.undo, names.join("、")) : L.nothing);
   }
+  // 「这个月」「上个月」：回一份总结
+  const sm = text.match(/^(这个月|本月|上个月|上月|总结|this month|last month|summary|bulan ini|bulan lepas)$/i);
+  if (sm) { const last = /上|last|lepas/i.test(sm[1]); return waSend(phoneId, from, await waSummary(main, lang, last ? -1 : 0)); }
   // 照片：放进账本的「待确认」，打开 App 时用 App 里的收据识别
   if (image) {
     const pre = text ? waPrefix(text + " x", links) : null, l = pre?.link ?? main;
@@ -515,6 +550,45 @@ Deno.serve(async (req) => {
   }
 
   // ---------- 每天早上（定时任务调用）：冰箱里今天 / 明天到期的东西，推送给这个房间的人 ----------
+  // 每晚 9:30（马来西亚）：摆摊账本今天还没记营业额，问一句
+  if (op === "closing") {
+    const key = Deno.env.get("CRON_KEY") ?? "";
+    if (!key || !same(String(body.key ?? ""), key)) return json({ error: "unauthorized" }, 401);
+    const only = typeof body.only === "string" && ID.test(body.only) ? body.only : null;
+    const d0 = mytDay(), since = mytDay(-7);
+    let bq = sb.from("ts_rows").select("trip_id,data").eq("kind", "trip").eq("data->>mode", "biz");
+    if (only) bq = bq.eq("trip_id", only);
+    const { data: books } = await bq;
+    const CL: Record<string, { wa: (n: string) => string; t: (n: string) => string; b: string }> = {
+      zh: { wa: (n) => `🏪 ${n}：今天收档了吗？\n今天营业额多少？直接回数字就好，例如 350`, t: (n) => `🏪 ${n}：今天收档了吗？`, b: "今天营业额多少？点这里记一笔" },
+      en: { wa: (n) => `🏪 ${n}: closed for the day?\nHow much were today's sales? Just reply with the number, e.g. 350`, t: (n) => `🏪 ${n}: closed for the day?`, b: "How much were today's sales? Tap to record" },
+      ms: { wa: (n) => `🏪 ${n}: dah tutup kedai?\nBerapa jualan hari ini? Balas nombor sahaja, cth. 350`, t: (n) => `🏪 ${n}: dah tutup kedai?`, b: "Berapa jualan hari ini? Tekan untuk rekod" },
+    };
+    let wa = 0, pushed = 0;
+    for (const b of (books ?? []) as { trip_id: string; data: Record<string, unknown> }[]) {
+      const { data: ex } = await sb.from("ts_rows").select("data").eq("trip_id", b.trip_id).eq("kind", "expense").gte("data->>date", since);
+      const days = new Set<string>();
+      for (const r of (ex ?? []) as { data: Record<string, unknown> }[]) { const e = r.data; if (!e.deleted && e.income) days.add(String(e.date)); }
+      if (days.has(d0)) continue; // 今天记过了
+      if (!only && days.size < 3) continue; // 最近一个星期很少开档，就不吵
+      const name = clip(b.data.name, 30), done = new Set<string>();
+      const { data: links } = await sb.from("ts_wa").select("*").eq("trip_id", b.trip_id);
+      for (const l of (links ?? []) as WaLink[]) {
+        const c = await waCur(l.phone_hash);
+        if (!l.tpl?.reply || !c.phone_id || (c.last_in ?? 0) < now() - 23 * 3600e3) continue; // WhatsApp 只能在对方 24 小时内发过信息时主动发
+        await waSend(c.phone_id, l.tpl.reply, CL.zh.wa(name));
+        await waSetCur(l.phone_hash, { ask_trip: b.trip_id, ask_at: now() });
+        done.add(l.member); wa++;
+      }
+      const { data: subs } = await sb.from("ts_push").select("*").eq("trip_id", b.trip_id);
+      for (const s of (subs ?? []) as Sub[]) {
+        if (done.has(s.member)) continue;
+        const l = CL[String((s.sub as Record<string, unknown>)?.lang ?? "zh")] ?? CL.zh;
+        if (await send(s, { title: l.t(name), body: l.b, url: `?trip=${b.trip_id}&add=inc`, tag: "closing-" + b.trip_id })) pushed++;
+      }
+    }
+    return json({ ok: true, wa, pushed });
+  }
   if (op === "expiry") {
     const key = Deno.env.get("CRON_KEY") ?? "";
     if (!key || !same(String(body.key ?? ""), key)) return json({ error: "unauthorized" }, 401);
@@ -603,6 +677,16 @@ Deno.serve(async (req) => {
     }
     // 每月 1 号：上个月月报
     let reports = 0;
+    if (firstDay && !only) {
+      // WhatsApp 也发一份（只有 24 小时内跟机器人说过话的人才发得到）
+      const { data: links } = await sb.from("ts_wa").select("*");
+      for (const l of (links ?? []) as WaLink[]) {
+        if (!l.tpl?.reply) continue;
+        const c = await waCur(l.phone_hash);
+        if (!c.phone_id || (c.last_in ?? 0) < now() - 23 * 3600e3 || !(await room(l.trip_id))) continue;
+        await waSend(c.phone_id, l.tpl.reply, await waSummary(l, "zh", -1));
+      }
+    }
     if (firstDay) {
       const ym = (d: string) => d.slice(0, 7);
       const prevM = (m: string) => { let [y, mo] = m.split("-").map(Number); mo--; if (!mo) { mo = 12; y--; } return `${y}-${String(mo).padStart(2, "0")}`; };

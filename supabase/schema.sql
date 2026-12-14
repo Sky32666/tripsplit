@@ -33,3 +33,8 @@ alter table ts_wa_cur enable row level security;
 revoke all on ts_wa_cur from anon, authenticated;
 insert into ts_wa_cur (phone_hash, trip_id, last_ids, updated)
   select phone_hash, trip_id, last_ids, created from ts_wa on conflict do nothing;
+-- WhatsApp：记住对方最后一次发信息的时间（24 小时内才能主动发），以及晚上问营业额的状态
+alter table ts_wa_cur add column if not exists last_in bigint;
+alter table ts_wa_cur add column if not exists phone_id text;
+alter table ts_wa_cur add column if not exists ask_trip text;
+alter table ts_wa_cur add column if not exists ask_at bigint;
