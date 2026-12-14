@@ -357,6 +357,21 @@ Deno.serve(async (req) => {
     return json({ code, ready, number, linked: count ?? 0 });
   }
 
+  // ---------- 管理员：检查 / 修好 WhatsApp 账号有没有订阅这个 App（要 CRON_KEY） ----------
+  if (op === "wasub") {
+    const ck = Deno.env.get("CRON_KEY");
+    if (!ck || !same(String(body.key ?? ""), ck)) return json({ error: "unauthorized" }, 401);
+    const waba = String(body.waba ?? ""), tok = Deno.env.get("WA_TOKEN");
+    if (!/^\d{6,20}$/.test(waba) || !tok) return json({ error: "bad request" }, 400);
+    const G = (m: string, path: string) => fetch(`https://graph.facebook.com/${WA_VER}/${path}`, { method: m, headers: { Authorization: `Bearer ${tok}` } }).then(async (r) => ({ status: r.status, body: (await r.text()).slice(0, 600) }));
+    const before = await G("GET", `${waba}/subscribed_apps`);
+    const fix = body.fix ? await G("POST", `${waba}/subscribed_apps`) : null;
+    const pid = String(body.phone ?? "");
+    const reg = /^\d{6,20}$/.test(pid) && /^\d{6}$/.test(String(body.pin ?? "")) ? await fetch(`https://graph.facebook.com/${WA_VER}/${pid}/register`, { method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", pin: String(body.pin) }) }).then(async (r) => ({ status: r.status, body: (await r.text()).slice(0, 600) })) : null;
+    const phones = await G("GET", `${waba}/phone_numbers?fields=display_phone_number,status,code_verification_status,platform_type`);
+    return json({ before, fix, reg, phones });
+  }
+
   if (op === "pull") {
     const r = await authed(body.trip_id, body.token);
     if (!r) return json({ error: "unauthorized" }, 401);
