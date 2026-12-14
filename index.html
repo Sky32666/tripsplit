@@ -311,6 +311,9 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .bbar2 i.amber{background:#d08a1e}.bbar2 i.red{background:#c2453b}
 .budrow{margin-top:14px}.budh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}.budh span:first-child{display:inline-flex;align-items:center;gap:6px}.budh .ic{width:16px;height:16px;color:var(--mut)}
 .billdue .mrow+.mrow{border-top:1px solid var(--line)}.billdue .mrow{gap:10px}
+.walletbtn{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:11px 14px;margin:-2px 0 12px;cursor:pointer;font-weight:600;font-size:14px}
+.walletbtn .ic{color:var(--pri);flex:none}.walletbtn>span:nth-of-type(1){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.walletbtn .mut{margin-left:auto;font-weight:400;font-size:11.5px;white-space:nowrap;flex:none}
+.shoprow.off .mid,.shoprow.off b{opacity:.45}.wisel{border:0;background:var(--chip);border-radius:8px;font-size:12px;padding:3px 4px;margin-top:4px;color:inherit;max-width:120px}
 .recipe .mid{flex:1;min-width:0}.recipe .t{font-weight:600}.recipe .s{font-size:12.5px;color:var(--mut)}
 
 </style>
@@ -321,7 +324,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=7"></script>
+<script src="i18n.js?v=8"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -361,7 +364,7 @@ const LIFE_CATS=[['food','🍜',T("餐饮")],['grocery','🥬',T("买菜 / 超�
 Object.assign(CATCOL,{home:'#8b5cf6',bills:'#0ea5e9',daily:'#a3a3a3',health:'#ef4444',kids:'#f472b6',gift:'#dc2626',capital:'#2f5d6b',sales:'#16a34a',order:'#0d9488',otherin:'#65a30d',stock:'#f97316',rent:'#8b5cf6',pack:'#eab308',equip:'#3b82f6',wage:'#ec4899',ads:'#14b8a6',fee:'#a16207'});
 const cat=k=>k==='capital'?CAP_CAT:(S.cur&&LIFE(S.trips[S.cur])&&LIFE_CATS.find(c=>c[0]===k))||CATS.find(c=>c[0]===k)||LIFE_CATS.find(c=>c[0]===k)||BIZ_IN.find(c=>c[0]===k)||BIZ_OUT.find(c=>c[0]===k)||CATS[CATS.length-1];
 const BIZ=t=>!!t&&t.mode==='biz';
-const ICONS={"back": "M15 6l-6 6 6 6", "plus": "M12 5v14M5 12h14", "bell": "M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1", "users": "M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85", "clock": "M12 7v5l3 3M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0", "alert": "M12 9v4M12 17h.01M10.24 3.96 2.39 18a2 2 0 0 0 1.75 3h15.72a2 2 0 0 0 1.75-3L13.76 3.96a2 2 0 0 0-3.52 0z", "offline": "M12 18h.01M9.17 15.17a4 4 0 0 1 5.66 0M6.34 12.34a8 8 0 0 1 4.1-2.2M3.5 9.5a12 12 0 0 1 3.7-2.5M3 3l18 18M14.6 10.2a8 8 0 0 1 3.06 2.14M17.5 6.9a12 12 0 0 1 3 2.6", "receipt": "M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2-3 2M9 7h6M9 11h6M13 15h2", "swap": "M21 7H3m18 0-4-4m4 4-4 4M3 17h18M3 17l4-4m-4 4 4 4", "chart": "M4 20h16M7 16v-6M12 16V5M17 16v-4", "sliders": "M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1M12 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0", "food": "M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 21V3c-2.5 1.5-3 4-3 7s1 4 3 4", "car": "M3 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 17H3v-6l2-5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0H9M3 11h15M12 11V6", "bed": "M5 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0M22 17v-3H2M2 8v9M12 14h10v-2a3 3 0 0 0-3-3h-7v5z", "ticket": "M15 5v2M15 11v2M15 17v2M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7a2 2 0 0 1 2-2", "bag": "M6.33 8h11.34a2 2 0 0 1 2 2.15l-.8 8.85A2 2 0 0 1 16.88 21H7.12a2 2 0 0 1-2-1.99l-.8-8.86A2 2 0 0 1 6.33 8zM9 11V6a3 3 0 0 1 6 0v5", "star": "M12 17.75l-6.17 3.24 1.18-6.87-5-4.86 6.9-1L12 2l3.08 6.26 6.9 1-5 4.86 1.18 6.87z", "cart": "M4 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 17H6V3H4M6 5l14 1-1 7H6", "cup": "M8 8h8l-1 13H9L8 8zM6 8h12M12 8l2-5M9.5 14h5", "tag": "M7.5 7.5h.01M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.41 0l5.59-5.59a2.41 2.41 0 0 0 0-3.41L12.59 3.59A2 2 0 0 0 11.17 3H6a3 3 0 0 0-3 3z", "home": "M5 12H3l9-9 9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6", "bolt": "M13 3v7h6l-8 11v-7H5l8-11", "box": "M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3M12 12l8-4.5M12 12v9M12 12L4 7.5", "pill": "M4.5 12.5l8-8a4.95 4.95 0 0 1 7 7l-8 8a4.95 4.95 0 0 1-7-7M8.5 8.5l7 7", "heart": "M19.5 12.57 12 20l-7.5-7.43A5 5 0 1 1 12 6.01a5 5 0 1 1 7.5 6.57", "gift": "M3 8h18v4H3zM12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C9 3 12 5 12 8c0-3 3-5 4.5-5a2.5 2.5 0 0 1 0 5", "coins": "M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3zM9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4M3 6c0 1.07 1.14 2.06 3 2.6s4.14.54 6 0 3-1.53 3-2.6-1.14-2.06-3-2.6-4.14-.54-6 0S3 4.93 3 6zM3 6v10c0 .89.77 1.45 2 2M3 11c0 .89.77 1.45 2 2", "pluscircle": "M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M9 12h6M12 9v6", "store": "M3 21h18M3 7v1a3 3 0 0 0 6 0V7m0 1a3 3 0 0 0 6 0V7m0 1a3 3 0 0 0 6 0V7H3l2-4h14l2 4M5 21V10.85M19 21V10.85M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4", "tool": "M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8L7 10", "user": "M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2", "megaphone": "M18 8a3 3 0 0 1 0 6M10 8v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-5M12 8l4.6-3.8A.9.9 0 0 1 18 5v12a.9.9 0 0 1-1.4.8L12 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h8", "card": "M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 10h18M7 15h.01M11 15h2", "briefcase": "M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 12v.01M3 13a20 20 0 0 0 18 0", "plane": "M16 10h4a2 2 0 0 1 0 4h-4l-4 7H9l2-7H7l-2 2H2l2-4-2-4h3l2 2h4L9 3h3z", "key": "M10 9a5 5 0 1 0 10 0 5 5 0 1 0-10 0M11.5 12.5 4 20M6 18l2 2M8.5 15.5l2 2", "transfer": "M7 10h14l-4-4M17 14H3l4 4", "fridge": "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM5 10h14M8 6v1.5M8 13v3", "snow": "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M10 4.5l2 1.5 2-1.5M10 19.5l2-1.5 2 1.5", "check": "M5 12l5 5L20 7", "chef": "M12 3a4 4 0 0 1 3.8 2.8A3.5 3.5 0 0 1 17 12.7V20H7v-7.3A3.5 3.5 0 0 1 8.2 5.8 4 4 0 0 1 12 3zM7 16h10"};
+const ICONS={"back": "M15 6l-6 6 6 6", "plus": "M12 5v14M5 12h14", "bell": "M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1", "users": "M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85", "clock": "M12 7v5l3 3M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0", "alert": "M12 9v4M12 17h.01M10.24 3.96 2.39 18a2 2 0 0 0 1.75 3h15.72a2 2 0 0 0 1.75-3L13.76 3.96a2 2 0 0 0-3.52 0z", "offline": "M12 18h.01M9.17 15.17a4 4 0 0 1 5.66 0M6.34 12.34a8 8 0 0 1 4.1-2.2M3.5 9.5a12 12 0 0 1 3.7-2.5M3 3l18 18M14.6 10.2a8 8 0 0 1 3.06 2.14M17.5 6.9a12 12 0 0 1 3 2.6", "receipt": "M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2-3 2M9 7h6M9 11h6M13 15h2", "swap": "M21 7H3m18 0-4-4m4 4-4 4M3 17h18M3 17l4-4m-4 4 4 4", "chart": "M4 20h16M7 16v-6M12 16V5M17 16v-4", "sliders": "M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1M12 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0", "food": "M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 21V3c-2.5 1.5-3 4-3 7s1 4 3 4", "car": "M3 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 17H3v-6l2-5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0H9M3 11h15M12 11V6", "bed": "M5 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0M22 17v-3H2M2 8v9M12 14h10v-2a3 3 0 0 0-3-3h-7v5z", "ticket": "M15 5v2M15 11v2M15 17v2M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7a2 2 0 0 1 2-2", "bag": "M6.33 8h11.34a2 2 0 0 1 2 2.15l-.8 8.85A2 2 0 0 1 16.88 21H7.12a2 2 0 0 1-2-1.99l-.8-8.86A2 2 0 0 1 6.33 8zM9 11V6a3 3 0 0 1 6 0v5", "star": "M12 17.75l-6.17 3.24 1.18-6.87-5-4.86 6.9-1L12 2l3.08 6.26 6.9 1-5 4.86 1.18 6.87z", "cart": "M4 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 17H6V3H4M6 5l14 1-1 7H6", "cup": "M8 8h8l-1 13H9L8 8zM6 8h12M12 8l2-5M9.5 14h5", "tag": "M7.5 7.5h.01M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.41 0l5.59-5.59a2.41 2.41 0 0 0 0-3.41L12.59 3.59A2 2 0 0 0 11.17 3H6a3 3 0 0 0-3 3z", "home": "M5 12H3l9-9 9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6", "bolt": "M13 3v7h6l-8 11v-7H5l8-11", "box": "M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3M12 12l8-4.5M12 12v9M12 12L4 7.5", "pill": "M4.5 12.5l8-8a4.95 4.95 0 0 1 7 7l-8 8a4.95 4.95 0 0 1-7-7M8.5 8.5l7 7", "heart": "M19.5 12.57 12 20l-7.5-7.43A5 5 0 1 1 12 6.01a5 5 0 1 1 7.5 6.57", "gift": "M3 8h18v4H3zM12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C9 3 12 5 12 8c0-3 3-5 4.5-5a2.5 2.5 0 0 1 0 5", "coins": "M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3zM9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4M3 6c0 1.07 1.14 2.06 3 2.6s4.14.54 6 0 3-1.53 3-2.6-1.14-2.06-3-2.6-4.14-.54-6 0S3 4.93 3 6zM3 6v10c0 .89.77 1.45 2 2M3 11c0 .89.77 1.45 2 2", "pluscircle": "M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M9 12h6M12 9v6", "store": "M3 21h18M3 7v1a3 3 0 0 0 6 0V7m0 1a3 3 0 0 0 6 0V7m0 1a3 3 0 0 0 6 0V7H3l2-4h14l2 4M5 21V10.85M19 21V10.85M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4", "tool": "M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8L7 10", "user": "M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2", "megaphone": "M18 8a3 3 0 0 1 0 6M10 8v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-5M12 8l4.6-3.8A.9.9 0 0 1 18 5v12a.9.9 0 0 1-1.4.8L12 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h8", "card": "M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 10h18M7 15h.01M11 15h2", "briefcase": "M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 12v.01M3 13a20 20 0 0 0 18 0", "plane": "M16 10h4a2 2 0 0 1 0 4h-4l-4 7H9l2-7H7l-2 2H2l2-4-2-4h3l2 2h4L9 3h3z", "key": "M10 9a5 5 0 1 0 10 0 5 5 0 1 0-10 0M11.5 12.5 4 20M6 18l2 2M8.5 15.5l2 2", "transfer": "M7 10h14l-4-4M17 14H3l4 4", "fridge": "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM5 10h14M8 6v1.5M8 13v3", "snow": "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M10 4.5l2 1.5 2-1.5M10 19.5l2-1.5 2 1.5", "check": "M5 12l5 5L20 7", "wallet": "M3 7a2 2 0 0 1 2-2h12v4M3 7v10a2 2 0 0 0 2 2h14V9H5a2 2 0 0 1-2-2zM16 14h.01", "chef": "M12 3a4 4 0 0 1 3.8 2.8A3.5 3.5 0 0 1 17 12.7V20H7v-7.3A3.5 3.5 0 0 1 8.2 5.8 4 4 0 0 1 12 3zM7 16h10"};
 const ic=(n,sz)=>`<svg class="ic" ${sz?`style="width:${sz}px;height:${sz}px" `:''}viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[n]||ICONS.tag}"/></svg>`;
 const CATIC={food:'food',transport:'car',stay:'bed',ticket:'ticket',shop:'bag',fun:'star',grocery:'cart',drink:'cup',other:'tag',home:'home',bills:'bolt',daily:'box',health:'pill',kids:'heart',gift:'gift',sales:'coins',order:'box',otherin:'pluscircle',stock:'box',rent:'store',pack:'bag',equip:'tool',wage:'user',ads:'megaphone',fee:'card',capital:'briefcase'};
 for(const L of [CATS,BIZ_IN,BIZ_OUT,LIFE_CATS,[CAP_CAT]])for(const c of L)c[1]=ic(CATIC[c[0]]||'tag');
@@ -826,6 +829,7 @@ function _tripView(t){
 }
 function listView(t){
   return `<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜账单、备注、人名")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label></div>
+  ${LIFE(t)?`<label class="walletbtn">${ic('wallet',18)}<span>${T("导入电子钱包截图")}</span><span class="mut small">TNG · Grab · Boost ›</span><input type="file" accept="image/*" multiple id="wallet-in" hidden></label>`:''}
   <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">${T("全部")}</button>${(BIZ(t)?[['__in','💰',T("收入")],['__out','🧾',T("支出")],...(live(t).some(e=>e.capital)?[['capital','💼',T("投资")]]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:LIFE(t)?LIFE_CATS.filter(c=>live(t).some(e=>e.category===c[0])):CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
   <div id="explist" class="${animNext?'anim':''}">${listItems(t)}</div>`;
 }
@@ -1030,6 +1034,7 @@ function _statsView(t){
   const dayBars=days.map(([d,v])=>`<div title="${d} ${fB(v,t)}"><span style="margin-bottom:2px">${Math.round(fromMinor(vB(v,t),vcOf(t)))}</span><i style="height:${v/maxD*100}%"></i><span>${+d.slice(5,7)}/${+d.slice(8)}</span></div>`).join('');
   if(life)return `${monCard}<div class="card"><div class="stat4"><div><span class="mut small">${T("{0}花了",MON(+mon.slice(5)))}</span><b>${fB(total,t)}</b></div>${n>1?`<div><span class="mut small">${T("人均")}</span><b>${fB(Math.round(total/n),t)}</b></div>`:''}<div><span class="mut small">${T("日均")}</span><b>${fB(Math.round(total/nd),t)}</b></div><div><span class="mut small">${T("笔数")}</span><b>${T("{0} 笔",ex.length)}</b></div></div></div>
   <div class="card"><h3>${T("钱花在哪")}</h3><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${donut}<div class="legend" style="flex:1;min-width:150px">${legend}</div></div></div>
+  ${merchCard(t,ex)}
   ${n>1?`<div class="card"><h3>${T("每人消费 vs 垫付")}</h3>${ppl}</div>`:''}
   <div class="card"><h3>${T("{0}每天花费",MON(+mon.slice(5)))}</h3><div class="days">${dayBars}</div></div>`;
   return `<div class="card"><div class="stat4"><div><span class="mut small">${T("总花费")}</span><b>${fB(total,t)}</b></div><div><span class="mut small">${T("人均")}</span><b>${fB(Math.round(total/n),t)}</b></div><div><span class="mut small">${T("日均")}</span><b>${fB(Math.round(total/nd),t)}</b></div><div><span class="mut small">${T("账单数")}</span><b>${T("{0} 笔",ex.length)}</b></div></div></div>
@@ -1180,7 +1185,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=39;
+const APP_VER=40;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2128,6 +2133,113 @@ Object.assign(ACT,{
     if(b.payer&&activeM(t).some(m=>m.id===b.payer)){ed.payMode='single';ed.payer=b.payer}renderEditor()},
 });
 document.addEventListener('input',ev=>{const el=ev.target;if(bl&&el.dataset.bl)bl[el.dataset.bl]=el.value});
+/* ================= 电子钱包截图导入（TNG / GrabPay / Boost / ShopeePay / 银行 App 的交易记录），在手机本地识别 ================= */
+const MON3={jan:1,feb:2,mar:3,mac:3,apr:4,may:5,mei:5,jun:6,jul:7,aug:8,ogo:8,sep:9,oct:10,okt:10,nov:11,dec:12,dis:12};
+const pad2=n=>String(n).padStart(2,'0');
+function wDate(l){let m;const y0=+today().slice(0,4);
+  const mk=(y,mo,d)=>{y=+y||y0;if(y<100)y+=2000;if(mo<1||mo>12||d<1||d>31)return null;let s=`${y}-${pad2(mo)}-${pad2(d)}`;if(!+y&&s>today())s=`${y-1}-${pad2(mo)}-${pad2(d)}`;return s};
+  if(/\b(today|hari ini)\b|今天/i.test(l))return today();if(/\b(yesterday|semalam)\b|昨天/i.test(l))return addDays(today(),-1);
+  if(m=l.match(/(20\d{2})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/))return mk(m[1],+m[2],+m[3]);
+  if(m=l.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/))return mk(m[3],+m[2],+m[1]);
+  if(m=l.match(/\b(\d{1,2})\s*([a-z]{3})[a-z]*\.?,?\s*(20\d{2})?\b/i))if(MON3[m[2].toLowerCase()]){const s=mk(m[3]||y0,MON3[m[2].toLowerCase()],+m[1]);return s&&!m[3]&&s>today()?mk(y0-1,MON3[m[2].toLowerCase()],+m[1]):s}
+  if(m=l.match(/\b([a-z]{3})[a-z]*\.?\s*(\d{1,2}),?\s*(20\d{2})?\b/i))if(MON3[m[1].toLowerCase()]){const s=mk(m[3]||y0,MON3[m[1].toLowerCase()],+m[2]);return s&&!m[3]&&s>today()?mk(y0-1,MON3[m[1].toLowerCase()],+m[2]):s}
+  if(m=l.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/))return mk(y0,+m[1],+m[2]);
+  return null}
+const W_AMT=/([+\-−–])?\s*(?:RM|MYR)\s*([+\-−–])?\s*((?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})\b|(?:^|\s)([+\-−–])\s*((?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})\s*$/i;
+const W_IN=/reload|top.?up|topup|received|receive|refund|cashback|cash back|rebate|terima|tambah nilai|bayaran balik|transfer from|duitnow (?:transfer )?from|money in|充值|收到|退款|返现/i;
+const W_GENERIC=/^(?:duitnow(?: qr)?(?: payment)?|payment|pay(?:ment)? to|qr payment|bayaran|pembayaran|transaction|completed|successful|success|berjaya|selesai|e-?wallet|ewallet|transfer|pindahan|purchase|pembelian|details?|history|sejarah|all|semua|filter|search|cari)\.?$/i;
+const W_NOISE=/balance|baki|available|wallet balance|transactions?$|sejarah transaksi|transaction history|^\d{1,2}:\d{2}|^ref|reference|no\.? rujukan|^id\b|^#|^\W*$/i;
+function walletName(text){return /touch\s*['’]?\s*n\s*go|tng|tngd/i.test(text)?'TNG eWallet':/grab\s*pay|grabpay/i.test(text)?'GrabPay':/\bboost\b/i.test(text)?'Boost':/shopee\s*pay/i.test(text)?'ShopeePay':/\bmae\b|maybank/i.test(text)?'Maybank':/cimb/i.test(text)?'CIMB':/public bank|pbe/i.test(text)?'Public Bank':/rhb/i.test(text)?'RHB':/bigpay/i.test(text)?'BigPay':''}
+function parseWallet(text){
+  text=normText(text);const L=text.split(/\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean),wallet=walletName(text),out=[];
+  let lastDate=null;const dates=L.map(l=>{const d=wDate(l);if(d)lastDate=d;return d});
+  const used=new Set();
+  L.forEach((l,i)=>{const m=l.match(W_AMT);if(!m)return;
+    const sign=m[1]||m[2]||m[4]||'',v=parseFloat((m[3]||m[5]).replace(/,/g,''));if(!(v>0)||v>1e6)return;
+    if(/balance|baki|available|limit|jumlah baki/i.test(l))return;
+    // 商家：同一行金额前面的字，或者往上 2 行内第一个像名字的行（跳过 DuitNow 之类的通用词）
+    let name=l.slice(0,m.index).replace(/[:：\-–\s]+$/,'').trim();
+    const near=[i-1,i-2,i+1,i-3].filter(k=>k>=0&&k<L.length&&!used.has(k));
+    let gen=W_GENERIC.test(name)||!/[a-z一-鿿]{2,}/i.test(name)||wDate(name)?name:'';
+    if(gen||!name){name='';for(const k of near){const x=L[k];if(W_AMT.test(x)||wDate(x)||W_NOISE.test(x)||W_GENERIC.test(x))continue;if(/[a-z一-鿿]{2,}/i.test(x)&&x.length<=48){name=x;used.add(k);break}}}
+    name=name.replace(/^(?:duitnow qr|duitnow|payment to|pay to|bayaran kepada|transfer to|pindahan ke)\s*[:\-–]?\s*/i,'').replace(/\s*[>›»]+$/,'').trim();
+    // 日期：这一行或附近 2 行，找不到就用往上最近的日期标题
+    // 日期：同一行 → 紧接着的「日期+时间」行（TNG 那种每笔下面有时间）→ 往上最近的日期标题 → 往下找
+    const TM=/\b\d{1,2}[:.]\d{2}\b/;let d=wDate(l);
+    for(const k of [i+1,i+2])if(!d&&k<L.length&&dates[k]&&TM.test(L[k])&&!W_AMT.test(L[k]))d=dates[k];
+    if(!d)for(let k=i-1;k>=0;k--)if(dates[k]&&!(TM.test(L[k])&&k<i-1&&L.slice(k+1,i).some(x=>W_AMT.test(x)))){d=dates[k];break}
+    if(!d)for(let k=i+1;k<L.length;k++)if(dates[k]){d=dates[k];break}
+    const ctx=[L[i-2],L[i-1],l,L[i+1]].filter(Boolean).join(' ');
+    const incoming=/^[+]/.test(sign)||(!/[\-−–]/.test(sign)&&W_IN.test(ctx));
+    out.push({name:(name||wallet||T("钱包付款")).slice(0,40),amount:v,date:d||today(),incoming,wallet});
+  });
+  return out}
+// 类别：先看这个账本里同名的旧账单用什么类别，再按常见商家猜
+const MERCH=[[/grab\s*food|foodpanda|shopee\s*food|mcd|mcdonald|kfc|starbucks|zus|tealive|chagee|mixue|subway|domino|pizza|texas|burger|restoran|restaurant|kopitiam|cafe|kafe|coffee|kopi|mamak|nasi|mee|bakery|secret recipe|sushi|boba|chatime|bubble|dim sum|bak kut|food|makan|食|餐/i,'food'],
+ [/jaya grocer|village grocer|lotus|tesco|aeon|giant|mydin|speedmart|99 speed|econsave|nsk|hero market|cold storage|mercato|ben'?s independent|pasar|market|mart\b|grocer|supermarket|超市|菜/i,'grocery'],
+ [/grab(?!\s*food|\s*pay)|\bplus\b|toll|tol\b|parking|letak kereta|petronas|shell|petron|caltex|bhpetrol|\bbhp\b|mrt|lrt|rapid|ktm|myrapid|airasia|mas\b|malaysia airlines|firefly|bas\b|bus|taxi|indrive|aircod|setel|park|油|停车/i,'transport'],
+ [/tnb|tenaga|syabas|air selangor|indah water|unifi|tm\b|maxis|celcom|digi|u\s*mobile|yes\b|astro|time\.?com|hotlink|xox|tune talk|insurance|insurans|takaful|prudential|aia|great eastern|allianz|电费|水费|网/i,'bills'],
+ [/7-?eleven|7-11|family\s*mart|kk\s*(super)?\s*mart|mynews|99\s*mart|petrol mart|daiso|mr\.?\s*diy|eco-?shop|watsons|guardian/i,'daily'],
+ [/shopee(?!\s*food)|lazada|tiktok shop|zalora|uniqlo|h&m|zara|ikea|courts|harvey norman|senheng|apple|samsung/i,'shop'],
+ [/clinic|klinik|hospital|pharmacy|farmasi|caring|alpro|big pharmacy|dental|doktor|doctor|医/i,'health'],
+ [/gsc|tgv|mbo|netflix|spotify|youtube|disney|steam|playstation|nintendo|cinema|wayang|ktv|bowling|gym|fitness|电影/i,'fun']];
+const normM=s=>String(s||'').toLowerCase().replace(/[^a-z0-9一-鿿]+/g,' ').trim();
+function guessCat(t,name){const k=normM(name);if(k){const old=[...live(t)].reverse().find(e=>e.type!=='payment'&&normM(e.title)===k);if(old&&LIFE_CATS.some(c=>c[0]===old.category))return old.category}
+  for(const[re,c]of MERCH)if(re.test(name))return c;return 'other'}
+let wi=null;
+async function importWallet(files){const t=trip();if(!t||!files.length)return;if(!S.me[t.id])return toast(T("👋 先在上面选一下你是谁"));
+  wi={rows:[],status:'reading',n:0,total:files.length,personal:activeM(t).length>1,wallets:new Set()};renderWallet();
+  _ocrProg=p=>{const el=$('#scan-prog');if(el)el.style.width=Math.round(((wi?wi.n:0)+p)/(wi?wi.total:1)*100)+'%'};
+  const seen=new Set();
+  for(const f of files){if(!wi)return;let rows=[];
+    try{rows=parseWallet(await ocr(f,'eng'))}catch(e){console.warn(e);wi.status='fail';renderWallet();return toast(T("识别失败（需要联网下载识别模型），请手动填写"))}
+    for(const r of rows){const key=r.date+'|'+r.amount.toFixed(2)+'|'+normM(r.name);if(seen.has(key))continue;seen.add(key); // 截图有重叠时同一笔只算一次
+      const dup=live(t).some(e=>e.type!=='payment'&&e.date===r.date&&Math.abs(fromMinor(baseTotal(e,t),t.base)-r.amount)<0.005);
+      if(r.wallet)wi.wallets.add(r.wallet);
+      wi.rows.push({...r,cat:guessCat(t,r.name),dup,on:!r.incoming&&!dup})}
+    wi.n++;if(wi)renderWallet()}
+  if(!wi)return;wi.status='done';wi.rows.sort((a,b)=>b.date.localeCompare(a.date));renderWallet();buzz(15)}
+function renderWallet(){const t=trip();if(!wi)return;const on=wi.rows.filter(r=>r.on),sum=on.reduce((a,r)=>a+r.amount,0);
+  const reading=wi.status==='reading';
+  openSheet(`<div class="sheet-head"><button data-act="wiClose">${T("取消")}</button><b>${T("导入电子钱包记录")}</b><button class="go" data-act="wiSave" ${on.length&&!reading?'':'disabled'}>${T("导入 {0} 笔",on.length)}</button></div>
+  <div class="sheet-body">
+   ${reading?`<div class="banner small">${T("正在手机上识别第 {0} / {1} 张截图…（第一次要下载识别模型）",wi.n+1,wi.total)}<div class="prog"><i id="scan-prog" style="width:${Math.round(wi.n/wi.total*100)}%"></i></div></div>`:''}
+   ${!reading&&!wi.rows.length?`<div class="empty"><p>${T("没认出交易记录")}<br><span class="small">${T("请截「交易记录 / Transaction history」那一页，金额要看得到 RM。")}</span></p></div>`:''}
+   ${wi.rows.length?`<p class="mut small" style="margin:0 2px 10px">${T("认出 {0} 笔。请核对：点一笔可以取消勾选，类别可以改。收入、充值和可能重复的已经帮你取消了。",wi.rows.length)}</p>
+   ${wi.personal?`<div class="seg" style="margin-bottom:10px"><button class="${wi.personal===true?'on':''}" data-act="wiSplit" data-v="me">${T("算我自己的")}</button><button class="${wi.personal==='all'?'on':''}" data-act="wiSplit" data-v="all">${T("大家一起分")}</button></div>`:''}
+   <div class="list">${wi.rows.map((r,i)=>`<div class="row shoprow ${r.on?'':'off'}"><span class="chk" data-act="wiTog" data-i="${i}" style="cursor:pointer;${r.on?'background:var(--pri);border-color:var(--pri)':''}">${r.on?ic('check',16):''}</span>
+     <div class="mid" data-act="wiTog" data-i="${i}" style="cursor:pointer"><div class="t">${esc(r.name)}</div><div class="s">${r.date.slice(5).replace('-','/')}${r.incoming?` · <span class="pos">${T("收入 / 充值")}</span>`:''}${r.dup?` · <span class="neg">${T("可能已记过")}</span>`:''}</div></div>
+     <div style="text-align:right;flex:none"><b class="${r.incoming?'pos':''}">${r.incoming?'+':''}${fB(toMinor(r.amount,t.base),t)}</b><br><select data-wi="${i}" class="wisel">${LIFE_CATS.map(([k,,n])=>`<option value="${k}" ${r.cat===k?'selected':''}>${n}</option>`).join('')}</select></div></div>`).join('')}</div>
+   <p class="mut small" style="margin:12px 2px 0">${T("已选 {0} 笔，共 {1}",on.length,fB(toMinor(sum,t.base),t))}</p>`:''}
+   <label class="btn block" style="margin-top:12px">${T("＋ 再加截图")}<input type="file" accept="image/*" multiple id="wallet-more" hidden></label>
+   <p class="mut small" style="margin-top:10px">${T("截图只在你的手机上识别，不会上传。")}</p>
+  </div>`)}
+Object.assign(ACT,{
+  wiClose(){wi=null;closeSheet()},
+  wiTog(el){const r=wi&&wi.rows[+el.dataset.i];if(!r)return;r.on=!r.on;renderWallet()},
+  wiSplit(el){wi.personal=el.dataset.v==='me'?true:'all';renderWallet()},
+  wiSave(){const t=trip(),me=S.me[t.id],M=activeM(t).map(m=>m.id),rows=wi.rows.filter(r=>r.on);if(!rows.length||!me)return;
+    const bsnap=budgetSnap(t);
+    for(const r of rows){const a=toMinor(r.amount,t.base),e={id:uid(),createdAt:now(),type:'expense',amount:a,currency:t.base,rate:1,payers:{[me]:a},
+      split:{mode:'equal',equal:wi.personal==='all'?[...M]:[me]},title:r.name,category:r.cat,date:r.date,note:r.wallet||'',updatedAt:now(),by:me,createdBy:me,src:'wallet'};
+      t.expenses.push(e);flashIds.add(e.id)}
+    const n=rows.length;wi=null;save();closeSheet();view.tab='list';render();
+    const bmsg=bsnap?budgetCheck(t,bsnap):'';toast(bmsg||T("已导入 {0} 笔",n));buzz();
+    pushTo(t,activeM(t).map(m=>m.id).filter(x=>x!==me),t.name,T("{0} 导入了 {1} 笔电子钱包记录",mname(t,me),n),`?trip=${t.id}`,'wallet-'+t.id)},
+});
+document.addEventListener('change',ev=>{const el=ev.target;
+  if(el.classList&&el.classList.contains('wisel')&&wi){const r=wi.rows[+el.dataset.wi];if(r){r.cat=el.value;const k=normM(r.name);wi.rows.forEach(x=>{if(normM(x.name)===k)x.cat=el.value});renderWallet()}}
+  if((el.id==='wallet-in'||el.id==='wallet-more')&&el.files.length){const fs=[...el.files];el.value='';
+    if(el.id==='wallet-more'&&wi&&wi.status!=='reading'){const old=wi.rows;importWallet(fs).then(()=>{if(wi){wi.rows=[...old,...wi.rows].sort((a,b)=>b.date.localeCompare(a.date));renderWallet()}})}
+    else if(el.id==='wallet-in')importWallet(fs)}});
+// 统计页：钱花在哪里（按商家）
+function merchCard(t,ex){const by=new Map();
+  const gen=new Set([...LIFE_CATS.flatMap(c=>[normM(c[2]),...(window.I18N?['en','ms'].map(l=>normM(Object.entries(I18N[l]).find(([,v])=>v===c[2])?.[0]||'')):[])]),normM(T("买菜")),normM("买菜")]);
+  for(const e of ex){if(e.income||e.capital)continue;const k=normM(e.title);if(!k||gen.has(k))continue;const g=by.get(k)||{name:e.title,sum:0,n:0,cat:e.category};g.sum+=baseTotal(e,t);g.n++;by.set(k,g)}
+  const L=[...by.values()].sort((a,b)=>b.sum-a.sum),top=L.slice(0,6),tot=L.reduce((a,g)=>a+g.sum,0)||1,often=[...L].sort((a,b)=>b.n-a.n)[0];
+  if(L.length<2)return'';
+  return `<div class="card"><h3>${T("花最多的地方")}</h3>${top.map(g=>`<div class="budrow" style="margin-top:10px"><div class="budh"><span>${cat(g.cat)[1]}${esc(g.name)}<span class="mut small">${g.n>1?' × '+g.n:''}</span></span><span>${fB(g.sum,t)} <span class="mut small">${Math.round(g.sum/tot*100)}%</span></span></div><div class="bbar2"><i style="width:${g.sum/top[0].sum*100}%"></i></div></div>`).join('')}
+   ${often&&often.n>=3?`<p class="mut small" style="margin:12px 2px 0">${T("最常去：{0}，{1} 次，一共 {2}",esc(often.name),often.n,fB(often.sum,t))}</p>`:''}</div>`}
 document.addEventListener('input',ev=>{const el=ev.target;
   if(el.id==='st-amt'&&stS){stS.typed=true;updStSrc()}
   if(ed&&el.dataset.f&&el.tagName!=='SELECT'){setPath(ed,el.dataset.f,el.value);if(el.dataset.f==='rate'){ed.rateSrc=T("✏️ 手动填写的汇率");updRateSrc()}edPreview()}
