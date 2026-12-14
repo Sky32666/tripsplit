@@ -65,12 +65,59 @@ async function send(s: Sub, payload: Record<string, unknown>) {
   }
 }
 
+async function sha(s: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+// 手机自动化（Android 的 MacroDroid / iPhone 的快捷指令）把 TNG「收到 RM…」的通知发到这里，记成当天的营业额
+// 网址：?op=hook&t=账本ID&k=专用钥匙；内容可以是纯文字，或 JSON {"text": "...", "title": "..."}
+const HOOK_IN = /receiv|terima|menerima|diterima|收到|credited|masuk|incoming|payment from|bayaran daripada/i;
+const HOOK_OUT = /reload|top.?up|tambah nilai|cashback|cash back|rebate|refund|bayaran balik|paid to|pay to|payment to|bayar kepada|spent|deduct|ditolak|transfer to|pindahan ke|充值|退款|付款给/i;
+async function hook(req: Request, url: URL) {
+  const trip = url.searchParams.get("t") ?? "", key = url.searchParams.get("k") ?? "";
+  const r = await room(trip) as null | { trip_id: string; hook_hash?: string | null; hook_tpl?: Record<string, unknown> | null };
+  if (!r || !r.hook_hash || !r.hook_tpl || !key || !same(r.hook_hash, await sha(key))) return json({ error: "unauthorized" }, 401);
+  const raw = (await req.text().catch(() => "")).slice(0, 2000);
+  let text = raw;
+  try { const j = JSON.parse(raw); if (j && typeof j === "object") text = [j.title, j.subtitle, j.text ?? j.body].filter(Boolean).join(" "); } catch { /* 纯文字 */ }
+  text = text.replace(/\s+/g, " ").trim();
+  const m = text.match(/RM\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)/i);
+  if (!m || !HOOK_IN.test(text) || HOOK_OUT.test(text)) return json({ ok: true, ignored: true });
+  const amt = Math.round(parseFloat(m[1].replace(/,/g, "")) * 100);
+  if (!(amt > 0) || amt > 1e7) return json({ ok: true, ignored: true });
+  const t = new Date(now() + 8 * 3600e3).toISOString(), date = t.slice(0, 10), hm = t.slice(11, 16); // 马来西亚时间
+  const who = (text.match(/(?:from|daripada|dari)\s+([^.,;!\n]{2,40}?)(?:\s+(?:via|melalui|on|pada)\b|[.,;!]|$)/i)?.[1] ?? "").trim();
+  const txk = (await sha(r.trip_id + "|" + date + "|" + hm + "|" + text)).slice(0, 16); // 同一条通知重复发来只算一次
+  const id = "hk" + (await sha(r.trip_id + "|" + date)).slice(0, 22);
+  const tpl = r.hook_tpl as { payer: string; currency: string; split: unknown; title: string; wallet: string };
+  const { data: old } = await sb.from("ts_rows").select("data,trip_id").eq("id", id).maybeSingle();
+  if (old && old.trip_id !== r.trip_id) return json({ error: "conflict" }, 409);
+  const d = old && !(old.data as Record<string, unknown>).deleted ? old.data as Record<string, unknown> : null;
+  const keys = (d?.txKeys as string[] | undefined) ?? [];
+  if (keys.includes(txk)) return json({ ok: true, dup: true });
+  const total = (d ? Number(d.amount) || 0 : 0) + amt, n = keys.length + 1;
+  const line = `${hm} ${who ? who + " " : ""}${(amt / 100).toFixed(2)}`;
+  const payers: Record<string, number> = {};
+  for (const p of Object.keys((d?.payers as Record<string, number>) ?? { [tpl.payer]: 0 })) payers[p] = total;
+  const data = {
+    ...(d ?? { id, type: "expense", currency: tpl.currency, rate: 1, split: tpl.split, income: true, category: "sales", date, by: tpl.payer, createdBy: tpl.payer, createdAt: now(), src: "hook", grouped: true }),
+    amount: total, payers, txKeys: [...keys, txk], updatedAt: now(),
+    title: tpl.title.replace("{0}", tpl.wallet).replace("{1}", String(n)),
+    note: clip([String(d?.note ?? ""), line].filter(Boolean).join(" · "), 1500),
+  };
+  const { error } = await sb.from("ts_rows").upsert({ id, trip_id: r.trip_id, kind: "expense", data, updated_at: now() });
+  if (error) return json({ error: "db" }, 500);
+  return json({ ok: true, amount: amt / 100, today: total / 100, count: n });
+}
+
 const rateCache = new Map<string, { at: number; v: unknown }>();
 const KINDS = new Set(["trip", "member", "expense", "item"]);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  const reqUrl = new URL(req.url);
+  if (reqUrl.searchParams.get("op") === "hook") return hook(req, reqUrl);
   const body = await req.json().catch(() => ({}));
   const op = String(body.op ?? "");
 
@@ -131,6 +178,18 @@ Deno.serve(async (req) => {
     if (!HASH.test(String(body.pw))) return json({ error: "bad request" }, 400);
     await sb.from("ts_rooms").update({ pw: body.pw, fails: 0, locked_until: 0 }).eq("trip_id", r.trip_id);
     return json({ ok: true });
+  }
+
+  // ---------- 摆摊自动记账：开启 / 关闭「收款通知 → 营业额」，返回只能用来记收款的专用钥匙 ----------
+  if (op === "hookset") {
+    const r = await authed(body.trip_id, body.token);
+    if (!r) return json({ error: "unauthorized" }, 401);
+    if (!body.on) { await sb.from("ts_rooms").update({ hook_hash: null, hook_tpl: null }).eq("trip_id", r.trip_id); return json({ ok: true }); }
+    const tpl = body.tpl ?? {};
+    if (typeof tpl.payer !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(tpl.payer) || !/^[A-Z]{3}$/.test(String(tpl.currency)) || typeof tpl.split !== "object" || JSON.stringify(tpl).length > 3000) return json({ error: "bad request" }, 400);
+    const key = newToken().slice(0, 24);
+    await sb.from("ts_rooms").update({ hook_hash: await sha(key), hook_tpl: { payer: tpl.payer, currency: tpl.currency, split: tpl.split, title: clip(tpl.title || "TNG {1}", 60), wallet: clip(tpl.wallet || "TNG", 20) } }).eq("trip_id", r.trip_id);
+    return json({ key });
   }
 
   if (op === "pull") {

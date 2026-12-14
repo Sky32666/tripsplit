@@ -13,3 +13,5 @@ alter table ts_rows enable row level security;
 -- 不加任何访问规则：前端碰不到这张表，只有服务器函数（hyper-function）能读写。运行完再运行 secure.sql。
 
 -- 实时同步用 Broadcast 频道，不需要表的实时推送
+alter table ts_rooms add column if not exists hook_hash text;
+alter table ts_rooms add column if not exists hook_tpl jsonb;
