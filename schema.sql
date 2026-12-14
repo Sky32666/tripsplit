@@ -3,7 +3,7 @@
 create table if not exists ts_rows (
   id text primary key,
   trip_id text not null,
-  kind text not null check (kind in ('trip','member','expense')),
+  kind text not null check (kind in ('trip','member','expense','item')),
   data jsonb not null,
   updated_at bigint not null
 );
