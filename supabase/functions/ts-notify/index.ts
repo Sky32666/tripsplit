@@ -113,7 +113,7 @@ async function hook(req: Request, url: URL) {
 // ---------- WhatsApp 记账：家人在 WhatsApp 发「午餐 12」给记账号码，就记进连接好的账本 ----------
 // Meta WhatsApp Cloud API 的 webhook：GET 是验证，POST 是收到的信息。
 // 要的 secrets：WA_VERIFY（验证用的随机字）、WA_TOKEN（发回复用）、WA_APP_SECRET（检查信息真的是 Meta 发来的）、WA_NUMBER（显示给用户的号码）
-const WA_VER = Deno.env.get("WA_VER") ?? "v23.0";
+const WA_VER = Deno.env.get("WA_VER") ?? "v27.0";
 const waLang = (s: string) => /[一-鿿]/.test(s) ? "zh" : /\b(makan|minyak|beli|bayar|semalam|padam|tolong|kedai|barang|tambang)\b/i.test(s) ? "ms" : "en";
 const WT: Record<string, Record<string, string>> = {
   zh: { help: "发「项目 金额」就会记下来，例如：\n午餐 12\ngrab 15.50\n昨天 菜市场 38\n一条信息可以写好几行。\n\n回「删除」撤销上一笔。", linked: "✅ 已连接「{0}」。现在发「午餐 12」试试看。", badcode: "这个连接码不对或已经过期。请在 App 的设置里重新按「连接 WhatsApp」。", notlinked: "还没连接账本。在合账 App → 账本 → 设置 → WhatsApp 记账，按「连接」，再把连接码发过来。", saved: "✓ 记好了", today: "今天一共 {0}", undo: "↩︎ 已删除：{0}", nothing: "没有可以删除的。", noamt: "看不懂金额 🙏 例如：午餐 12", income: "收入", yest: "昨天" },
