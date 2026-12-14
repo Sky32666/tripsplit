@@ -328,6 +328,23 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .inboxbar{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 10px;padding:12px 14px;border:0;border-radius:14px;background:#dcfce7;color:#14532d;font:inherit;text-align:left;cursor:pointer}.inboxbar b{flex:1}.inboxbar span{font-size:13px;opacity:.8}
 .qsbtn{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 12px;padding:14px;border:0;border-radius:18px;background:var(--card);box-shadow:var(--sh);font:inherit;color:var(--ink);text-align:left;cursor:pointer}.qsbtn .qsi{font-size:26px}.qsbtn span:nth-child(2){flex:1;display:flex;flex-direction:column}.qsbtn small{color:var(--mut);font-size:12.5px;margin-top:2px}
 .qsppl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.qsp{display:flex;align-items:center;background:var(--chip);border-radius:12px;padding:0 4px 0 10px}.qsp input{flex:1;min-width:0;border:0;background:none;padding:9px 0;font:inherit;font-size:14.5px;color:var(--ink);text-align:left;box-shadow:none}.qsp button{border:0;background:none;color:var(--mut);font-size:17px;padding:4px 6px;cursor:pointer}
+/* ===== 好读一点：字大一点、灰字深一点、留白多一点 ===== */
+@media (prefers-color-scheme:light){:root{--mut:color-mix(in srgb,var(--pri) 28%,#4d524f)}}
+body{font-size:16px}
+.small{font-size:13.5px}
+.brand small{font-size:13.5px}
+.card{padding:18px;margin:14px 0}
+.btn.sm{font-size:14px;padding:8px 13px}
+.chip{font-size:14px}
+.bigtog{font-weight:800;font-size:15px;margin-right:6px}.bigtog.on{background:var(--pri);color:#fff}
+/* ===== 大字 · 简单模式 ===== */
+html.big .wrap,html.big .bnav,html.big .top,html.big #sheet>*{zoom:1.15}
+html.big .adv{display:none!important}
+html.big .mut{color:var(--ink);opacity:.72}
+html.big .catchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:visible}
+html.big .catchips .chip{flex-direction:column;justify-content:center;white-space:normal;text-align:center;padding:12px 4px;font-size:14.5px;line-height:1.3;border-radius:14px}
+html.big .btn{padding:14px 18px}
+html.big .catchips .chip svg{width:24px;height:24px}
 </style>
 </head>
 <body>
@@ -336,7 +353,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=20"></script>
+<script src="i18n.js?v=21"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -447,7 +464,9 @@ const CURNAME={CNY:T("人民币"),USD:T("美元"),EUR:T("欧元"),JPY:T("日元"
 const COLORS=['#2f6b5a','#b8733a','#6b5b95','#3f6f8f','#a0525e','#5f7f3a','#8a6a3b','#2f5d6b','#7a4f6b','#4a5551','#9a5b2c','#55703a'];
 const EMOJI=['🧳','🏝️','🗻','🏙️','🏕️','🚗','✈️','🍣','🎌','🌸','🏖️','🎡','🗼','⛩️','🐫','🚢'];
 const THEMES={mountain:{name:T("鼠尾草"),icon:'🌿',c:['#0F6E56','#3E8E76'],bg:'#f6f7f6'},lake:{name:T("雾蓝"),icon:'💧',c:['#2f5d6b','#7fa6ae'],bg:'#ebf1f3'},maple:{name:T("焦糖"),icon:'🍯',c:['#9a5b2c','#d39a62'],bg:'#f6efe7'},night:{name:T("墨蓝"),icon:'🌙',c:['#2d3b4a','#61788a'],bg:'#eceff3'},
-  sea:{name:T("青瓷"),icon:'🫖',c:['#2c6470','#86b3b0'],bg:'#eaf3f2'},tea:{name:T("抹茶"),icon:'🍵',c:['#55703a','#a3b98a'],bg:'#f0f3e8'},sand:{name:T("奶茶"),icon:'🧋',c:['#8a6a3b','#c9ac7c'],bg:'#f5f0e6'},stone:{name:T("石墨"),icon:'✏️',c:['#4a5551','#8d9a95'],bg:'#eff0ef'}};
+  sea:{name:T("青瓷"),icon:'🫖',c:['#2c6470','#86b3b0'],bg:'#eaf3f2'},tea:{name:T("抹茶"),icon:'🍵',c:['#55703a','#a3b98a'],bg:'#f0f3e8'},sand:{name:T("奶茶"),icon:'🧋',c:['#8a6a3b','#c9ac7c'],bg:'#f5f0e6'},stone:{name:T("石墨"),icon:'✏️',c:['#4a5551','#8d9a95'],bg:'#eff0ef'},
+  sakura:{name:T("樱花"),icon:'🌸',c:['#b04a6a','#e59ab0'],bg:'#fbf0f3'},sky:{name:T("晴空"),icon:'☁️',c:['#2563a8','#6aa8f0'],bg:'#eef4fb'},orange:{name:T("活力橙"),icon:'🍊',c:['#c2410c','#f59a5b'],bg:'#fff3ea'},lilac:{name:T("薰衣草"),icon:'💜',c:['#6b4fa0','#a990e0'],bg:'#f4f0fb'}};
+function applyBig(){document.documentElement.classList.toggle('big',!!(typeof S!=='undefined'&&S.prefs&&S.prefs.big))}
 function applyTheme(th){const rs=document.documentElement.style;rs.setProperty('--pri',th.c[0]);rs.setProperty('--pri2',th.c[1]);rs.setProperty('--tbg',th.bg);
   const dark=matchMedia('(prefers-color-scheme: dark)').matches,mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=dark?getComputedStyle(document.body||document.documentElement).backgroundColor||th.bg:th.bg}
 const tripStart=t=>t.start||live(t).filter(e=>e.type!=='payment').map(e=>e.date).sort()[0]||null;
@@ -770,7 +789,7 @@ const DEV=localStorage.getItem('lvzhang.dev')||(()=>{const d=uid()+uid();try{loc
 const _heroPrev={},flashIds=new Set();let animNext=true;
 function render(){
   const t=trip();
-  applyTheme(theme(t));
+  applyTheme(theme(t));applyBig();
   
   $('#app').innerHTML=t?tripView(t):homeView();
   animNext=false;
@@ -792,7 +811,7 @@ function homeView(){
       <div class="pc-body"><div class="pc-head"><span class="pc-ic">${ic(MODEIC(t))}</span><div class="pc-name">${esc(t.name)}${un?` <span class="badge" style="position:static;display:inline-block;border:0">${un}</span>`:''}</div>${t.code?`<span class="pc-code">${esc(t.code)}</span>`:''}</div>
       <div class="pc-meta">${avStack(t)}<span>${BIZ(t)?(z=>z.prior?`${T("🏪 连之前赚的 {0}",fmt(z.net,t.base))}`:`${T("🏪 利润 {0}",fmt(z.profit,t.base))}`)(bizSum(t)):LIFE(t)?`${T("🏠 这个月 {0}",fmt(monTot(t,thisMonth()),t.base))}`:`${T("{0} 人 · 一共 {1}",activeM(t).length,fmt(total,t.base))}`}</span></div>
       <div class="pc-bal">${bal}</div>${LIFE(t)&&soonItems(t).length?`<div class="small neg" style="margin-top:4px">${T("冰箱有 {0} 样 3 天内到期",soonItems(t).length)}</div>`:''}${LIFE(t)&&dueBills(t).length?`<div class="small neg" style="margin-top:4px">${T("{0} 个账单快要付",dueBills(t).length)}</div>`:''}</div></div>`}).join('');
-  return `<header class="top"><div class="brand">${APP_NAME}<small>${T("旅行、日常、做生意，都算清楚")}</small></div>${langSwitch()}</header>
+  return `<header class="top"><div class="brand">${APP_NAME}<small>${T("旅行、日常、做生意，都算清楚")}</small></div><button class="icon bigtog ${S.prefs.big?'on':''}" data-act="toggleBig" aria-label="${T("大字模式")}">Aa</button>${langSwitch()}</header>
   <main class="wrap">
   <div class="hello-card">${greeting()}</div>
   ${todayCard()}
@@ -845,7 +864,7 @@ function inboxOf(t){return items(t).filter(x=>x.status==='inbox'&&x.img)}
 function inboxBar(t){const n=inboxOf(t).length;return n?`<button class="inboxbar" data-act="inboxOpen">📷 <b>${T("WhatsApp 收到 {0} 张账单照片",n)}</b><span>${T("点这里确认")} ›</span></button>`:''}
 function listView(t){
   return `${inboxBar(t)}${counterBtn(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜账单、备注、人名")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label></div>
-  ${LIFE(t)||BIZ(t)?`<label class="walletbtn">${ic('wallet',18)}<span>${BIZ(t)?T("导入 TNG 收款截图"):T("导入电子钱包截图")}</span><span class="mut small">${BIZ(t)?'DuitNow QR ›':'TNG · Grab · Boost ›'}</span><input type="file" accept="image/*" multiple id="wallet-in" hidden></label>`:''}
+  ${LIFE(t)||BIZ(t)?`<label class="walletbtn adv">${ic('wallet',18)}<span>${BIZ(t)?T("导入 TNG 收款截图"):T("导入电子钱包截图")}</span><span class="mut small">${BIZ(t)?'DuitNow QR ›':'TNG · Grab · Boost ›'}</span><input type="file" accept="image/*" multiple id="wallet-in" hidden></label>`:''}
   <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">${T("全部")}</button>${(BIZ(t)?[['__in','💰',T("收入")],['__out','🧾',T("支出")],...(live(t).some(e=>e.capital)?[['capital','💼',T("投资")]]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:LIFE(t)?LIFE_CATS.filter(c=>live(t).some(e=>e.category===c[0])):CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
   <div id="explist" class="${animNext?'anim':''}">${listItems(t)}</div>`;
 }
@@ -936,7 +955,7 @@ const fB=(m,t)=>{const c=vcOf(t);if(c!==t.base&&WHOLE.has(c)){const u=10**digits
 function withVC(t,fn){const prev=_vc,want=wantVC(t);if(want!==t.base)wantRate(t,want);_vc=want;
   try{const fav=vcPins(),used=[...new Set([t.base,...live(t).map(e=>e.currency)])],edit=view.vcEdit;
     const opts=[...new Set([...used,...fav,want])];
-    return `<div class="card" style="padding:8px 12px"><div class="chips" style="padding:2px 0;flex-wrap:wrap;overflow:visible"><b style="flex:none;font-size:14px">${T("💱 显示币种")}</b>${opts.map(c=>edit&&!used.includes(c)?`<button class="chip" data-act="unpinVC" data-c="${c}" style="border:1.5px dashed var(--neg)">${curName(c)} ✕</button>`:`<button class="chip ${c===want&&!edit?'on':''}" data-act="setVC" data-c="${c}" ${edit?'style="opacity:.45"':''}>${curName(c)}</button>`).join('')}${edit?'':`<select data-vcmore="1" class="chip" style="flex:none;width:auto"><option value="">${T("🌍 其他…")}</option>${tripCurs(t).filter(c=>!opts.includes(c)).map(c=>`<option value="${c}">${c} ${curName(c)}</option>`).join('')}</select>`}${fav.some(c=>!used.includes(c))||edit?`<button class="chip" data-act="editVC" style="flex:none">${edit?T("✓ 完成"):'✏️'}</button>`:''}</div>${edit?`<div class="mut small" style="margin:4px 2px 0">${T("点 ✕ 把不要的币种拿掉；这趟用过的币种会一直在")}</div>`:''}${want!==t.base&&vcOf(t)!==want?`<div class="mut small">${T("⏳ 汇率获取中…")}</div>`:''}</div>`+fn(t)}
+    return `<div class="card adv" style="padding:8px 12px"><div class="chips" style="padding:2px 0;flex-wrap:wrap;overflow:visible"><b style="flex:none;font-size:14px">${T("💱 显示币种")}</b>${opts.map(c=>edit&&!used.includes(c)?`<button class="chip" data-act="unpinVC" data-c="${c}" style="border:1.5px dashed var(--neg)">${curName(c)} ✕</button>`:`<button class="chip ${c===want&&!edit?'on':''}" data-act="setVC" data-c="${c}" ${edit?'style="opacity:.45"':''}>${curName(c)}</button>`).join('')}${edit?'':`<select data-vcmore="1" class="chip" style="flex:none;width:auto"><option value="">${T("🌍 其他…")}</option>${tripCurs(t).filter(c=>!opts.includes(c)).map(c=>`<option value="${c}">${c} ${curName(c)}</option>`).join('')}</select>`}${fav.some(c=>!used.includes(c))||edit?`<button class="chip" data-act="editVC" style="flex:none">${edit?T("✓ 完成"):'✏️'}</button>`:''}</div>${edit?`<div class="mut small" style="margin:4px 2px 0">${T("点 ✕ 把不要的币种拿掉；这趟用过的币种会一直在")}</div>`:''}${want!==t.base&&vcOf(t)!==want?`<div class="mut small">${T("⏳ 汇率获取中…")}</div>`:''}</div>`+fn(t)}
   finally{_vc=prev}}
 function _balView(t){
   const b=balances(t),simp=t.simplify!==false,me=S.me[t.id];
@@ -1075,6 +1094,7 @@ function setView(t){
   ${LIFE(t)?billsCard(t):''}${BIZ(t)?hookCard(t):''}${waCard(t)}
   ${LIFE(t)?`<div class="card"><h3>${T("每月预算")}</h3><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mut small">${budOf(t)&&t.budgets.total?T("每个月 {0}",fB(t.budgets.total,t)):T("还没设")}</span><button class="btn sm" data-act="budEdit">${budOf(t)?T("修改"):T("设预算")}</button></div></div>`:''}
   <div class="card"><h3>${T("🔔 通知")}</h3><div id="push-box"><div class="mut small">${T("检查中…")}</div></div></div>
+  <div class="card"><h3>${T("👓 大字 · 简单模式")}</h3><div style="display:flex;align-items:center;gap:12px"><span class="mut small" style="flex:1">${T("字和按钮变大，收起不常用的功能。适合爸妈、长辈，或想看得轻松一点。")}</span><button class="btn ${S.prefs.big?'primary':''}" data-act="toggleBig">${S.prefs.big?T("已开启"):T("开启")}</button></div></div>
   <div class="card"><h3>${T("🎨 我的主题色")}</h3><div class="mut small" style="margin:-4px 0 8px">${T("只改你自己手机上的颜色")}</div><div class="themes">${themesHTML(S.prefs.theme||'mountain','setTheme')}</div></div>
   <div class="card"><button class="btn block" data-act="exportCSV" style="margin:0">${T("📄 下载账单（Excel）")}</button></div>
   <button class="btn danger block" data-act="delTrip">${T("退出这个{0}",BIZ(t)?T("生意"):LIFE(t)?T("账本"):T("旅行"))}</button>`;
@@ -1201,7 +1221,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=52;
+const APP_VER=53;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1357,8 +1377,8 @@ function renderEditor(focus){
    <div class="amtrow"><select data-f="currency">${[...new Set([...CUR,...WISE_CUR,c])].map(x=>`<option value="${x}" ${x===c?'selected':''}>${x}</option>`).join('')}</select>
     ${ed.mode==='items'||(BIZ(t)&&ed.capital&&ed.payMode==='multi')?`<div class="bigamt" id="ed-total"></div>`:`<input class="bigamt" data-f="amountStr" inputmode="decimal" placeholder="0" value="${esc(ed.amountStr)}">`}</div>
    ${c!==t.base?`<div class="ratebox">1 ${c} = <input data-f="rate" inputmode="decimal" placeholder="${T("汇率")}" value="${esc(ed.rate)}"> ${t.base} <button class="btn sm" data-act="edRate">🔄 Wise</button><span id="ed-conv" class="mut small" style="width:100%"></span><span id="ed-rsrc" class="mut small" style="width:100%">${esc(ed.rateSrc||'')}</span></div>`:''}
-   ${biz||solo?'':`<label class="fld" style="margin-top:8px"><span>${T("💱 大家还钱给付款人时用")}</span><select data-f="payCur">${[...new Set([t.base,c,ed.payCur,...tripCurs(t)])].map(x=>`<option value="${x}" ${x===ed.payCur?'selected':''}>${x} ${curName(x)}</option>`).join('')}</select></label>`}
-   <div class="chips" style="margin-top:10px;${cap?'display:none':''}">${catsFor(t,inc).map(x=>`<button class="chip ${ed.category===x[0]?'on':''}" data-act="edCat" data-c="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>
+   ${biz||solo?'':`<label class="fld adv" style="margin-top:8px"><span>${T("💱 大家还钱给付款人时用")}</span><select data-f="payCur">${[...new Set([t.base,c,ed.payCur,...tripCurs(t)])].map(x=>`<option value="${x}" ${x===ed.payCur?'selected':''}>${x} ${curName(x)}</option>`).join('')}</select></label>`}
+   <div class="chips catchips" style="margin-top:10px;${cap?'display:none':''}">${catsFor(t,inc).map(x=>`<button class="chip ${ed.category===x[0]?'on':''}" data-act="edCat" data-c="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>
    ${LIFE(t)&&ed.isNew?`<label class="fld" id="ed-fridge" style="${ed.category==='grocery'?'':'display:none'}"><span>${T("顺便放进冰箱（可选）")}</span><input data-f="fridge" value="${esc(ed.fridge||'')}" placeholder="${T("例如：牛奶, 鸡蛋, 菜心")}" autocomplete="off"></label>`:''}
    ${LIFE(t)&&ed.isNew?`<div class="fld" id="ed-thing" style="${ed.category==='shop'?'':'display:none'}"><button class="chip ${ed.thing?'on':''}" data-act="edThing">${ed.thing?'✓ ':''}${T("要保留的东西，记进「物品」（保修、放在哪）")}</button></div>`:''}
    ${cap&&!solo?`<div class="seg"><button class="${ed.payMode==='multi'?'':'on'}" data-act="edCapMode" data-v="single">${T("👤 一个人出")}</button><button class="${ed.payMode==='multi'?'on':''}" data-act="edCapMode" data-v="multi">${T("👥 大家一起出")}</button></div>`:''}
@@ -1367,7 +1387,7 @@ function renderEditor(focus){
    ${solo?'':cap&&ed.payMode==='multi'?multi.replace(T('每人付了多少'),T('每人投了多少（没投的留空）')):cap?'':multi}
    ${cap&&!solo?(()=>{const mul=ed.payMode==='multi',h=ed.holder||(mul?'__self':ed.payer);return `<label class="fld"><span>${mul?T("这些钱现在放在谁那里"):T("这笔钱现在放在谁那里（拿去买东西的人）")}</span><select data-f="holder">${mul?`<option value="__self" ${h==='__self'?'selected':''}>${T("各自保管（钱还在自己那里）")}</option>`:''}${M.map(m=>`<option value="${m.id}" ${h===m.id?'selected':''}>${mul?`${T("都交给")} `:''}${esc(m.name)}${!mul&&m.id===ed.payer?T("（自己保管）"):''}</option>`).join('')}</select></label>`})():''}
    ${biz&&!solo&&!cap&&!ed.splitOpen?`<button class="btn sm block" data-act="edSplitOpen" style="margin-top:10px;justify-content:space-between;display:flex">${ed.mode==='shares'&&activeM(t).every(m=>num(ed.shares[m.id])===shareOf(t,m.id))?`${T("🤝 算进利润：按股份（{0}）",activeM(t).map(m=>esc(m.name)+' '+shareOf(t,m.id)).join(' : '))}`:T("🤝 这笔用了特别的分法")}<span class="mut">${T("改 ›")}</span></button>`:''}
-   ${solo||cap||(biz&&!ed.splitOpen)?'':`${biz?`<div class="mut small" style="margin:10px 2px -4px">${T("{0}（一般按股份就好）",inc?T("这笔收入算谁的"):T("这笔成本算谁的"))}</div>`:''}<div class="seg">${MODES.map(([k,l])=>`<button class="${ed.mode===k?'on':''}" data-act="edMode" data-m="${k}">${biz&&k==='shares'?T("按股份"):l}</button>`).join('')}</div>
+   ${solo||cap||(biz&&!ed.splitOpen)?'':`${biz?`<div class="mut small" style="margin:10px 2px -4px">${T("{0}（一般按股份就好）",inc?T("这笔收入算谁的"):T("这笔成本算谁的"))}</div>`:''}<div class="seg adv">${MODES.map(([k,l])=>`<button class="${ed.mode===k?'on':''}" data-act="edMode" data-m="${k}">${biz&&k==='shares'?T("按股份"):l}</button>`).join('')}</div>
    <div id="ed-split">${split}</div>`}
    <div class="preview" id="ed-preview" ${solo||cap||(biz&&!ed.splitOpen)?'style="display:none"':''}></div>
    <label class="fld"><span>${T("备注")}</span><textarea data-f="note" rows="2" placeholder="${T("可选")}">${esc(ed.note)}</textarea></label>
@@ -1754,6 +1774,7 @@ const ACT={
   newTrip:openNewTrip,createTrip,
   tab(el){if(view.tab===el.dataset.t)return;view.tab=el.dataset.t;animNext=true;render();scrollTo({top:0,behavior:'smooth'});buzz(5)},
   bell(){view.tab='feed';animNext=true;render();scrollTo({top:0,behavior:'smooth'})},
+  toggleBig(){S.prefs.big=!S.prefs.big;applyBig();persist();render();buzz(8);toast(S.prefs.big?T("已开启大字 · 简单模式"):T("已关闭大字模式"))},
   setTheme(el){S.prefs.theme=el.dataset.k;persist();render();buzz(8)},
   ntTheme(el){_nt.theme=el.dataset.k;document.querySelectorAll('#nt-themes .th').forEach(b=>b.classList.toggle('on',b===el));const th=THEMES[_nt.theme]||THEMES.mountain,rs=document.documentElement.style;rs.setProperty('--pri',th.c[0]);rs.setProperty('--pri2',th.c[1])},
   testNotify(){const t=trip(),o=activeM(t).find(m=>m.id!==S.me[t.id])||activeM(t)[0];notify(`${T("🔔 {0} 记了一笔：拉面 {1}",o?o.name:T("朋友"),fmt(toMinor(980,'JPY'),'JPY'))}`);if(!S.prefs.toast)toast(T("（弹出提醒已关闭）"))},

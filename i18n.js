@@ -1191,7 +1191,17 @@ en:{
 "已复制，可以贴到群组": "Copied, paste it in the group",
 "复制不了，请用 WhatsApp 按钮": "Couldn't copy, use the WhatsApp button",
 "吃饭临时分一下，拍账单就好，不用开账本": "Split a meal now: snap the bill, no book needed",
-"📇 存进通讯录（显示成「合账 hezhang」）": "📇 Save to contacts (shows as \"合账 hezhang\")"
+"📇 存进通讯录（显示成「合账 hezhang」）": "📇 Save to contacts (shows as \"合账 hezhang\")",
+"👓 大字 · 简单模式": "👓 Large text · simple mode",
+"字和按钮变大，收起不常用的功能。适合爸妈、长辈，或想看得轻松一点。": "Bigger text and buttons, fewer rarely used options. Good for parents and older family, or anyone who wants it easier to read.",
+"已开启": "On",
+"大字模式": "Large text",
+"已开启大字 · 简单模式": "Large text · simple mode is on",
+"已关闭大字模式": "Large text is off",
+"樱花": "Sakura",
+"晴空": "Sky",
+"活力橙": "Orange",
+"薰衣草": "Lavender"
 },
 ms:{
 "账本": "buku",
@@ -2383,5 +2393,15 @@ ms:{
 "已复制，可以贴到群组": "Disalin, tampal dalam group",
 "复制不了，请用 WhatsApp 按钮": "Tak boleh salin, guna butang WhatsApp",
 "吃饭临时分一下，拍账单就好，不用开账本": "Bahagi makan sekarang: ambil gambar bil, tak perlu buku",
-"📇 存进通讯录（显示成「合账 hezhang」）": "📇 Simpan ke kenalan (papar sebagai \"合账 hezhang\")"
+"📇 存进通讯录（显示成「合账 hezhang」）": "📇 Simpan ke kenalan (papar sebagai \"合账 hezhang\")",
+"👓 大字 · 简单模式": "👓 Teks besar · mod ringkas",
+"字和按钮变大，收起不常用的功能。适合爸妈、长辈，或想看得轻松一点。": "Teks dan butang lebih besar, pilihan jarang guna disembunyikan. Sesuai untuk ibu bapa dan warga emas.",
+"已开启": "Hidup",
+"大字模式": "Teks besar",
+"已开启大字 · 简单模式": "Mod teks besar dihidupkan",
+"已关闭大字模式": "Mod teks besar dimatikan",
+"樱花": "Sakura",
+"晴空": "Langit",
+"活力橙": "Oren",
+"薰衣草": "Lavender"
 }};
