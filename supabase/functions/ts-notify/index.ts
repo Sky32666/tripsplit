@@ -656,7 +656,7 @@ Deno.serve(async (req) => {
       }
     }
     // 家庭日历、家务轮值、车子：每天早上提醒
-    let fq = sb.from("ts_rows").select("trip_id,data").eq("kind", "item").in("data->>status", ["ev", "chore", "car"]);
+    let fq = sb.from("ts_rows").select("trip_id,data").eq("kind", "item").in("data->>status", ["ev", "chore", "car", "debt", "goal"]);
     if (only) fq = fq.eq("trip_id", only);
     const { data: frows } = await fq;
     const dd = (a: string, b: string) => Math.round((Date.parse(a + "T00:00Z") - Date.parse(b + "T00:00Z")) / 864e5);
@@ -692,11 +692,19 @@ Deno.serve(async (req) => {
         for (const k of ["ins", "tax", "svc"]) { const d = String(x[k] ?? ""); if (!d) continue; const n = dd(d, d0); if ([30, 7, 1].includes(n)) hits.push([k, n]); }
         if (!hits.length) continue; tab = "car";
         msg = (l) => "🚗 " + hits.map(([k, n]) => l.car(name, (l as Record<string, unknown>)[k] as string, n)).join("；"); }
+      else if (x.status === "debt") { if (String(x.paid ?? "") >= m0) continue;
+        const day = Math.min(Number(x.day) || 1, dim(m0)), due = `${m0}-${String(day).padStart(2, "0")}`, k = dd(due, d0);
+        if (k !== 3 && k !== 0) continue;
+        const amt = Number(x.pay) > 0 ? ` RM${(Number(x.pay) / 100).toFixed(2)}` : "";
+        tab = "stats"; msg = (l) => "💳 " + (l === FL.en ? `${k ? `Due in ${k} days` : "Due today"}: ${name}${amt}` : l === FL.ms ? `${k ? `Tamat dalam ${k} hari` : "Hari ini"}: ${name}${amt}` : `${k ? `${k} 天后要还` : "今天要还"}：${name}${amt}`); }
+      else if (x.status === "goal") { if (!d0.endsWith("-01") || !(Number(x.monthly) > 0)) continue;
+        const amt = `RM${(Number(x.monthly) / 100).toFixed(2)}`; tab = "stats";
+        msg = (l) => "🏦 " + (l === FL.en ? `New month: put ${amt} into "${name}"` : l === FL.ms ? `Bulan baru: simpan ${amt} untuk "${name}"` : `新的一个月：记得存 ${amt} 进「${name}」`); }
       if (!msg) continue;
       for (const s of await subsOf(r.trip_id)) {
         if (to && !to.includes(s.member)) continue;
         const l = FL[String((s.sub as Record<string, unknown>)?.lang ?? "zh")] ?? FL.zh;
-        if (await send(s, { title: clip(name, 60), body: clip(msg(l), 160), url: `?trip=${r.trip_id}&tab=fridge&fs=${tab}`, tag })) { sent++; fam++; }
+        if (await send(s, { title: clip(name, 60), body: clip(msg(l), 160), url: tab === "stats" ? `?trip=${r.trip_id}&tab=stats` : `?trip=${r.trip_id}&tab=fridge&fs=${tab}`, tag })) { sent++; fam++; }
       }
     }
     // 物品保修：还有 30 天 / 7 天到期

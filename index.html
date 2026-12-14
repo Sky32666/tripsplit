@@ -356,7 +356,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=23"></script>
+<script src="i18n.js?v=24"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -839,7 +839,7 @@ function _tripView(t){
   if(me&&life&&solo)meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}</span><b>${td?`${T("今天花了")} `+fB(td,t):T("今天还没花钱 👍")}</b></div>`;
   else if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${T("{0}{1}（我）",av(t,me),esc(mname(t,me)))}</span><b>${biz?(()=>{const h=funds(t).held[me]||0;return h<0?`${T("你自己垫了")} `+fB(-h,t):`${T("你手上资金")} `+fB(h,t)})():b>0?`${T("别人欠你")} `+fB(b,t)+' 💰':b<0?`${T("你欠别人")} `+fB(-b,t):T("已结清 ✓")}</b></div>`}
   const who=(t.cloud&&t.authErr?`<div class="banner" data-act="reauth" style="cursor:pointer">${T("🔒 需要")}<b>${T("重新输入房间密码")}</b>${T("才能继续同步（可能有人改了密码）›")}</div>`:'')+(me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>${T("先选一下你是谁")}</b>${T("，才能记账和还钱 ›")}</div>`);
-  const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+(BIZ(t)?`<button class="btn block rptbtn" data-act="yearRpt">${ic('receipt',18)} ${T("年度报表 · 报税用")}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
+  const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+(LIFE(t)?`<button class="btn block rptbtn" data-act="yearReview">📈 ${T("年度总结")}</button>`:'')+(BIZ(t)?`<button class="btn block rptbtn" data-act="yearRpt">${ic('receipt',18)} ${T("年度报表 · 报税用")}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
   const un=unreadCount(t);
   const nav=biz?[['list','receipt',T("流水")],['bal','swap',T("分账")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]]:life?[['list','receipt',T("账单")],['fridge','home',T("家里")],null,...(solo?[]:[['bal','swap',T("结余")]]),['stats','chart',T("统计")],['set','sliders',T("设置")]]:[['list','receipt',T("账单")],['bal','swap',T("结余")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]];
   return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
@@ -1051,7 +1051,7 @@ function _statsView(t){
   let ex=allEx,monCard='',mon='';
   if(life&&allEx.length){const ms=[...new Set([thisMonth(),...allEx.map(e=>ym(e.date))])].sort();mon=view.mon&&ms.includes(view.mon)?view.mon:thisMonth();ex=allEx.filter(e=>ym(e.date)===mon);
     const show=ms.slice(-12),tots=show.map(m=>monTot(t,m)),mx=Math.max(1,...tots),pv=monTot(t,prevMon(mon)),cur=monTot(t,mon);
-    monCard=budgetCard(t,mon)+goalsSection(t)+`<div class="card"><h3>${T("每月花费")} <span class="mut small" style="font-weight:500">${T("· 点一下看那个月")}</span></h3><div class="days">${show.map((m,i)=>`<div data-act="statMon" data-m="${m}" style="cursor:pointer;${m===mon?'':'opacity:.55'}"><span style="margin-bottom:2px">${Math.round(fromMinor(vB(tots[i],t),vcOf(t)))}</span><i style="height:${tots[i]/mx*100}%"></i><span>${MONS(+m.slice(5))}</span></div>`).join('')}</div>
+    monCard=budgetCard(t,mon)+goalsSection(t)+debtsSection(t)+hbCard(t)+`<div class="card"><h3>${T("每月花费")} <span class="mut small" style="font-weight:500">${T("· 点一下看那个月")}</span></h3><div class="days">${show.map((m,i)=>`<div data-act="statMon" data-m="${m}" style="cursor:pointer;${m===mon?'':'opacity:.55'}"><span style="margin-bottom:2px">${Math.round(fromMinor(vB(tots[i],t),vcOf(t)))}</span><i style="height:${tots[i]/mx*100}%"></i><span>${MONS(+m.slice(5))}</span></div>`).join('')}</div>
     ${pv?`<p class="mut small" style="margin:6px 2px 0">${mon===thisMonth()?T("这个月到今天，比上个月整月"):T("{0}比上个月",MON(+mon.slice(5)))}${cur>pv?`${T("多花了")} <b class="neg">${fB(cur-pv,t)}</b>（+${Math.round((cur-pv)/pv*100)}%）`:cur<pv?`${T("少花了")} <b class="pos">${fB(pv-cur,t)}</b>（−${Math.round((pv-cur)/pv*100)}%）`:T("花得一样")}</p>`:''}</div>`;
     if(!ex.length)return monCard+`<div class="empty"><div class="e">📊</div><p>${T("{0}还没有记录",MON(+mon.slice(5)))}</p></div>`}
   if(!ex.length)return `${life?budgetCard(t,thisMonth())+goalsSection(t):''}<div class="empty"><div class="e">📊</div><p>${T("记几笔账之后这里会出现图表")}</p></div>`;
@@ -1224,7 +1224,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=55;
+const APP_VER=56;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2467,17 +2467,19 @@ function goalCard(t,g){const s=goalSaved(t,g),p=g.target?Math.min(100,s/g.target
    <div class="bbar2"><i style="width:${p}%;${done?'background:var(--pos)':''}"></i></div>
    <div class="small ${done?'pos':'mut'}" style="margin-top:6px">${tip}</div>
    ${Object.keys(by).length>1?`<div class="mut small" style="margin-top:4px">${Object.entries(by).map(([k,v])=>`${esc(mname(t,k))} ${fB(v,t)}`).join(' · ')}</div>`:''}
+   ${g.monthly&&!done?(m=>m>=g.monthly?`<div class="small pos" style="margin-top:6px">✓ ${T("这个月存够了 {0}",fB(g.monthly,t))}</div>`:`<div class="small" style="margin-top:6px">${T("这个月存了 {0} / {1}",fB(m,t),fB(g.monthly,t))} <button class="btn sm primary" data-act="goalMonthly" data-id="${g.id}" style="margin-left:6px">${T("存这个月的")}</button></div>`)(goalMonthDone(t,g)):''}
    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm primary" data-act="depOpen" data-id="${g.id}">${T("存一笔")}</button><button class="btn sm" data-act="depOpen" data-id="${g.id}" data-out="1">${T("拿出来用")}</button><button class="btn sm" data-act="goalHist" data-id="${g.id}" style="margin-left:auto">${T("记录")}</button></div></div>`}
 function goalsSection(t){if(!LIFE(t))return'';const G=goals(t);
   return `<div class="dayh" style="margin-top:4px"><span><b>${T("储蓄目标")}</b></span><button class="btn sm" data-act="goalEdit">${T("＋ 新目标")}</button></div>
    ${G.length?G.map(g=>goalCard(t,g)).join(''):`<div class="card"><p class="mut small" style="margin:0">${T("例如「台湾旅行基金 RM 3,000」「换车 RM 20,000」。家里每个人都可以存，进度一起看。")}</p></div>`}`}
 let gl=null,dp=null;
-function openGoal(id){const t=trip(),g=id?goals(t).find(x=>x.id===id):null;gl=g?{id:g.id,name:g.name,target:plain(g.target,t.base),due:g.due||''}:{id:null,name:'',target:'',due:''};
+function openGoal(id){const t=trip(),g=id?goals(t).find(x=>x.id===id):null;gl=g?{id:g.id,name:g.name,target:plain(g.target,t.base),due:g.due||'',monthly:g.monthly?plain(g.monthly,t.base):''}:{id:null,name:'',target:'',due:'',monthly:''};
   const q=[[3,T("3 个月")],[6,T("半年")],[12,T("1 年")],[24,T("2 年")]];
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${gl.id?T("储蓄目标"):T("新目标")}</b><button class="go" data-act="goalSave">${T("保存")}</button></div>
   <div class="sheet-body">
    <label class="fld"><span>${T("存来做什么")}</span><input data-gl="name" value="${esc(gl.name)}" placeholder="${T("例如：台湾旅行基金、紧急备用金、换车")}" maxlength="40"></label>
    <label class="fld"><span>${T("目标金额（{0}）",t.base)}</span><input data-gl="target" inputmode="decimal" value="${esc(gl.target)}" placeholder="0.00"></label>
+   <label class="fld"><span>${T("每个月存多少（可选，每月 1 号提醒你）")}</span><input data-gl="monthly" inputmode="decimal" value="${esc(gl.monthly)}" placeholder="0.00"></label>
    <div class="fld"><span>${T("什么时候要（可选）")}</span><div class="chips" style="flex-wrap:wrap;margin-bottom:8px">${q.map(([m,l])=>{const d=new Date();d.setMonth(d.getMonth()+m);return `<button class="chip" data-act="goalDue" data-v="${d.toISOString().slice(0,10)}">${l}</button>`}).join('')}</div><input type="date" data-gl="due" value="${esc(gl.due)}" id="gl-due"></div>
    ${gl.id?`<button class="btn block" data-act="goalDel" style="margin-top:12px;color:var(--neg)">${T("删除这个目标")}</button>`:''}</div>`)}
 function openDep(id,out){const t=trip(),g=goals(t).find(x=>x.id===id);if(!g)return;dp={goal:id,out:!!out,amt:''};
@@ -2493,7 +2495,7 @@ Object.assign(ACT,{
   goalEdit(el){openGoal(el.dataset.id||null)},
   goalDue(el){gl.due=el.dataset.v;const i=$('#gl-due');if(i)i.value=gl.due},
   goalSave(){const t=trip(),name=gl.name.trim(),target=toMinor(gl.target,t.base);if(!name)return toast(T("写个名字"));if(!(target>0))return toast(T("填一下金额"));
-    t.items=t.items||[];let g=gl.id&&goals(t).find(x=>x.id===gl.id);const o={name:name.slice(0,40),target,due:gl.due||null,updatedAt:now()};
+    t.items=t.items||[];let g=gl.id&&goals(t).find(x=>x.id===gl.id);const o={name:name.slice(0,40),target,due:gl.due||null,monthly:toMinor(gl.monthly,t.base)||0,updatedAt:now()};
     if(g)Object.assign(g,o);else t.items.push({id:uid(),status:'goal',added:today(),by:S.me[t.id]||null,...o});gl=null;save();closeSheet();render();toast(T("已保存 ✓"))},
   goalDel(){const t=trip(),g=goals(t).find(x=>x.id===gl.id);if(!g||!confirm(T("删除这个目标和它的存款记录？")))return;
     for(const x of[g,...deps(t,g)]){x.deleted=true;x.updatedAt=now()}gl=null;save();closeSheet();render();toast(T("已删除"))},
@@ -2563,6 +2565,7 @@ function todayCard(){const ids=S.order.filter(id=>S.trips[id]),rows=[],d=today()
       const soon=soonItems(t);if(soon.length){const r=recipeIdeas(t)[0];rows.push(row(id,'fridge','fridge','fridge',`${T("冰箱：{0} 快到期",soon.slice(0,3).map(x=>esc(x.name)).join('、'))}${soon.length>3?T(" 等 {0} 样",soon.length):''}`,r?T("今天可以煮：{0}",esc(r.name)):'','neg'))}
       for(const x of dueBills(t))rows.push(row(id,'list','','bolt',`${esc(x.name)} · ${fB(x.amt,t)}`,billWhen(x),billDays(x)<0?'neg':''));
       for(const x of things(t).filter(x=>{const w=wtyDays(x);return w!=null&&w>=0&&w<=30}))rows.push(row(id,'fridge','things','tool',T("{0} 保修剩 {1} 天",esc(x.name),wtyDays(x)),''));
+      for(const x of debts(t)){const n=debtDays(x);if(n!=null&&n<=3)rows.push(row(id,'stats','','card',`${debtIc(x)} ${esc(x.name)}${x.pay?' · '+fB(x.pay,t):''}`,n<0?T("过了 {0} 天还没还",-n):n===0?T("今天要还"):T("{0} 天后要还",n),'neg'))}
       for(const u of upcoming(t,7).filter(u=>u.type==='car'||u.n<=3))rows.push(row(id,'fridge','cal','clock',`${u.ic} ${esc(u.name)}${u.sub?' · '+u.sub:''}`,whenTxt(u.d),u.n<=1?'neg':''));
       {const me=S.me[id];for(const x of chores(t))if(choreWho(x)===me&&!choreDone(x))rows.push(row(id,'fridge','cal','check',`${x.icon||'🧹'} ${T("今天轮到你：{0}",esc(x.name))}`,''))}
       for(const g of goals(t).slice(0,2)){const s=goalSaved(t,g);if(s<g.target)rows.push(row(id,'stats','','star',`${esc(g.name)} · ${Math.round(s/g.target*100)}%`,T("还差 {0}",fB(g.target-s,t))))}}
@@ -2892,6 +2895,132 @@ Object.assign(ACT,{
   carSvc(el){const t=trip(),c=cars(t).find(i=>i.id===el.dataset.id);if(!c)return;const nx=new Date();nx.setMonth(nx.getMonth()+6);c.svc=ymdOf(nx);c.updatedAt=now();save();
     if(!S.me[t.id]){render();return toast(T("已更新下次保养日期"))}openEditor(null);ed.title=T("保养")+' · '+c.name;ed.category='transport';renderEditor();toast(T("下次保养改成 {0}",c.svc))},
   almostAdd(el){const t=trip(),n=addToList(t,[el.dataset.n]);save();render();toast(n?T("已加进购物清单：{0}",el.dataset.n):T("购物清单里已经有了"));buzz(8)},
+});
+/* ================= 钱的管理：卡和贷款、人情往来本、每月存钱、年度总结 ================= */
+const debts=t=>items(t).filter(x=>x.status==='debt');
+const hbs=t=>items(t).filter(x=>x.status==='hb');
+const dueOf=(x,m=thisMonth())=>`${m}-${String(Math.min(+x.day||1,daysInMon(m))).padStart(2,'0')}`;
+const debtPaid=(x,m=thisMonth())=>(x.paid||'')>=m;
+// 这个月还没还、几天后到期（负数 = 过了）
+const debtDays=x=>debtPaid(x)?null:dDiff(dueOf(x));
+const DEBTK=[['card','💳',T("信用卡")],['home','🏠',T("房贷")],['car','🚗',T("车贷")],['ptptn','🎓',T("学贷 / PTPTN")],['loan','💰',T("其他贷款")]];
+const debtIc=x=>(DEBTK.find(k=>k[0]===x.kind)||DEBTK[4])[1];
+function openDebt(id){const t=trip(),x=id&&debts(t).find(i=>i.id===id);
+  openForm({title:x?T("编辑"):T("加一张卡 / 一笔贷款"),v:x?{...x,bal:x.bal?plain(x.bal,t.base):'',pay:x.pay?plain(x.pay,t.base):''}:{kind:'card',name:'',bal:'',pay:'',day:'15'},
+    fields:[{k:'kind',type:'seg',label:T("是什么"),opts:DEBTK.map(([k,i,l])=>[k,i+' '+l])},
+      {k:'name',label:T("名字"),ph:T("例如：Maybank Visa、房贷 Public Bank")},
+      {k:'bal',type:'number',label:T("现在还欠多少（{0}）",t.base),ph:'0.00'},
+      {k:'pay',type:'number',label:T("每个月还多少（可以不填）"),ph:'0.00'},
+      {k:'day',type:'number',label:T("每个月几号要还"),ph:'15'}],
+    check:v=>!String(v.name||'').trim()?T("写一下名字"):!(+v.day>=1&&+v.day<=31)?T("几号要还？1 到 31"):'',
+    save:v=>upsertItem(t,x&&x.id,{status:'debt',kind:v.kind,name:String(v.name).trim().slice(0,40),bal:toMinor(v.bal,t.base),pay:toMinor(v.pay,t.base),day:Math.round(+v.day),paid:x?x.paid||'':'',start:x?x.start||toMinor(v.bal,t.base):toMinor(v.bal,t.base),log:x?x.log||[]:[]}),
+    del:x?()=>delItem(t,x.id):null})}
+function openDebtPay(id){const t=trip(),x=debts(t).find(i=>i.id===id);if(!x)return;
+  openForm({title:T("还了多少？"),v:{amt:x.pay?plain(x.pay,t.base):'',rec:x.kind==='card'?'0':'1'},
+    fields:[{k:'amt',type:'number',label:`${debtIc(x)} ${esc(x.name)} · ${T("还欠 {0}",fB(x.bal||0,t))}`,ph:'0.00'},
+      {k:'rec',type:'seg',label:T("也记进花费吗？"),opts:[['1',T("要记（房贷、车贷这种）")],['0',T("不用（信用卡，买的东西已经记过了）")]]}],
+    check:v=>!(toMinor(v.amt,t.base)>0)?T("填一下金额"):'',
+    save:v=>{const a=toMinor(v.amt,t.base);x.bal=Math.max(0,(x.bal||0)-a);x.paid=thisMonth();x.log=[...(x.log||[]),{d:today(),a}].slice(-36);x.updatedAt=now();
+      if(v.rec==='1'&&S.me[t.id]){const tp=bizTemplate(false),me=S.me[t.id],e={id:uid(),createdAt:now(),...JSON.parse(JSON.stringify(tp)),amount:a,payers:{[me]:a},title:`${T("还款")} · ${x.name}`,category:x.kind==='home'?'home':x.kind==='car'?'transport':'bills',date:today(),note:'',updatedAt:now(),by:me,createdBy:me,src:'debt'};
+        if(e.split&&e.split.mode==='equal'&&!e.split.equal)e.split.equal=activeM(t).map(m=>m.id);t.expenses.push(e);flashIds.add(e.id)}
+      if(x.bal===0)setTimeout(()=>{confetti();toast(T("🎉「{0}」还清了！",x.name))},300)}})}
+function debtsSection(t){if(!LIFE(t))return'';const D=debts(t);
+  const tot=D.reduce((a,x)=>a+(x.bal||0),0),mon=D.reduce((a,x)=>a+(x.pay||0),0);
+  return `<div class="dayh" style="margin-top:4px"><span><b>${T("💳 卡和贷款")}</b></span><button class="btn sm" data-act="debtEdit">${T("＋ 加")}</button></div>
+   ${D.length?`<div class="card">${D.length>1?`<div class="stat4" style="margin-bottom:8px"><div><span class="mut small">${T("一共还欠")}</span><b>${fB(tot,t)}</b></div><div><span class="mut small">${T("每个月要还")}</span><b>${fB(mon,t)}</b></div></div>`:''}
+    <div class="list">${D.map(x=>{const n=debtDays(x),p=x.start?Math.min(100,(1-(x.bal||0)/x.start)*100):0;return `<div class="row" style="flex-wrap:wrap"><div class="ico" style="font-size:20px">${debtIc(x)}</div><div class="mid" data-act="debtEdit" data-id="${x.id}" style="cursor:pointer"><div class="t">${esc(x.name)}</div><div class="s ${n!=null&&n<=3?'neg':''}">${n==null?`✓ ${T("这个月还了")}`:n<0?T("过了 {0} 天还没还",-n):n===0?T("今天要还"):T("{0} 号要还 · 还有 {1} 天",x.day,n)}${x.pay?' · '+fB(x.pay,t):''}</div></div>
+      <div style="text-align:right"><b>${fB(x.bal||0,t)}</b>${n!=null?`<div><button class="btn sm primary" data-act="debtPay" data-id="${x.id}" style="color:#fff;margin-top:4px">${T("还了")}</button></div>`:''}</div>
+      ${x.start&&x.start>(x.bal||0)?`<div style="flex-basis:100%;margin:6px 0 0 46px"><div class="bbar2"><i style="width:${p}%;background:var(--pos)"></i></div><div class="mut small">${T("已经还了 {0}%",Math.round(p))}</div></div>`:''}</div>`}).join('')}</div></div>`
+   :`<div class="card"><p class="mut small" style="margin:0">${T("信用卡、房贷、车贷、PTPTN……还款日前提醒你，还能看到还剩多少。")}</p></div>`}`}
+/* ---- 人情往来本 ---- */
+const HBK=[['wed','💒',T("结婚")],['baby','👶',T("满月")],['cny','🧧',T("过年红包")],['bday','🎂',T("生日")],['funeral','🕯️',T("白事")],['house','🏡',T("入伙")],['other','🎁',T("其他")]];
+const hbIc=x=>(HBK.find(k=>k[0]===x.ev)||HBK[6])[1];
+let hbq='';
+function openHbEntry(id,preset){const t=trip(),x=id&&hbs(t).find(i=>i.id===id);
+  openForm({title:x?T("编辑"):T("记一笔人情"),v:x?{...x,amt:plain(x.amt,t.base)}:{who:'',dir:'out',ev:'wed',amt:'',date:today(),note:'',rec:'1',...(preset||{})},
+    fields:[{k:'dir',type:'seg',label:T("送出还是收到"),opts:[['out',T("🎁 我送出")],['in',T("💌 我收到")]]},
+      {k:'who',label:T("谁"),ph:T("例如：表哥阿明、陈先生一家")},
+      {k:'ev',type:'seg',label:T("什么事"),opts:HBK.map(([k,i,l])=>[k,i+' '+l])},
+      {k:'amt',type:'number',label:T("多少钱（{0}）",t.base),ph:'0.00'},
+      {k:'date',type:'date',label:T("日期")},
+      {k:'note',label:T("备注（可以不填）"),ph:T("例如：送了一套茶具")},
+      ...(x?[]:[{k:'rec',type:'seg',label:T("送出的钱也记进花费吗？"),opts:[['1',T("要")],['0',T("不用")]],show:v=>v.dir==='out'}])],
+    check:v=>!String(v.who||'').trim()?T("写一下是谁"):!(toMinor(v.amt,t.base)>0)?T("填一下金额"):'',
+    save:v=>{const a=toMinor(v.amt,t.base),who=String(v.who).trim().slice(0,30);upsertItem(t,x&&x.id,{status:'hb',who,dir:v.dir,ev:v.ev,amt:a,date:v.date||today(),note:String(v.note||'').slice(0,80)});
+      if(!x&&v.dir==='out'&&v.rec==='1'&&S.me[t.id]){const tp=bizTemplate(false),me=S.me[t.id],e={id:uid(),createdAt:now(),...JSON.parse(JSON.stringify(tp)),amount:a,payers:{[me]:a},title:`${(HBK.find(k=>k[0]===v.ev)||HBK[6])[2]} · ${who}`,category:'gift',date:v.date||today(),note:'',updatedAt:now(),by:me,createdBy:me,src:'hb'};t.expenses.push(e);flashIds.add(e.id)}
+      setTimeout(openHb,50)},
+    del:x?()=>{delItem(t,x.id);setTimeout(openHb,50)}:null})}
+function hbPeople(t){const m=new Map();for(const x of hbs(t)){const k=norm(x.who);const g=m.get(k)||{who:x.who,out:0,inn:0,list:[]};if(x.dir==='in')g.inn+=x.amt;else g.out+=x.amt;g.list.push(x);m.set(k,g)}
+  return[...m.values()].map(g=>({...g,list:g.list.sort((a,b)=>b.date.localeCompare(a.date))})).sort((a,b)=>b.list[0].date.localeCompare(a.list[0].date))}
+function openHb(){const t=trip(),P=hbPeople(t).filter(g=>!hbq||norm(g.who).includes(norm(hbq))),y=today().slice(0,4),Y=hbs(t).filter(x=>x.date.startsWith(y));
+  const out=Y.filter(x=>x.dir!=='in').reduce((a,x)=>a+x.amt,0),inn=Y.filter(x=>x.dir==='in').reduce((a,x)=>a+x.amt,0);
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("🧧 人情往来本")}</b><button class="go" data-act="hbAdd">＋ ${T("记一笔")}</button></div>
+  <div class="sheet-body" style="flex:none">
+   <div class="stat4"><div><span class="mut small">${T("{0} 年送出",y)}</span><b>${fB(out,t)}</b></div><div><span class="mut small">${T("{0} 年收到",y)}</span><b>${fB(inn,t)}</b></div></div>
+   <input id="hb-q" type="search" placeholder="${T("🔍 找人")}" value="${esc(hbq)}" style="width:100%;margin:12px 0 4px">
+   ${P.length?P.map(g=>`<div class="card" style="padding:12px 14px;margin:8px 0"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">${esc(g.who)}</b><button class="btn sm" data-act="hbAdd" data-who="${esc(g.who)}">＋</button></div>
+     <div class="small" style="margin:2px 0 6px"><span class="neg">${T("送 {0}",fB(g.out,t))}</span> · <span class="pos">${T("收 {0}",fB(g.inn,t))}</span></div>
+     ${g.list.slice(0,6).map(x=>`<div class="mrow" data-act="hbEdit" data-id="${x.id}" style="cursor:pointer"><span class="n">${hbIc(x)} ${(HBK.find(k=>k[0]===x.ev)||HBK[6])[2]} <span class="mut small">${x.date}${x.note?' · '+esc(x.note):''}</span></span><b class="${x.dir==='in'?'pos':''}">${x.dir==='in'?'+':''}${fB(x.amt,t)}</b></div>`).join('')}</div>`).join('')
+     :`<p class="mut small" style="margin:14px 2px">${hbq?T("找不到这个人"):T("谁结婚送了多少、过年收了谁的红包，记下来，下次回礼就知道给多少。")}</p>`}</div>`)}
+// 加人情时，提示上次跟这个人来往多少
+document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='hb-q'){hbq=el.value;const pos=el.selectionStart;openHb();const n=$('#hb-q');if(n){n.focus();n.setSelectionRange(pos,pos)}}
+  if(fm&&fm.v&&el.dataset.fm==='who'&&fm.title===T("记一笔人情")){const t=trip(),k=norm(el.value),last=k&&hbs(t).filter(x=>norm(x.who)===k).sort((a,b)=>b.date.localeCompare(a.date))[0];
+    let h=$('#hb-hint');if(!h){h=document.createElement('div');h.id='hb-hint';h.className='small pos';h.style.margin='-6px 2px 8px';el.closest('label').after(h)}
+    h.textContent=last?T("上次：{0} {1} {2}（{3}）",last.dir==='in'?T("TA 给你"):T("你给 TA"),fB(last.amt,t),(HBK.find(z=>z[0]===last.ev)||HBK[6])[2],last.date.slice(0,7)):''}});
+function hbCard(t){if(!LIFE(t))return'';const y=today().slice(0,4),Y=hbs(t).filter(x=>x.date.startsWith(y));
+  return `<div class="card" data-act="hbOpen" style="cursor:pointer;display:flex;align-items:center;gap:12px"><span style="font-size:28px">🧧</span><div style="flex:1"><b>${T("人情往来本")}</b><div class="mut small">${hbs(t).length?T("{0} 年送出 {1} · 收到 {2}",y,fB(Y.filter(x=>x.dir!=='in').reduce((a,x)=>a+x.amt,0),t),fB(Y.filter(x=>x.dir==='in').reduce((a,x)=>a+x.amt,0),t)):T("结婚、满月、红包，送了多少收了多少")}</div></div><span class="mut">›</span></div>`}
+/* ---- 每月存钱：目标可以设「每个月存多少」 ---- */
+const goalMonthDone=(t,g)=>deps(t,g).filter(d=>d.amt>0&&ym(d.date)===thisMonth()).reduce((a,d)=>a+d.amt,0);
+/* ---- 年度总结 ---- */
+function yearReview(t,y){const ex=live(t).filter(e=>e.type!=='payment'&&!e.income&&!e.capital&&(e.date||'').startsWith(y));
+  const tot=ex.reduce((a,e)=>a+baseTotal(e,t),0),byCat={},byMon={},byTitle={};
+  for(const e of ex){const v=baseTotal(e,t);byCat[e.category]=(byCat[e.category]||0)+v;byMon[ym(e.date)]=(byMon[ym(e.date)]||0)+v;const k=norm(e.title);if(k){const o=byTitle[k]||{name:e.title,n:0,v:0};o.n++;o.v+=v;byTitle[k]=o}}
+  const prev=live(t).filter(e=>e.type!=='payment'&&!e.income&&!e.capital&&(e.date||'').startsWith(String(+y-1))).reduce((a,e)=>a+baseTotal(e,t),0);
+  const mons=Object.keys(byMon).length||1,top=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,5),big=Object.entries(byMon).sort((a,b)=>b[1]-a[1])[0],fav=Object.values(byTitle).sort((a,b)=>b.n-a.n)[0];
+  const saved=items(t).filter(x=>x.status==='dep'&&(x.date||'').startsWith(y)).reduce((a,d)=>a+(d.amt||0),0);
+  const gifts=hbs(t).filter(x=>x.dir!=='in'&&x.date.startsWith(y)).reduce((a,x)=>a+x.amt,0);
+  return{y,tot,n:ex.length,avg:Math.round(tot/mons),top,big,fav,prev,saved,gifts}}
+let yrv=null;
+function openYearReview(y){const t=trip();y=y||String(new Date().getMonth()<1?new Date().getFullYear()-1:new Date().getFullYear());yrv=y;const r=yearReview(t,y);
+  const ys=[...new Set(live(t).map(e=>(e.date||'').slice(0,4)).filter(Boolean))].sort().reverse(),mx=Math.max(1,...r.top.map(x=>x[1]));
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("{0} 年度总结",y)}</b><span style="width:44px"></span></div>
+  <div class="sheet-body" style="flex:none">
+   ${ys.length>1?`<div class="chips">${ys.map(v=>`<button class="chip ${v===y?'on':''}" data-act="yrvYear" data-y="${v}">${v}</button>`).join('')}</div>`:''}
+   ${r.n?`<div class="card" style="text-align:center;background:linear-gradient(160deg,var(--pri2),var(--pri));color:#fff;border:0"><div style="opacity:.85">${T("{0} 年一共花了",y)}</div><div style="font-size:34px;font-weight:800;margin:4px 0">${fB(r.tot,t)}</div>
+     <div style="opacity:.85" class="small">${T("{0} 笔 · 平均每个月 {1}",r.n,fB(r.avg,t))}</div>${r.prev?`<div class="small" style="margin-top:6px">${r.tot>r.prev?T("比去年多 {0}%",Math.round((r.tot-r.prev)/r.prev*100)):T("比去年少 {0}% 👏",Math.round((r.prev-r.tot)/r.prev*100))}</div>`:''}</div>
+    <div class="card"><h3>${T("钱花去哪里")}</h3>${r.top.map(([c,v])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${cat(c)[2]}</span><b>${fB(v,t)} <span class="mut small">${Math.round(v/r.tot*100)}%</span></b></div><div class="bbar2"><i style="width:${v/mx*100}%"></i></div></div>`).join('')}</div>
+    <div class="card"><div class="list">
+     ${r.big?`<div class="mrow"><span class="n">📅 ${T("花最多的月份")}</span><b>${MON(+r.big[0].slice(5))} · ${fB(r.big[1],t)}</b></div>`:''}
+     ${r.fav&&r.fav.n>2?`<div class="mrow"><span class="n">❤️ ${T("最常买")}</span><b>${esc(r.fav.name)} · ${T("{0} 次",r.fav.n)}</b></div>`:''}
+     ${r.saved>0?`<div class="mrow"><span class="n">🏦 ${T("存进目标")}</span><b class="pos">${fB(r.saved,t)}</b></div>`:''}
+     ${r.gifts>0?`<div class="mrow"><span class="n">🧧 ${T("人情")}</span><b>${fB(r.gifts,t)}</b></div>`:''}</div></div>
+    <button class="btn primary block big" data-act="yrvShare">${T("📤 做成图片分享")}</button>`
+   :`<div class="empty"><p>${T("{0} 年还没有记录",y)}</p></div>`}</div>`)}
+async function yearImage(t,r){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),cs=getComputedStyle(document.documentElement),pri=cs.getPropertyValue('--pri').trim()||'#2f6b5a',pri2=cs.getPropertyValue('--pri2').trim()||'#6f957f';
+  const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,pri2);gr.addColorStop(1,pri);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  const F=(s,w=400)=>`${w} ${s}px "PingFang SC","Noto Sans SC",system-ui,sans-serif`;g.fillStyle='#fff';g.textAlign='center';
+  g.font=F(44,600);g.globalAlpha=.85;g.fillText(`${t.name} · ${T("{0} 年度总结",r.y)}`,W/2,150);g.globalAlpha=1;
+  g.font=F(40);g.fillText(T("{0} 年一共花了",r.y),W/2,270);g.font=F(110,800);g.fillText(fB(r.tot,t),W/2,400);
+  g.font=F(36);g.globalAlpha=.85;g.fillText(T("{0} 笔 · 平均每个月 {1}",r.n,fB(r.avg,t)),W/2,470);g.globalAlpha=1;
+  const mx=Math.max(1,...r.top.map(x=>x[1]));let y0=565;g.textAlign='left';
+  for(const[cc,v]of r.top){g.font=F(38,600);g.fillText(cat(cc)[2],110,y0);g.textAlign='right';g.fillText(fB(v,t),W-110,y0);g.textAlign='left';
+    g.fillStyle='rgba(255,255,255,.25)';g.fillRect(110,y0+20,W-220,18);g.fillStyle='#fff';g.fillRect(110,y0+20,(W-220)*v/mx,18);y0+=95}
+  g.font=F(36);const extra=[r.big?`📅 ${T("花最多的月份")}：${MON(+r.big[0].slice(5))}`:'',r.fav&&r.fav.n>2?`❤️ ${T("最常买")}：${r.fav.name}`:'',r.saved>0?`🏦 ${T("存进目标")} ${fB(r.saved,t)}`:''].filter(Boolean);
+  for(const s of extra){g.fillText(s,110,y0+25);y0+=60}
+  g.textAlign='center';g.globalAlpha=.7;g.font=F(32);g.fillText(`— ${APP_NAME} —`,W/2,H-40);
+  return await new Promise(res=>c.toBlob(res,'image/png'))}
+Object.assign(ACT,{
+  debtEdit(el){openDebt(el.dataset.id)},
+  debtPay(el){openDebtPay(el.dataset.id)},
+  hbOpen(){hbq='';openHb()},
+  hbAdd(el){openHbEntry(null,el.dataset.who?{who:el.dataset.who}:null)},
+  hbEdit(el){openHbEntry(el.dataset.id)},
+  yearReview(){openYearReview()},
+  yrvYear(el){openYearReview(el.dataset.y)},
+  async yrvShare(){const t=trip(),r=yearReview(t,yrv),b=await yearImage(t,r),f=new File([b],`${t.name}-${r.y}.png`,{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]}))return await navigator.share({files:[f],title:T("{0} 年度总结",r.y)})}catch(e){if(e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
+  goalMonthly(el){const t=trip(),g=goals(t).find(x=>x.id===el.dataset.id);if(!g||!g.monthly)return;openDep(g.id);setTimeout(()=>{const i=$('[data-dp=amt]');if(i){i.value=plain(g.monthly-goalMonthDone(t,g),t.base);dp.amt=i.value}},300)},
 });
 /* ================= WhatsApp 记账：在 WhatsApp 发「午餐 12」就记进这个账本 ================= */
 let waSt={},waTm=0;
