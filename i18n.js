@@ -1149,7 +1149,13 @@ en:{
 "没取消成：": "Couldn't disconnect: ",
 "已取消连接": "Disconnected",
 "你的 WhatsApp 号码（机器人回复你用）": "Your WhatsApp number (for the bot's replies)",
-"填一下你的 WhatsApp 号码": "Enter your WhatsApp number"
+"填一下你的 WhatsApp 号码": "Enter your WhatsApp number",
+"WhatsApp 收到 {0} 张账单照片": "{0} bill photo(s) from WhatsApp",
+"点这里确认": "Tap to confirm",
+"已丢掉这张照片": "Photo discarded",
+"这张照片来自 WhatsApp。不用记？": "This photo came from WhatsApp. Not needed?",
+"丢掉照片": "Discard photo",
+"📷 也可以发账单照片；连着好几个账本时，发「切换」换账本。": "📷 You can also send bill photos. With several books linked, send \"switch\" to change book."
 },
 ms:{
 "账本": "buku",
@@ -2299,5 +2305,11 @@ ms:{
 "没取消成：": "Tak dapat putuskan: ",
 "已取消连接": "Diputuskan",
 "你的 WhatsApp 号码（机器人回复你用）": "Nombor WhatsApp anda (untuk balasan bot)",
-"填一下你的 WhatsApp 号码": "Masukkan nombor WhatsApp anda"
+"填一下你的 WhatsApp 号码": "Masukkan nombor WhatsApp anda",
+"WhatsApp 收到 {0} 张账单照片": "{0} gambar bil dari WhatsApp",
+"点这里确认": "Ketik untuk sahkan",
+"已丢掉这张照片": "Gambar dibuang",
+"这张照片来自 WhatsApp。不用记？": "Gambar ini dari WhatsApp. Tak perlu?",
+"丢掉照片": "Buang gambar",
+"📷 也可以发账单照片；连着好几个账本时，发「切换」换账本。": "📷 Anda juga boleh hantar gambar bil. Jika banyak buku disambung, hantar \"tukar\" untuk tukar buku."
 }};

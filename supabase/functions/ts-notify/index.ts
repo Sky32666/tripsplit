@@ -116,9 +116,9 @@ async function hook(req: Request, url: URL) {
 const WA_VER = Deno.env.get("WA_VER") ?? "v27.0";
 const waLang = (s: string) => /[一-鿿]/.test(s) ? "zh" : /\b(makan|minyak|beli|bayar|semalam|padam|tolong|kedai|barang|tambang)\b/i.test(s) ? "ms" : "en";
 const WT: Record<string, Record<string, string>> = {
-  zh: { help: "发「项目 金额」就会记下来，例如：\n午餐 12\ngrab 15.50\n昨天 菜市场 38\n一条信息可以写好几行。\n\n回「删除」撤销上一笔。", linked: "✅ 已连接「{0}」。现在发「午餐 12」试试看。", badcode: "这个连接码不对或已经过期。请在 App 的设置里重新按「连接 WhatsApp」。", notlinked: "还没连接账本。在合账 App → 账本 → 设置 → WhatsApp 记账，按「连接」，再把连接码发过来。", saved: "✓ 记好了", today: "今天一共 {0}", undo: "↩︎ 已删除：{0}", nothing: "没有可以删除的。", noamt: "看不懂金额 🙏 例如：午餐 12", income: "收入", yest: "昨天" },
-  en: { help: "Send \"item amount\" to record it, e.g.\nlunch 12\ngrab 15.50\nyesterday groceries 38\nYou can put several lines in one message.\n\nReply \"undo\" to remove the last one.", linked: "✅ Linked to \"{0}\". Try sending \"lunch 12\".", badcode: "That link code is wrong or expired. Tap \"Connect WhatsApp\" in the app settings again.", notlinked: "Not linked yet. In the app: book → Settings → WhatsApp, tap Connect and send the code here.", saved: "✓ Saved", today: "Today so far {0}", undo: "↩︎ Removed: {0}", nothing: "Nothing to undo.", noamt: "Couldn't find an amount 🙏 e.g. lunch 12", income: "income", yest: "yesterday" },
-  ms: { help: "Hantar \"barang jumlah\" untuk rekod, cth.\nmakan tengah hari 12\ngrab 15.50\nsemalam pasar 38\nBoleh tulis beberapa baris dalam satu mesej.\n\nBalas \"padam\" untuk buang yang terakhir.", linked: "✅ Disambung ke \"{0}\". Cuba hantar \"makan 12\".", badcode: "Kod sambungan salah atau tamat tempoh. Tekan \"Sambung WhatsApp\" dalam tetapan app sekali lagi.", notlinked: "Belum disambung. Dalam app: buku → Tetapan → WhatsApp, tekan Sambung dan hantar kod ke sini.", saved: "✓ Disimpan", today: "Jumlah hari ini {0}", undo: "↩︎ Dipadam: {0}", nothing: "Tiada untuk dipadam.", noamt: "Tak jumpa jumlah 🙏 cth. makan 12", income: "pendapatan", yest: "semalam" },
+  zh: { help: "发「项目 金额」就会记下来，例如：\n午餐 12\ngrab 15.50\n昨天 菜市场 38\n一条信息可以写好几行。\n\n回「删除」撤销上一笔。\n\n📷 也可以直接发账单照片，打开 App 确认金额。\n连着好几个账本：发「切换」换账本，或在前面加账本名字，例如「摆摊 面粉 30」。", linked: "✅ 已连接「{0}」。现在发「午餐 12」试试看。", badcode: "这个连接码不对或已经过期。请在 App 的设置里重新按「连接 WhatsApp」。", notlinked: "还没连接账本。在合账 App → 账本 → 设置 → WhatsApp 记账，按「连接」，再把连接码发过来。", saved: "✓ 记好了", today: "今天一共 {0}", undo: "↩︎ 已删除：{0}", nothing: "没有可以删除的。", noamt: "看不懂金额 🙏 例如：午餐 12", income: "收入", yest: "昨天" },
+  en: { help: "Send \"item amount\" to record it, e.g.\nlunch 12\ngrab 15.50\nyesterday groceries 38\nYou can put several lines in one message.\n\nReply \"undo\" to remove the last one.\n\n📷 You can also send a photo of the bill, then confirm the amount in the app.\nSeveral books linked: send \"switch\" to change book, or start with the book name, e.g. \"stall flour 30\".", linked: "✅ Linked to \"{0}\". Try sending \"lunch 12\".", badcode: "That link code is wrong or expired. Tap \"Connect WhatsApp\" in the app settings again.", notlinked: "Not linked yet. In the app: book → Settings → WhatsApp, tap Connect and send the code here.", saved: "✓ Saved", today: "Today so far {0}", undo: "↩︎ Removed: {0}", nothing: "Nothing to undo.", noamt: "Couldn't find an amount 🙏 e.g. lunch 12", income: "income", yest: "yesterday" },
+  ms: { help: "Hantar \"barang jumlah\" untuk rekod, cth.\nmakan tengah hari 12\ngrab 15.50\nsemalam pasar 38\nBoleh tulis beberapa baris dalam satu mesej.\n\nBalas \"padam\" untuk buang yang terakhir.\n\n📷 Anda juga boleh hantar gambar bil, kemudian sahkan jumlah dalam app.\nBanyak buku disambung: hantar \"tukar\" untuk tukar buku, atau mulakan dengan nama buku, cth. \"gerai tepung 30\".", linked: "✅ Disambung ke \"{0}\". Cuba hantar \"makan 12\".", badcode: "Kod sambungan salah atau tamat tempoh. Tekan \"Sambung WhatsApp\" dalam tetapan app sekali lagi.", notlinked: "Belum disambung. Dalam app: buku → Tetapan → WhatsApp, tekan Sambung dan hantar kod ke sini.", saved: "✓ Disimpan", today: "Jumlah hari ini {0}", undo: "↩︎ Dipadam: {0}", nothing: "Tiada untuk dipadam.", noamt: "Tak jumpa jumlah 🙏 cth. makan 12", income: "pendapatan", yest: "semalam" },
 };
 const wf = (s: string, ...a: unknown[]) => s.replace(/\{(\d)\}/g, (_, i) => String(a[+i] ?? ""));
 // 简单猜类别（和 App 里的类别名一样）
@@ -187,19 +187,45 @@ async function wa(req: Request, url: URL) {
     const v = ch.value ?? {}, phoneId = String(v.metadata?.phone_number_id ?? "");
     for (const msg of v.messages ?? []) {
       console.log("wa msg type", msg.type);
-      if (msg.type !== "text") continue;
+      if (msg.type !== "text" && msg.type !== "image") continue;
       // 新版（v27+）可能没有电话号码，只有 from_user_id（business-scoped user ID）
-      const from = String(msg.from ?? msg.from_user_id ?? ""), text = clip(msg.text?.body, 1000).trim();
-      if (!/^[A-Za-z0-9._:-]{3,80}$/.test(from) || !text) { console.log("wa skip sender"); continue; }
-      try { await waHandle(phoneId, from, text, String(msg.id ?? "")); } catch (e) { console.error("wa", (e as Error).message); }
+      const from = String(msg.from ?? msg.from_user_id ?? ""), img = msg.type === "image" && msg.image?.id ? { id: String(msg.image.id), mime: String(msg.image.mime_type ?? "image/jpeg") } : undefined;
+      const text = clip(img ? msg.image?.caption : msg.text?.body, 1000).trim();
+      if (!/^[A-Za-z0-9._:-]{3,80}$/.test(from) || (!text && !img)) { console.log("wa skip sender"); continue; }
+      try { await waHandle(phoneId, from, text, String(msg.id ?? ""), img); } catch (e) { console.error("wa", (e as Error).message); }
     }
   }
   return json({ ok: true }); // 一定要回 200，不然 Meta 会一直重发
 }
-async function waHandle(phoneId: string, sender: string, text: string, msgId: string) {
+// 一个 WhatsApp 可以连好几个账本：ts_wa 每个（号码, 账本）一行；ts_wa_cur 记「现在用的账本」、上一次记的几笔（撤销用）、切换清单
+type WaCur = { phone_hash: string; trip_id: string | null; last_ids: string[] | null; pick: string[] | null; pick_at: number | null };
+const WX: Record<string, Record<string, string>> = {
+  zh: { list: "你连着这些账本，回数字切换：", now: "现在记进「{0}」", tip: "\n\n临时记进别的账本：在前面加账本名字，例如「{0} 午餐 12」", into: "（{0}）", photo: "📷 收到照片，已放进「{0}」。打开合账 App 确认一下金额就记好了。", photoBig: "照片太大了，请截图或换一张小一点的。", linkedMore: "你现在连着 {0} 个账本，发「切换」可以换。" },
+  en: { list: "Your linked books. Reply with a number to switch:", now: "Now recording into \"{0}\"", tip: "\n\nTo record into another book just once, start with its name, e.g. \"{0} lunch 12\"", into: " ({0})", photo: "📷 Photo received and saved to \"{0}\". Open the app to confirm the amount.", photoBig: "That photo is too large. Please send a screenshot or a smaller photo.", linkedMore: "You have {0} books linked. Send \"switch\" to change." },
+  ms: { list: "Buku yang disambung. Balas dengan nombor untuk tukar:", now: "Kini merekod ke \"{0}\"", tip: "\n\nUntuk rekod ke buku lain sekali sahaja, mulakan dengan namanya, cth. \"{0} makan 12\"", into: " ({0})", photo: "📷 Gambar diterima dan disimpan ke \"{0}\". Buka app untuk sahkan jumlah.", photoBig: "Gambar terlalu besar. Sila hantar tangkapan skrin atau gambar lebih kecil.", linkedMore: "Anda ada {0} buku disambung. Hantar \"tukar\" untuk tukar." },
+};
+async function waLinks(ph: string) {
+  const { data } = await sb.from("ts_wa").select("*").eq("phone_hash", ph);
+  const out: WaLink[] = [];
+  for (const l of (data ?? []) as WaLink[]) { if (await room(l.trip_id)) out.push(l); else await sb.from("ts_wa").delete().eq("phone_hash", ph).eq("trip_id", l.trip_id); }
+  return out.sort((a, b) => (a.tpl?.name ?? "").localeCompare(b.tpl?.name ?? ""));
+}
+async function waCur(ph: string) {
+  const { data } = await sb.from("ts_wa_cur").select("*").eq("phone_hash", ph).maybeSingle();
+  return (data ?? { phone_hash: ph, trip_id: null, last_ids: [], pick: null, pick_at: null }) as WaCur;
+}
+const waSetCur = (ph: string, patch: Partial<WaCur>) => sb.from("ts_wa_cur").upsert({ phone_hash: ph, ...patch, updated: now() });
+// 句子开头是不是某个账本的名字（至少 2 个字，只对上一个账本才算）
+function waPrefix(line: string, links: WaLink[]) {
+  const m = line.trim().match(/^(\S{2,20})\s+(.+)$/);
+  if (!m || links.length < 2) return null;
+  const w = m[1].toLowerCase(), hit = links.filter((l) => (l.tpl?.name ?? "").toLowerCase().includes(w));
+  return hit.length === 1 ? { link: hit[0], rest: m[2] } : null;
+}
+async function waHandle(phoneId: string, sender: string, text: string, msgId: string, image?: { id: string; mime: string }) {
   let from = sender;
-  const L = WT[waLang(text)], ph = await sha("wa|" + sender);
-  console.log("wa handle", /^(?:link|连接|sambung)\s*[A-Za-z0-9]{6}$/i.test(text) ? "link" : "other", text.length);
+  const lang = waLang(text), L = WT[lang], X = WX[lang], ph = await sha("wa|" + sender);
+  console.log("wa handle", /^(?:link|连接|sambung)\s*[A-Za-z0-9]{6}$/i.test(text) ? "link" : image ? "image" : "other", text.length);
   const lk = text.match(/^(?:link|连接|sambung)\s*([A-Za-z0-9]{6})$/i);
   if (lk) {
     const code = lk[1].toUpperCase();
@@ -207,60 +233,102 @@ async function waHandle(phoneId: string, sender: string, text: string, msgId: st
     if (!c || c.expires < now()) return waSend(phoneId, from, L.badcode);
     const to = c.tpl?.reply || from;
     await sb.from("ts_wa_codes").delete().eq("code", code);
-    await sb.from("ts_wa").upsert({ phone_hash: ph, trip_id: c.trip_id, member: c.member, tpl: c.tpl, last_ids: [], created: now() });
-    return waSend(phoneId, to, wf(L.linked, c.tpl?.name ?? "") + "\n\n" + L.help);
+    await sb.from("ts_wa").upsert({ phone_hash: ph, trip_id: c.trip_id, member: c.member, tpl: c.tpl, created: now() });
+    await waSetCur(ph, { trip_id: c.trip_id, pick: null });
+    const n = (await waLinks(ph)).length;
+    return waSend(phoneId, to, wf(L.linked, c.tpl?.name ?? "") + (n > 1 ? "\n" + wf(X.linkedMore, n) : "") + "\n\n" + L.help);
   }
-  const { data: link } = await sb.from("ts_wa").select("*").eq("phone_hash", ph).maybeSingle() as { data: WaLink | null };
-  if (!link) return waSend(phoneId, from, L.notlinked);
-  from = link.tpl?.reply || from; // 测试号码只能回复允许名单里的电话号码
-  if (!(await room(link.trip_id))) { await sb.from("ts_wa").delete().eq("phone_hash", ph); return waSend(phoneId, from, L.notlinked); }
-  if (/^(帮助|help|tolong|\?|？|hi|hello|你好)$/i.test(text)) return waSend(phoneId, from, L.help);
+  const links = await waLinks(ph);
+  if (!links.length) return waSend(phoneId, from, L.notlinked);
+  const cur = await waCur(ph);
+  const main = links.find((l) => l.trip_id === cur.trip_id) ?? links[0];
+  from = main.tpl?.reply || links.find((l) => l.tpl?.reply)?.tpl.reply || from; // 测试号码只能回复允许名单里的电话号码
+  const many = links.length > 1, nm = (l: WaLink) => l.tpl?.name || "合账";
+  // 切换账本
+  if (/^(切换|换账本|账本|switch|books?|tukar|buku)$/i.test(text)) {
+    await waSetCur(ph, { trip_id: main.trip_id, pick: links.map((l) => l.trip_id), pick_at: now() });
+    return waSend(phoneId, from, `${X.list}\n${links.map((l, i) => `${i + 1}. ${nm(l)}${l.trip_id === main.trip_id ? " ✓" : ""}`).join("\n")}${many ? wf(X.tip, nm(links.find((l) => l !== main) ?? main).slice(0, 4)) : ""}`);
+  }
+  const pk = text.match(/^([1-9])$/);
+  if (pk && cur.pick && (cur.pick_at ?? 0) > now() - 15 * 60e3) {
+    const tid = cur.pick[+pk[1] - 1], l = links.find((x) => x.trip_id === tid);
+    if (l) { await waSetCur(ph, { trip_id: l.trip_id, pick: null }); return waSend(phoneId, from, "✓ " + wf(X.now, nm(l))); }
+  }
+  if (/^(帮助|help|tolong|\?|？|hi|hello|你好)$/i.test(text)) return waSend(phoneId, from, L.help + (many ? "\n\n" + wf(X.now, nm(main)) + "\n" + wf(X.linkedMore, links.length) : ""));
   if (/^(删除|撤销|取消|undo|delete|padam|batal)$/i.test(text)) {
-    const ids = link.last_ids ?? [];
+    const ids = cur.last_ids ?? [];
     if (!ids.length) return waSend(phoneId, from, L.nothing);
-    const { data: rows } = await sb.from("ts_rows").select("id,data").in("id", ids).eq("trip_id", link.trip_id);
+    const mine = new Set(links.map((l) => l.trip_id));
+    const { data: rows } = await sb.from("ts_rows").select("id,trip_id,data").in("id", ids);
     const names: string[] = [];
     for (const r of rows ?? []) {
+      if (!mine.has(r.trip_id)) continue;
       const d = r.data as Record<string, unknown>;
       if (d.deleted) continue;
-      names.push(`${d.title} ${(Number(d.amount) / 100).toFixed(2)}`);
+      names.push(d.status === "inbox" ? "📷" : `${d.title} ${(Number(d.amount) / 100).toFixed(2)}`);
       await sb.from("ts_rows").update({ data: { ...d, deleted: true, updatedAt: now() }, updated_at: now() }).eq("id", r.id);
     }
-    await sb.from("ts_wa").update({ last_ids: [] }).eq("phone_hash", ph);
+    await waSetCur(ph, { last_ids: [] });
     return waSend(phoneId, from, names.length ? wf(L.undo, names.join("、")) : L.nothing);
   }
-  const tpl = link.tpl, biz = !!tpl.biz, lines = text.split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 20);
-  const got = lines.map((l) => waParse(l, biz));
-  if (!got.some(Boolean)) return waSend(phoneId, from, L.noamt);
-  const ids: string[] = [], out: string[] = [];
+  // 照片：放进账本的「待确认」，打开 App 时用 App 里的收据识别
+  if (image) {
+    const pre = text ? waPrefix(text + " x", links) : null, l = pre?.link ?? main;
+    const tok = Deno.env.get("WA_TOKEN");
+    if (!tok) return;
+    const meta = await fetch(`https://graph.facebook.com/${WA_VER}/${image.id}`, { headers: { Authorization: `Bearer ${tok}` } }).then((r) => r.json()).catch(() => null) as { url?: string; file_size?: number; mime_type?: string } | null;
+    if (!meta?.url) { console.error("wa media meta"); return; }
+    if ((meta.file_size ?? 0) > 1_500_000) return waSend(phoneId, from, X.photoBig);
+    const bin = new Uint8Array(await (await fetch(meta.url, { headers: { Authorization: `Bearer ${tok}` } })).arrayBuffer());
+    if (bin.length > 1_500_000) return waSend(phoneId, from, X.photoBig);
+    let b64 = ""; for (let i = 0; i < bin.length; i += 0x8000) b64 += String.fromCharCode(...bin.subarray(i, i + 0x8000));
+    const id = "wa" + (await sha(l.trip_id + "|" + msgId + "|img")).slice(0, 22);
+    const data = { id, status: "inbox", img: `data:${meta.mime_type || image.mime || "image/jpeg"};base64,${btoa(b64)}`, caption: clip(pre ? pre.rest.replace(/\s*x$/, "") : text, 200), date: mytDay(), by: l.member, added: mytDay(), src: "wa", updatedAt: now() };
+    const { data: old } = await sb.from("ts_rows").select("trip_id").eq("id", id).maybeSingle();
+    if (!old) { const { error } = await sb.from("ts_rows").insert({ id, trip_id: l.trip_id, kind: "item", data, updated_at: now() }); if (error) { console.error("wa img insert", error.message); return; } }
+    await waSetCur(ph, { last_ids: [id] });
+    await waSend(phoneId, from, wf(X.photo, nm(l)));
+    const { data: subs } = await sb.from("ts_push").select("*").eq("trip_id", l.trip_id).eq("member", l.member);
+    for (const s of (subs ?? []) as Sub[]) await send(s, { title: clip(nm(l), 80), body: clip(wf(X.photo, nm(l)), 160), url: `?trip=${l.trip_id}&inbox=1`, tag: "wa-img-" + l.trip_id });
+    return;
+  }
+  const lines = text.split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 20);
+  const got = lines.map((line) => { const p = waPrefix(line, links), l = p?.link ?? main; return { l, g: waParse(p?.rest ?? line, !!l.tpl.biz) }; });
+  if (!got.some((x) => x.g)) return waSend(phoneId, from, L.noamt);
+  const ids: string[] = [], out: string[] = [], touched = new Map<string, { l: WaLink; lines: string[] }>();
   for (let i = 0; i < got.length; i++) {
-    const g = got[i];
+    const { l, g } = got[i], tpl = l.tpl;
     if (!g) { out.push(`✗ ${lines[i]}`); continue; }
-    const id = "wa" + (await sha(link.trip_id + "|" + msgId + "|" + i)).slice(0, 22); // Meta 重发同一条信息不会记两次
+    const id = "wa" + (await sha(l.trip_id + "|" + msgId + "|" + i)).slice(0, 22); // Meta 重发同一条信息不会记两次
     const data = {
       id, type: "expense", title: g.title || (g.income ? L.income : "WhatsApp"), amount: g.amt, currency: tpl.currency, rate: 1,
-      split: g.income && tpl.splitIn ? tpl.splitIn : tpl.split, payers: { [link.member]: g.amt }, category: g.category, date: g.date,
-      ...(g.income ? { income: true } : {}), note: "WhatsApp", by: link.member, createdBy: link.member, createdAt: now(), updatedAt: now(), src: "wa",
+      split: g.income && tpl.splitIn ? tpl.splitIn : tpl.split, payers: { [l.member]: g.amt }, category: g.category, date: g.date,
+      ...(g.income ? { income: true } : {}), note: "WhatsApp", by: l.member, createdBy: l.member, createdAt: now(), updatedAt: now(), src: "wa",
     };
     const { data: old } = await sb.from("ts_rows").select("trip_id").eq("id", id).maybeSingle();
-    if (old && old.trip_id !== link.trip_id) continue;
-    if (!old) { const { error } = await sb.from("ts_rows").insert({ id, trip_id: link.trip_id, kind: "expense", data, updated_at: now() }); if (error) { console.error("wa insert", error.message); continue; } }
+    if (old && old.trip_id !== l.trip_id) continue;
+    if (!old) { const { error } = await sb.from("ts_rows").insert({ id, trip_id: l.trip_id, kind: "expense", data, updated_at: now() }); if (error) { console.error("wa insert", error.message); continue; } }
     ids.push(id);
-    out.push(`${g.income ? "+" : ""}${g.title || "—"} ${tpl.currency} ${(g.amt / 100).toFixed(2)}${g.date !== mytDay() ? ` (${L.yest})` : ""}`);
+    const ln = `${g.income ? "+" : ""}${g.title || "—"} ${tpl.currency} ${(g.amt / 100).toFixed(2)}${g.date !== mytDay() ? ` (${L.yest})` : ""}${many && l !== main ? wf(X.into, nm(l)) : ""}`;
+    out.push(ln);
+    const tt = touched.get(l.trip_id) ?? { l, lines: [] }; tt.lines.push(ln); touched.set(l.trip_id, tt);
   }
-  await sb.from("ts_wa").update({ last_ids: ids }).eq("phone_hash", ph);
-  // 今天一共花了多少（同币种、非收入）
-  const { data: today } = await sb.from("ts_rows").select("data").eq("trip_id", link.trip_id).eq("kind", "expense").eq("data->>date", mytDay());
-  let tot = 0;
-  for (const r of today ?? []) { const d = r.data as Record<string, unknown>; if (!d.deleted && !d.income && d.type !== "payment" && !d.capital && d.currency === tpl.currency) tot += Number(d.amount) || 0; }
-  await waSend(phoneId, from, `${L.saved}\n${out.join("\n")}${biz ? "" : "\n" + wf(L.today, `${tpl.currency} ${(tot / 100).toFixed(2)}`)}`);
+  await waSetCur(ph, { trip_id: main.trip_id, last_ids: ids });
+  // 今天一共花了多少（现在用的账本，日常账本才显示）
+  let tail = "";
+  if (!main.tpl.biz && touched.has(main.trip_id)) {
+    const { data: today } = await sb.from("ts_rows").select("data").eq("trip_id", main.trip_id).eq("kind", "expense").eq("data->>date", mytDay());
+    let tot = 0;
+    for (const r of today ?? []) { const d = r.data as Record<string, unknown>; if (!d.deleted && !d.income && d.type !== "payment" && !d.capital && d.currency === main.tpl.currency) tot += Number(d.amount) || 0; }
+    tail = "\n" + wf(L.today, `${main.tpl.currency} ${(tot / 100).toFixed(2)}`);
+  }
+  await waSend(phoneId, from, `${L.saved}${many ? wf(X.into, nm(main)) : ""}\n${out.join("\n")}${tail}`);
   // 通知账本里的其他人
-  if (ids.length) {
-    const { data: subs } = await sb.from("ts_push").select("*").eq("trip_id", link.trip_id).neq("member", link.member);
-    for (const s of (subs ?? []) as Sub[]) await send(s, { title: clip(tpl.name || "合账", 80), body: clip("WhatsApp: " + out.filter((x) => !x.startsWith("✗")).join(" · "), 160), url: `?trip=${link.trip_id}`, tag: "wa-" + link.trip_id });
+  for (const { l, lines: ls } of touched.values()) {
+    const { data: subs } = await sb.from("ts_push").select("*").eq("trip_id", l.trip_id).neq("member", l.member);
+    for (const s of (subs ?? []) as Sub[]) await send(s, { title: clip(nm(l), 80), body: clip("WhatsApp: " + ls.join(" · "), 160), url: `?trip=${l.trip_id}`, tag: "wa-" + l.trip_id });
   }
 }
-
 const rateCache = new Map<string, { at: number; v: unknown }>();
 const KINDS = new Set(["trip", "member", "expense", "item"]);
 
