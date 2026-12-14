@@ -149,7 +149,7 @@ async function hmacHex(key: string, msg: string) {
   return [...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 const mytDay = (off = 0) => new Date(now() + 8 * 3600e3 + off * 86400e3).toISOString().slice(0, 10);
-type WaLink = { phone_hash: string; trip_id: string; member: string; tpl: { payer: string; currency: string; split: unknown; splitIn?: unknown; biz?: boolean; name?: string }; last_ids: string[] | null };
+type WaLink = { phone_hash: string; trip_id: string; member: string; tpl: { payer: string; currency: string; split: unknown; splitIn?: unknown; biz?: boolean; name?: string; reply?: string }; last_ids: string[] | null };
 // 一行 → { title, amt, date, income }
 function waParse(line: string, biz: boolean) {
   let s = line.replace(/\s+/g, " ").trim(), date = mytDay(), income = false;
@@ -196,20 +196,23 @@ async function wa(req: Request, url: URL) {
   }
   return json({ ok: true }); // 一定要回 200，不然 Meta 会一直重发
 }
-async function waHandle(phoneId: string, from: string, text: string, msgId: string) {
-  const L = WT[waLang(text)], ph = await sha("wa|" + from);
+async function waHandle(phoneId: string, sender: string, text: string, msgId: string) {
+  let from = sender;
+  const L = WT[waLang(text)], ph = await sha("wa|" + sender);
   console.log("wa handle", /^(?:link|连接|sambung)\s*[A-Za-z0-9]{6}$/i.test(text) ? "link" : "other", text.length);
   const lk = text.match(/^(?:link|连接|sambung)\s*([A-Za-z0-9]{6})$/i);
   if (lk) {
     const code = lk[1].toUpperCase();
     const { data: c } = await sb.from("ts_wa_codes").select("*").eq("code", code).maybeSingle();
     if (!c || c.expires < now()) return waSend(phoneId, from, L.badcode);
+    const to = c.tpl?.reply || from;
     await sb.from("ts_wa_codes").delete().eq("code", code);
     await sb.from("ts_wa").upsert({ phone_hash: ph, trip_id: c.trip_id, member: c.member, tpl: c.tpl, last_ids: [], created: now() });
-    return waSend(phoneId, from, wf(L.linked, c.tpl?.name ?? "") + "\n\n" + L.help);
+    return waSend(phoneId, to, wf(L.linked, c.tpl?.name ?? "") + "\n\n" + L.help);
   }
   const { data: link } = await sb.from("ts_wa").select("*").eq("phone_hash", ph).maybeSingle() as { data: WaLink | null };
   if (!link) return waSend(phoneId, from, L.notlinked);
+  from = link.tpl?.reply || from; // 测试号码只能回复允许名单里的电话号码
   if (!(await room(link.trip_id))) { await sb.from("ts_wa").delete().eq("phone_hash", ph); return waSend(phoneId, from, L.notlinked); }
   if (/^(帮助|help|tolong|\?|？|hi|hello|你好)$/i.test(text)) return waSend(phoneId, from, L.help);
   if (/^(删除|撤销|取消|undo|delete|padam|batal)$/i.test(text)) {
@@ -357,7 +360,7 @@ Deno.serve(async (req) => {
     const code = [...b].map((x) => A[x % A.length]).join("");
     await sb.from("ts_wa_codes").delete().lt("expires", now());
     const { error } = await sb.from("ts_wa_codes").insert({ code, trip_id: r.trip_id, member, expires: now() + 15 * 60e3,
-      tpl: { payer: member, currency: tpl.currency, split: tpl.split, splitIn: tpl.splitIn ?? null, biz: !!tpl.biz, name: clip(tpl.name, 40) } });
+      tpl: { payer: member, currency: tpl.currency, split: tpl.split, splitIn: tpl.splitIn ?? null, biz: !!tpl.biz, name: clip(tpl.name, 40), reply: /^\d{8,15}$/.test(String(tpl.reply ?? "")) ? String(tpl.reply) : null } });
     if (error) return json({ error: "db" }, 500);
     return json({ code, ready, number, linked: count ?? 0 });
   }

@@ -1147,7 +1147,9 @@ en:{
 "没连成：": "Couldn't connect: ",
 "取消后，你的 WhatsApp 发来的信息不会再记进这个账本。继续？": "After this, your WhatsApp messages won't be recorded in this book. Continue?",
 "没取消成：": "Couldn't disconnect: ",
-"已取消连接": "Disconnected"
+"已取消连接": "Disconnected",
+"你的 WhatsApp 号码（机器人回复你用）": "Your WhatsApp number (for the bot's replies)",
+"填一下你的 WhatsApp 号码": "Enter your WhatsApp number"
 },
 ms:{
 "账本": "buku",
@@ -2295,5 +2297,7 @@ ms:{
 "没连成：": "Tak dapat sambung: ",
 "取消后，你的 WhatsApp 发来的信息不会再记进这个账本。继续？": "Selepas ini, mesej WhatsApp anda tidak akan direkod dalam buku ini. Teruskan?",
 "没取消成：": "Tak dapat putuskan: ",
-"已取消连接": "Diputuskan"
+"已取消连接": "Diputuskan",
+"你的 WhatsApp 号码（机器人回复你用）": "Nombor WhatsApp anda (untuk balasan bot)",
+"填一下你的 WhatsApp 号码": "Masukkan nombor WhatsApp anda"
 }};

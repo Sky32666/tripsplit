@@ -333,7 +333,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=16"></script>
+<script src="i18n.js?v=17"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1195,7 +1195,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=48;
+const APP_VER=49;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2612,13 +2612,15 @@ function waCard(t){if(!LIFE(t)&&!BIZ(t))return'';const me=S.me[t.id],st=waSt[t.i
    ${st.code?`<div style="text-align:center;margin:4px 0 10px"><div class="mut small">${T("在 WhatsApp 发这个给 {0}（15 分钟内有效）",esc(st.number||T("记账号码")))}</div><b style="font-size:26px;letter-spacing:3px">link ${st.code}</b></div>
      ${num?`<a class="btn primary block" href="https://wa.me/${num}?text=${encodeURIComponent('link '+st.code)}" target="_blank" rel="noopener">${T("打开 WhatsApp 发送")}</a>`:''}
      <p class="mut small" style="margin:8px 2px 0">${T("发完之后回「帮助」可以看用法；回「删除」撤销上一笔。")}</p>`
-    :`<button class="btn ${st.linked?'':'primary'} block" data-act="waLink">${st.linked?T("再连接一个号码"):T("连接 WhatsApp（记在 {0} 名下）",esc(mname(t,me)))}</button>`}
+    :`<label class="fld"><span>${T("你的 WhatsApp 号码（机器人回复你用）")}</span><input id="wa-phone" inputmode="tel" placeholder="012-345 6789" value="${esc(localStorage.getItem('lvzhang.waphone')||'')}"></label>
+     <button class="btn ${st.linked?'':'primary'} block" data-act="waLink">${st.linked?T("再连接一个号码"):T("连接 WhatsApp（记在 {0} 名下）",esc(mname(t,me)))}</button>`}
    ${st.linked?`<button class="btn sm ghost" data-act="waOff" style="margin-top:8px;color:var(--neg)">${T("取消连接")}</button>`:''}</div>`}
 async function waStat(t){try{waSt[t.id]=await api('wastat',{trip_id:t.id,token:await ensureToken(t.id),member:S.me[t.id]})}catch(e){waSt[t.id]={ready:false}}if(view.tab==='set'&&S.cur===t.id)render()}
 Object.assign(ACT,{
   async waLink(){const t=trip(),me=S.me[t.id];if(!me)return;
+    let ph=($('#wa-phone')?.value||'').replace(/\D/g,'');if(ph.startsWith('0'))ph='6'+ph;if(!/^\d{9,15}$/.test(ph))return toast(T("填一下你的 WhatsApp 号码"));localStorage.setItem('lvzhang.waphone',$('#wa-phone').value.trim());
     const out=bizTemplate(false),inc=BIZ(t)?bizTemplate(true):null;
-    try{const j=await api('walink',{trip_id:t.id,token:await ensureToken(t.id),member:me,tpl:{payer:me,currency:t.base,split:out.split,splitIn:inc?inc.split:null,biz:BIZ(t),name:t.name}});
+    try{const j=await api('walink',{trip_id:t.id,token:await ensureToken(t.id),member:me,tpl:{payer:me,currency:t.base,split:out.split,splitIn:inc?inc.split:null,biz:BIZ(t),name:t.name,reply:ph}});
       waSt[t.id]=j;render();clearTimeout(waTm);waTm=setTimeout(()=>{const s=waSt[t.id];if(s){delete s.code;waStat(t)}},15*60e3)}
     catch(e){authFail(t.id,e);toast(T("没连成：")+(e.message||''))}},
   async waOff(){const t=trip();if(!confirm(T("取消后，你的 WhatsApp 发来的信息不会再记进这个账本。继续？")))return;
