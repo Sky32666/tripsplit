@@ -326,6 +326,8 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .recipe .mid{flex:1;min-width:0}.recipe .t{font-weight:600}.recipe .s{font-size:12.5px;color:var(--mut)}
 
 .inboxbar{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 10px;padding:12px 14px;border:0;border-radius:14px;background:#dcfce7;color:#14532d;font:inherit;text-align:left;cursor:pointer}.inboxbar b{flex:1}.inboxbar span{font-size:13px;opacity:.8}
+.qsbtn{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 12px;padding:14px;border:0;border-radius:18px;background:var(--card);box-shadow:var(--sh);font:inherit;color:var(--ink);text-align:left;cursor:pointer}.qsbtn .qsi{font-size:26px}.qsbtn span:nth-child(2){flex:1;display:flex;flex-direction:column}.qsbtn small{color:var(--mut);font-size:12.5px;margin-top:2px}
+.qsppl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.qsp{display:flex;align-items:center;background:var(--chip);border-radius:12px;padding:0 4px 0 10px}.qsp input{flex:1;min-width:0;border:0;background:none;padding:9px 0;font:inherit;font-size:14.5px;color:var(--ink);text-align:left;box-shadow:none}.qsp button{border:0;background:none;color:var(--mut);font-size:17px;padding:4px 6px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -334,7 +336,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=18"></script>
+<script src="i18n.js?v=19"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -795,6 +797,7 @@ function homeView(){
   <div class="hello-card">${greeting()}</div>
   ${todayCard()}
   ${cards||`<div class="empty"><img src="icon.svg" alt="" width="64" height="64" style="display:block;margin:0 auto 14px;border-radius:16px"><p>${T("和朋友出去玩，谁付了钱、谁欠谁")}<br>${T("自己或和家人的日常开销，每月花多少")}<br>${T("和伙伴摆摊，本金、利润、分红")}<br>${T("都交给 {0} 算清楚 🎉",APP_NAME)}</p></div>`}
+  <button class="qsbtn" data-act="quickSplit"><span class="qsi">🍽️</span><span><b>${T("快速分账")}</b><small>${T("吃饭临时分一下，拍账单就好，不用开账本")}</small></span><span class="mut">›</span></button>
   <div class="mut small" style="margin:6px 4px">${T("＋ 新建一个账本")}</div><div class="newgrid"><button class="newb" data-act="newTrip" data-m="trip">${ic('plane',22)}<span>${T("✈️ 旅行")}</span></button><button class="newb" data-act="newTrip" data-m="life">${ic('home',22)}<span>${T("🏠 日常")}</span></button><button class="newb" data-act="newTrip" data-m="biz">${ic('store',22)}<span>${T("🏪 生意")}</span></button></div>
   <button class="btn block big joinb" data-act="joinSheet">${ic('key',18)}<span>${T("🔑 加入（房间码）")}</span></button>
   ${!ids.length?`<p class="mut small" style="text-align:center">${T("朋友或伙伴已经建好了？问 TA 要")}<b>${T("房间码和密码")}</b>${T("，点「加入」")}</p>`:''}
@@ -1198,7 +1201,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=50;
+const APP_VER=51;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2607,6 +2610,88 @@ Object.assign(ACT,{
      <p class="ft">${T("金额单位：{0}。由合账生成于 {1}。",t.base,today())}</p>`;
     const old=document.title;document.title=`${t.name}-${d.y}`;setTimeout(()=>{window.print();document.title=old},50)},
 });
+/* ================= 快速分账：不用开账本，拍账单 → 几个人 → 每人多少 → 发到 WhatsApp ================= */
+let qs=null;
+const QSK='lvzhang.qs';
+function qsNew(){const c=(trip()&&trip().base)||'MYR';return{cur:c,people:[{id:uid(),name:T("我")},{id:uid(),name:T("朋友 {0}",1)}],mode:'equal',totalStr:'',items:[],merchant:'',payer:null,scan:null}}
+function qsLoad(){try{const v=JSON.parse(localStorage.getItem(QSK)||'null');if(v&&v.people)return v}catch{}return qsNew()}
+function qsSave(){if(qs)localStorage.setItem(QSK,JSON.stringify({...qs,scan:null}))}
+// 把 total 按权重分开，每一分钱都分到，合起来刚好等于 total
+function alloc(total,ws){const W=ws.reduce((a,b)=>a+b,0);if(!W||total<=0)return ws.map(()=>0);
+  const raw=ws.map(w=>total*w/W),out=raw.map(Math.floor);let left=total-out.reduce((a,b)=>a+b,0);
+  raw.map((r,i)=>[r-out[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){out[i]++;left--}});return out}
+function qsCalc(){const c=qs.cur,P=qs.people,n=P.length,res=Object.fromEntries(P.map(p=>[p.id,0]));let total=toMinor(qs.totalStr,c),warn='';
+  if(qs.mode==='equal'){alloc(total,P.map(()=>1)).forEach((v,i)=>res[P[i].id]=v);return{res,total,sub:total,warn}}
+  let sub=0;const share=Object.fromEntries(P.map(p=>[p.id,0]));
+  for(const it of qs.items){const a=toMinor(it.amtStr,c);if(!a)continue;const who=P.filter(p=>(it.who||[]).includes(p.id));
+    if(!who.length){warn=T("有品项还没选谁吃");continue}sub+=a;alloc(a,who.map(()=>1)).forEach((v,i)=>share[who[i].id]+=v)}
+  if(!total)total=sub;
+  if(total<sub)warn=warn||T("品项加起来比合计多，检查一下金额");
+  // 合计比品项多出来的（服务费、SST、四舍五入）按每人吃的比例分
+  const ex=Math.max(0,total-sub),exs=alloc(ex,P.map(p=>share[p.id]));
+  P.forEach((p,i)=>res[p.id]=share[p.id]+exs[i]);return{res,total:Math.max(total,sub),sub,ex,warn}}
+function qsText(){const r=qsCalc(),c=qs.cur,P=qs.people,pay=P.find(p=>p.id===qs.payer);
+  return `🧾 ${qs.merchant?qs.merchant+' · ':''}${T("分账")}\n${T("合计 {0}（{1} 人）",fmt(r.total,c),P.length)}${r.ex?`\n${T("含服务费/税 {0}，按每人吃的比例分",fmt(r.ex,c))}`:''}\n\n${P.map(p=>`${p.name}  ${fmt(r.res[p.id],c)}${pay&&p.id===pay.id?' ✓':''}`).join('\n')}${pay?`\n\n${pay.name===T("我")?T("钱转给我就好 🙏"):T("请转给 {0} 🙏",pay.name)}`:''}\n\n— ${APP_NAME}`}
+function qsRes(){const el=$('#qs-res');if(!el)return;const r=qsCalc(),c=qs.cur;
+  el.innerHTML=`${r.warn?`<div class="small neg" style="margin-bottom:6px">${r.warn}</div>`:''}
+   ${r.total?`<div class="mut small">${T("合计 {0}（{1} 人）",fmt(r.total,c),qs.people.length)}${r.ex?` · ${T("服务费/税 {0} 按比例分",fmt(r.ex,c))}`:''}</div>
+   ${qs.people.map(p=>`<div class="mrow"><span class="n">${esc(p.name)}${p.id===qs.payer?` <span class="mut small">${T("（付钱的）")}</span>`:''}</span><b>${fmt(r.res[p.id],c)}</b></div>`).join('')}`:`<div class="mut small">${T("💡 输入金额后，这里会显示每个人分多少")}</div>`}`}
+function openQS(){qs=qs||qsLoad();const c=qs.cur,P=qs.people,sc=qs.scan;
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("快速分账")}</b><button data-act="qsReset">${T("清空")}</button></div><div style="flex:none">
+  <p class="mut small" style="margin:0 2px 10px">${T("和朋友吃饭临时分一下，不用开账本。")}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <label class="btn sm primary" style="cursor:pointer;color:#fff">${T("📷 拍账单")}<input type="file" accept="image/*" capture="environment" id="qs-photo" hidden></label>
+    <label class="btn sm" style="cursor:pointer">${T("🖼️ 从相册选")}<input type="file" accept="image/*" id="qs-photo2" hidden></label>
+    <select id="qs-cur" style="margin-left:auto">${CUR.map(x=>`<option ${x===c?'selected':''}>${x}</option>`).join('')}</select></div>
+  ${sc==='reading'?`<div class="mut small" style="margin-top:8px">${T("正在识别账单…")}<div class="prog"><i id="scan-prog"></i></div></div>`:sc==='fail'?`<div class="small neg" style="margin-top:8px">${T("识别失败（需要联网下载识别模型），请手动填写")}</div>`:''}
+  <h3 style="margin:16px 2px 6px">${T("几个人？")}</h3>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><button class="btn sm" data-act="qsN" data-d="-1">−</button><b style="font-size:20px;min-width:28px;text-align:center">${P.length}</b><button class="btn sm" data-act="qsN" data-d="1">＋</button><span class="mut small">${T("点名字可以改")}</span></div>
+  <div class="qsppl">${P.map(p=>`<div class="qsp"><input data-qp="${p.id}" value="${esc(p.name)}">${P.length>2?`<button data-act="qsDel" data-id="${p.id}" aria-label="×">×</button>`:''}</div>`).join('')}</div>
+  <label class="fld" style="margin-top:10px"><span>${T("谁先付了钱？")}</span><select id="qs-payer"><option value="">${T("还没付 / 各付各的")}</option>${P.map(p=>`<option value="${p.id}" ${qs.payer===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+  <div class="seg"><button class="${qs.mode==='equal'?'on':''}" data-act="qsMode" data-m="equal">${T("平分")}</button><button class="${qs.mode==='items'?'on':''}" data-act="qsMode" data-m="items">${T("按菜分")}</button></div>
+  <label class="fld"><span>${qs.mode==='items'?T("账单合计（含服务费/税，可以不填）"):T("账单合计")}</span><input id="qs-total" class="bigamt" inputmode="decimal" placeholder="0" value="${esc(qs.totalStr)}"></label>
+  ${qs.mode==='items'?`<div class="mut small" style="margin:4px 2px 8px">${T("每道菜点一下谁有吃；合计比菜多出来的（服务费、SST）会按每人吃的比例分。")}</div>
+   ${qs.items.map((it,i)=>`<div class="card" style="padding:10px;margin-bottom:8px"><div style="display:flex;gap:6px"><input data-qi="${i}" data-k="name" value="${esc(it.name)}" placeholder="${T("菜名")}" style="flex:1;min-width:0"><input data-qi="${i}" data-k="amtStr" value="${esc(it.amtStr)}" inputmode="decimal" placeholder="0" style="width:84px"><button class="btn sm" data-act="qsItemDel" data-i="${i}">×</button></div>
+     <div class="chips" style="flex-wrap:wrap"><button class="chip ${it.who.length===P.length?'on':''}" data-act="qsAll" data-i="${i}">${T("大家")}</button>${P.map(p=>`<button class="chip ${it.who.includes(p.id)?'on':''}" data-act="qsWho" data-i="${i}" data-id="${p.id}">${esc(p.name)}</button>`).join('')}</div></div>`).join('')}
+   <button class="btn block" data-act="qsItemAdd">${T("＋ 加一道菜")}</button>`:''}
+  <h3 style="margin:16px 2px 6px">${T("每人付多少")}</h3><div class="card" id="qs-res"></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" style="flex:1" data-act="qsWA">${T("发到 WhatsApp")}</button><button class="btn" data-act="qsCopy">${T("复制")}</button></div></div>`);
+  qsRes()}
+function qsRerender(){const sh=$('#sheet'),y=sh?sh.scrollTop:0;qsSave();openQS();const s2=$('#sheet');if(s2)s2.scrollTop=y}
+async function qsScan(file){qs.scan='reading';qsRerender();_ocrProg=p=>{const el=$('#scan-prog');if(el)el.style.width=Math.round(p*100)+'%'};
+  let r;try{r=parseReceipt(await ocr(file,OCR_LANG[qs.cur]||'eng'))}catch(e){console.warn(e);qs.scan='fail';return qsRerender()}
+  if(!qs)return;qs.scan=null;
+  if(r.currency&&CUR.includes(r.currency))qs.cur=r.currency;
+  if(r.total!=null)qs.totalStr=String(+r.total.toFixed(digits(qs.cur)));
+  if(r.merchant)qs.merchant=r.merchant;
+  const its=(r.items.length?r.items:r.allItems)||[];
+  if(its.length>=2){qs.items=its.map(it=>({name:it.name,amtStr:String(it.amount),who:qs.people.map(p=>p.id)}));qs.mode='items'}
+  qsRerender();toast(its.length>=2?T("识别到 {0} 道菜，点一下谁有吃",its.length):r.total!=null?T("识别到合计 {0}",r.total):T("没认出金额，请手动填写"))}
+Object.assign(ACT,{
+  quickSplit(){qs=qsLoad();openQS()},
+  qsReset(){const c=qs.cur;qs=qsNew();qs.cur=c;qsRerender()},
+  qsN(el){const d=+el.dataset.d;if(d>0){if(qs.people.length>=30)return;const p={id:uid(),name:T("朋友 {0}",qs.people.length)};qs.people.push(p);qs.items.forEach(it=>{if(it.who.length===qs.people.length-1)it.who.push(p.id)})}
+    else if(qs.people.length>2){const p=qs.people.pop();qs.items.forEach(it=>it.who=it.who.filter(x=>x!==p.id));if(qs.payer===p.id)qs.payer=null}qsRerender()},
+  qsDel(el){const id=el.dataset.id;qs.people=qs.people.filter(p=>p.id!==id);qs.items.forEach(it=>it.who=it.who.filter(x=>x!==id));if(qs.payer===id)qs.payer=null;qsRerender()},
+  qsPayer(el){qs.payer=qs.payer===el.dataset.id?null:el.dataset.id;qsRerender()},
+  qsMode(el){qs.mode=el.dataset.m;if(qs.mode==='items'&&!qs.items.length)qs.items=[{name:'',amtStr:'',who:qs.people.map(p=>p.id)}];qsRerender()},
+  qsItemAdd(){qs.items.push({name:'',amtStr:'',who:qs.people.map(p=>p.id)});qsRerender()},
+  qsItemDel(el){qs.items.splice(+el.dataset.i,1);qsRerender()},
+  qsWho(el){const it=qs.items[+el.dataset.i],id=el.dataset.id;if(!it)return;it.who=it.who.length===qs.people.length?[id]:it.who.includes(id)?it.who.filter(x=>x!==id):[...it.who,id];qsRerender()},
+  qsAll(el){const it=qs.items[+el.dataset.i];if(it){it.who=qs.people.map(p=>p.id);qsRerender()}},
+  qsWA(){if(!qsCalc().total)return toast(T("请输入金额"));window.open('https://wa.me/?text='+encodeURIComponent(qsText()),'_blank','noopener')},
+  async qsCopy(){if(!qsCalc().total)return toast(T("请输入金额"));try{await navigator.clipboard.writeText(qsText());toast(T("已复制，可以贴到群组"))}catch{toast(T("复制不了，请用 WhatsApp 按钮"))}},
+});
+document.addEventListener('input',ev=>{const el=ev.target;if(!qs||!$('#qs-res'))return;
+  if(el.id==='qs-total')qs.totalStr=el.value;
+  else if(el.dataset.qp){const p=qs.people.find(x=>x.id===el.dataset.qp);if(p)p.name=el.value.slice(0,20)}
+  else if(el.dataset.qi!=null&&el.dataset.k){const it=qs.items[+el.dataset.qi];if(it)it[el.dataset.k]=el.value}
+  else return;qsSave();qsRes()});
+document.addEventListener('change',ev=>{const el=ev.target;if(!qs||!$('#qs-res'))return;
+  if((el.id==='qs-photo'||el.id==='qs-photo2')&&el.files[0]){const f=el.files[0];el.value='';qsScan(f)}
+  else if(el.id==='qs-cur'){qs.cur=el.value;qsRerender()}
+  else if(el.id==='qs-payer'){qs.payer=el.value||null;qsRerender()}
+  else if(el.dataset.qp){qsRerender()}});
 /* ================= WhatsApp 记账：在 WhatsApp 发「午餐 12」就记进这个账本 ================= */
 let waSt={},waTm=0;
 function waCard(t){if(!LIFE(t)&&!BIZ(t))return'';const me=S.me[t.id],st=waSt[t.id];
