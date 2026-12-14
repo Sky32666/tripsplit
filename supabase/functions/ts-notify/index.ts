@@ -655,6 +655,50 @@ Deno.serve(async (req) => {
         if (await send(s, { title: l.t(n), body: clip(parts.join(l.mid), 160), url: `?trip=${r.trip_id}&tab=list`, tag: "bill-" + r.trip_id })) sent++;
       }
     }
+    // 家庭日历、家务轮值、车子：每天早上提醒
+    let fq = sb.from("ts_rows").select("trip_id,data").eq("kind", "item").in("data->>status", ["ev", "chore", "car"]);
+    if (only) fq = fq.eq("trip_id", only);
+    const { data: frows } = await fq;
+    const dd = (a: string, b: string) => Math.round((Date.parse(a + "T00:00Z") - Date.parse(b + "T00:00Z")) / 864e5);
+    const ymd = (y: number, m: number, d: number) => { const dim2 = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m, Math.min(d, dim2))).toISOString().slice(0, 10); };
+    const nextOcc = (x: Record<string, unknown>) => { const d = String(x.date ?? ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+      if (!x.rep || x.rep === "none" || d >= d0) return d;
+      const [, mo, da] = d.split("-").map(Number), [y0, m0n] = d0.split("-").map(Number);
+      if (x.rep === "yearly") { const c = ymd(y0, mo - 1, da); return c >= d0 ? c : ymd(y0 + 1, mo - 1, da); }
+      if (x.rep === "monthly") { const c = ymd(y0, m0n - 1, da); return c >= d0 ? c : ymd(y0, m0n, da); }
+      if (x.rep === "weekly") { const w = (new Date(d + "T00:00Z").getUTCDay() - new Date(d0 + "T00:00Z").getUTCDay() + 7) % 7; return new Date(Date.parse(d0 + "T00:00Z") + w * 864e5).toISOString().slice(0, 10); }
+      return d; };
+    const FL: Record<string, { ev: (n: string, k: number, age: string) => string; chore: (n: string) => string; car: (n: string, w: string, k: number) => string; ins: string; tax: string; svc: string }> = {
+      zh: { ev: (n, k, a) => `${k === 0 ? "今天" : k === 1 ? "明天" : `${k} 天后`}：${n}${a}`, chore: (n) => `今天轮到你：${n}`, car: (n, w, k) => `${n} ${w}还有 ${k} 天`, ins: "保险", tax: "路税", svc: "保养" },
+      en: { ev: (n, k, a) => `${k === 0 ? "Today" : k === 1 ? "Tomorrow" : `In ${k} days`}: ${n}${a}`, chore: (n) => `Your turn today: ${n}`, car: (n, w, k) => `${n}: ${w} due in ${k} days`, ins: "insurance", tax: "road tax", svc: "service" },
+      ms: { ev: (n, k, a) => `${k === 0 ? "Hari ini" : k === 1 ? "Esok" : `Dalam ${k} hari`}: ${n}${a}`, chore: (n) => `Giliran anda hari ini: ${n}`, car: (n, w, k) => `${n}: ${w} tamat dalam ${k} hari`, ins: "insurans", tax: "cukai jalan", svc: "servis" },
+    };
+    let fam = 0;
+    const subsCache = new Map<string, Sub[]>();
+    const subsOf = async (trip: string) => { if (!subsCache.has(trip)) { const { data } = await sb.from("ts_push").select("*").eq("trip_id", trip); subsCache.set(trip, (data ?? []) as Sub[]); } return subsCache.get(trip)!; };
+    for (const r of (frows ?? []) as { trip_id: string; data: Record<string, unknown> }[]) {
+      const x = r.data; if (x.deleted) continue;
+      const name = clip(x.name, 40);
+      let to: string[] | null = null, msg: ((l: typeof FL.zh) => string) | null = null, tag = "fam-" + String(x.id), tab = "cal";
+      if (x.status === "ev") { const d = nextOcc(x); if (!d) continue; const k = dd(d, d0), rem = Number(x.remind ?? 1);
+        if (k !== 0 && k !== rem) continue;
+        const age = x.kind === "bday" && Number(x.year) > 1900 ? ` (${+d.slice(0, 4) - Number(x.year)})` : "";
+        to = Array.isArray(x.who) && x.who.length ? x.who as string[] : null; msg = (l) => (x.kind === "bday" ? "🎂 " : "📅 ") + l.ev(name, k, age); }
+      else if (x.status === "chore") { const P = (Array.isArray(x.people) ? x.people : []) as string[]; if (!P.length) continue;
+        const per = x.every === "week" ? 7 : 1, n = Math.floor(dd(d0, String(x.start ?? d0)) / per);
+        if (per === 7 && n * 7 !== dd(d0, String(x.start ?? d0))) continue; // 每星期的只在换人那天提醒
+        to = [P[((n % P.length) + P.length) % P.length]]; msg = (l) => `${x.icon ?? "🧹"} ${l.chore(name)}`; tag = "chore-" + String(x.id) + "-" + d0; }
+      else if (x.status === "car") { const hits: [string, number][] = [];
+        for (const k of ["ins", "tax", "svc"]) { const d = String(x[k] ?? ""); if (!d) continue; const n = dd(d, d0); if ([30, 7, 1].includes(n)) hits.push([k, n]); }
+        if (!hits.length) continue; tab = "car";
+        msg = (l) => "🚗 " + hits.map(([k, n]) => l.car(name, (l as Record<string, unknown>)[k] as string, n)).join("；"); }
+      if (!msg) continue;
+      for (const s of await subsOf(r.trip_id)) {
+        if (to && !to.includes(s.member)) continue;
+        const l = FL[String((s.sub as Record<string, unknown>)?.lang ?? "zh")] ?? FL.zh;
+        if (await send(s, { title: clip(name, 60), body: clip(msg(l), 160), url: `?trip=${r.trip_id}&tab=fridge&fs=${tab}`, tag })) { sent++; fam++; }
+      }
+    }
     // 物品保修：还有 30 天 / 7 天到期
     let wq = sb.from("ts_rows").select("trip_id,data").eq("kind", "item").in("data->>wty", [myt(30), myt(7)]);
     if (only) wq = wq.eq("trip_id", only);
@@ -724,7 +768,7 @@ Deno.serve(async (req) => {
         }
       }
     }
-    return json({ trips: by.size, billTrips, reports, warranty: (wrows ?? []).length, sent });
+    return json({ trips: by.size, billTrips, fam, reports, warranty: (wrows ?? []).length, sent });
   }
 
   // 测试：只发给这一台手机（推送地址本身就是这台手机独有的）

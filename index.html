@@ -356,7 +356,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=22"></script>
+<script src="i18n.js?v=23"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -710,7 +710,7 @@ async function pushDiag(){
   if(local&&joined&&server<joined)savePushRows(local).then(()=>{if($('#push-diag'))pushDiag()}).catch(()=>{});
 }
 function openFromUrl(q){const p=new URLSearchParams(q),id=p.get('trip'),tab=p.get('tab');
-  if(id&&S.trips[id]){S.cur=id;view={tab:tab||'list',q:'',cat:''};animNext=true;persist();render();refreshCurrent();const rm=p.get('report');if(rm&&/^\d{4}-\d{2}$/.test(rm))setTimeout(()=>openReport(rm),300);if(p.get('inbox'))setTimeout(()=>ACT.inboxOpen(),400);if(p.get('add')==='inc'&&BIZ(S.trips[id])&&S.me[id])setTimeout(()=>{openEditor(null);ed.income=true;renderEditor()},400);return true}
+  if(id&&S.trips[id]){S.cur=id;view={tab:tab||'list',q:'',cat:'',fs:p.get('fs')||undefined};animNext=true;persist();render();refreshCurrent();const rm=p.get('report');if(rm&&/^\d{4}-\d{2}$/.test(rm))setTimeout(()=>openReport(rm),300);if(p.get('inbox'))setTimeout(()=>ACT.inboxOpen(),400);if(p.get('add')==='inc'&&BIZ(S.trips[id])&&S.me[id])setTimeout(()=>{openEditor(null);ed.income=true;renderEditor()},400);return true}
   if(tab&&trip()){view.tab=tab;render();return true}return false}
 const joinLink=t=>location.origin+location.pathname+'#join='+t.id;
 let view={tab:'list',q:'',cat:''};
@@ -1224,7 +1224,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=54;
+const APP_VER=55;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1992,6 +1992,7 @@ function fridgeView(t){
     <div class="small ${soon.length?'neg':'mut'}">${soon.length?T("{0} 样 3 天内到期",soon.length):T("近期没有要到期的")}</div></div>
     <button class="btn primary" data-act="itemEdit">${ic('plus',18)}<span>${T("加东西")}</span></button></div>
   ${ideas.length?`<div class="card"><h3>${T("今天可以煮")}</h3>${ideas.map(r=>`<a class="recipe" href="https://www.youtube.com/results?search_query=${encodeURIComponent(r.q)}" target="_blank" rel="noopener"><div class="ico">${ic('chef')}</div><div class="mid"><div class="t">${esc(r.name)}</div><div class="s">${T("用到：{0}",r.used.map(x=>esc(x.name)).join(T("、")))}</div></div><span class="mut small">${T("看做法")} ›</span></a>`).join('')}</div>`:''}
+  ${(a=>a.length?`<div class="card"><h3>${T("差一样就能煮")}</h3>${a.map(r=>`<div class="mrow"><span class="n">${esc(r.name)} <span class="mut small">· ${T("缺 {0}",esc(r.missName))}</span></span><button class="btn sm" data-act="almostAdd" data-n="${esc(r.missName)}">＋ ${T("购物清单")}</button></div>`).join('')}</div>`:'')(st.length?almostRecipes(t):[])}
   ${st.length?sect(T("快到期"),soon)+LOCS.map(([k,,n])=>sect(n,rest.filter(x=>(x.loc||'fridge')===k))).join('')
     :`<div class="empty"><p>${T("冰箱还是空的")}<br><span class="small">${T("记买菜时可以顺便放进冰箱，或者点「加东西」。快到期的前一天会提醒你。")}</span></p></div>`}
   ${done.length?`<div class="card" style="margin-top:16px"><h3>${MON(+mon.slice(5))}</h3><div class="stat4"><div><span class="mut small">${T("吃完 / 用完")}</span><b>${used}</b></div><div><span class="mut small">${T("丢掉")}</span><b class="${tossed.length?'neg':''}">${tossed.length}</b></div></div>
@@ -2090,8 +2091,8 @@ function stockFromEdit(t,e){if(!LIFE(t))return 0;const names=splitNames(ed.fridg
   if(ed.category==='grocery')n+=addItems(t,names,{exId:e.id}).length;
   if(ed.fromList)view.fs='fridge';return n}
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='shop-in'){ev.preventDefault();ACT.shopAdd()}});
-function fridgeTab(t){const fs=['list','things'].includes(view.fs)?view.fs:'fridge',n=inStock(t).length,m=shopItems(t).filter(x=>x.status==='list').length;
-  return `<div class="seg" style="margin:4px 0 6px"><button class="${fs==='fridge'?'on':''}" data-act="fsub" data-v="fridge">${T("冰箱")} · ${n}</button><button class="${fs==='list'?'on':''}" data-act="fsub" data-v="list">${T("购物清单")}${m?' · '+m:''}</button><button class="${fs==='things'?'on':''}" data-act="fsub" data-v="things">${T("物品")}</button></div>`+(fs==='list'?shopView(t):fs==='things'?thingsView(t):fridgeView(t))}
+function fridgeTab(t){const fs=['list','things','cal','car'].includes(view.fs)?view.fs:'fridge',n=inStock(t).length,m=shopItems(t).filter(x=>x.status==='list').length;
+  return `<div class="seg" style="margin:4px 0 6px"><button class="${fs==='fridge'?'on':''}" data-act="fsub" data-v="fridge">${T("冰箱")} · ${n}</button><button class="${fs==='list'?'on':''}" data-act="fsub" data-v="list">${T("购物清单")}${m?' · '+m:''}</button><button class="${fs==='things'?'on':''}" data-act="fsub" data-v="things">${T("物品")}</button><button class="${fs==='cal'?'on':''}" data-act="fsub" data-v="cal">${T("日历")}${(n=>n?' · '+n:'')(upcoming(t,7).length)}</button><button class="${fs==='car'?'on':''}" data-act="fsub" data-v="car">${T("车子")}</button></div>`+(fs==='list'?shopView(t):fs==='things'?thingsView(t):fs==='cal'?calView(t):fs==='car'?carView(t):fridgeView(t))}
 /* ================= 每月预算（日常账本）：总预算 + 可选的分类预算；花到 80% / 100% 提醒 ================= */
 const budOf=t=>t.budgets&&(t.budgets.total||Object.values(t.budgets.cats||{}).some(Boolean))?t.budgets:null;
 const catMonTot=(t,m,c)=>live(t).filter(e=>e.type!=='payment'&&!e.income&&!e.capital&&ym(e.date)===m&&e.category===c).reduce((a,e)=>a+baseTotal(e,t),0);
@@ -2562,6 +2563,8 @@ function todayCard(){const ids=S.order.filter(id=>S.trips[id]),rows=[],d=today()
       const soon=soonItems(t);if(soon.length){const r=recipeIdeas(t)[0];rows.push(row(id,'fridge','fridge','fridge',`${T("冰箱：{0} 快到期",soon.slice(0,3).map(x=>esc(x.name)).join('、'))}${soon.length>3?T(" 等 {0} 样",soon.length):''}`,r?T("今天可以煮：{0}",esc(r.name)):'','neg'))}
       for(const x of dueBills(t))rows.push(row(id,'list','','bolt',`${esc(x.name)} · ${fB(x.amt,t)}`,billWhen(x),billDays(x)<0?'neg':''));
       for(const x of things(t).filter(x=>{const w=wtyDays(x);return w!=null&&w>=0&&w<=30}))rows.push(row(id,'fridge','things','tool',T("{0} 保修剩 {1} 天",esc(x.name),wtyDays(x)),''));
+      for(const u of upcoming(t,7).filter(u=>u.type==='car'||u.n<=3))rows.push(row(id,'fridge','cal','clock',`${u.ic} ${esc(u.name)}${u.sub?' · '+u.sub:''}`,whenTxt(u.d),u.n<=1?'neg':''));
+      {const me=S.me[id];for(const x of chores(t))if(choreWho(x)===me&&!choreDone(x))rows.push(row(id,'fridge','cal','check',`${x.icon||'🧹'} ${T("今天轮到你：{0}",esc(x.name))}`,''))}
       for(const g of goals(t).slice(0,2)){const s=goalSaved(t,g);if(s<g.target)rows.push(row(id,'stats','','star',`${esc(g.name)} · ${Math.round(s/g.target*100)}%`,T("还差 {0}",fB(g.target-s,t))))}}
     if(BIZ(t)){const inc=live(t).filter(e=>e.income&&e.date===d).reduce((a,e)=>a+baseTotal(e,t),0),c=ctrOf(t),n=Object.values(c.n).reduce((a,v)=>a+v,0);
       if(inc||n)rows.push(row(id,'list','','store',`${T("今天营业额 {0}",fB(inc,t))}${nm(t)}`,n?T("开档计数：已卖 {0} 份",n):'','pos'))}}
@@ -2770,6 +2773,126 @@ Object.assign(ACT,{
     pushTo(t,activeM(t).map(m=>m.id).filter(x=>x!==me),t.name,rows.map(r=>`${r.title} ${fmt(toMinor(r.amount,t.base),t.base)}`).join(' · ').slice(0,150),`?trip=${t.id}`,'voice-'+t.id)},
 });
 document.addEventListener('input',ev=>{if(vo&&ev.target.id==='vo-text'){vo.text=ev.target.value;const pv=$('#vo-prev');if(pv)pv.innerHTML=voPrev(voRows(),trip());const b=document.querySelector('[data-act=voSave]');if(b){const n=voRows().filter(r=>r.amount).length;b.disabled=!n;b.textContent=n?T("记下来（{0} 笔）",n):T("记下来")}}});
+/* ================= 家庭生活：日历提醒、家务轮值、车子 ================= */
+const evs=t=>items(t).filter(x=>x.status==='ev');
+const chores=t=>items(t).filter(x=>x.status==='chore');
+const cars=t=>items(t).filter(x=>x.status==='car');
+const EVK=[['bday','🎂',T("生日")],['doc','🏥',T("看医生")],['school','📚',T("学校 / 考试")],['pay','💳',T("还款 / 缴费")],['trip','✈️',T("出门 / 旅行")],['other','📌',T("其他")]];
+const evIc=x=>(EVK.find(k=>k[0]===x.kind)||EVK[5])[1];
+const dDiff=d=>Math.round((new Date(d+'T00:00')-new Date(today()+'T00:00'))/864e5);
+const ymdOf=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+// 下一次是哪天（重复的会算到下一次）
+function nextOcc(x,from=today()){const d=x.date;if(!d)return null;const f=new Date(from+'T00:00'),o=new Date(d+'T00:00');
+  if(!x.rep||x.rep==='none')return d;
+  if(o>=f)return d;
+  if(x.rep==='yearly'){for(let y=f.getFullYear();y<=f.getFullYear()+1;y++){const c=new Date(y,o.getMonth(),Math.min(o.getDate(),new Date(y,o.getMonth()+1,0).getDate()));if(c>=f)return ymdOf(c)}}
+  if(x.rep==='monthly'){for(let k=0;k<2;k++){const y=f.getFullYear(),m=f.getMonth()+k,c=new Date(y,m,Math.min(o.getDate(),new Date(y,m+1,0).getDate()));if(c>=f)return ymdOf(c)}}
+  if(x.rep==='weekly'){const c=new Date(f);c.setDate(f.getDate()+((o.getDay()-f.getDay()+7)%7));return ymdOf(c)}
+  return d}
+const whenTxt=d=>{const n=dDiff(d);return n===0?T("今天"):n===1?T("明天"):n<0?T("过了 {0} 天",-n):`${new Intl.DateTimeFormat(LOC,{month:'short',day:'numeric',weekday:'short'}).format(new Date(d+'T00:00'))} · ${T("还有 {0} 天",n)}`};
+const ageTxt=(x,d)=>x.kind==='bday'&&x.year?T("{0} 岁",+d.slice(0,4)-x.year):'';
+// 家务：按顺序轮，每天或每星期换一个人
+function choreWho(x,d=today()){const P=(x.people||[]).filter(Boolean);if(!P.length)return null;const per=x.every==='week'?7:1;
+  const k=Math.floor(Math.round((new Date(d+'T00:00')-new Date((x.start||today())+'T00:00'))/864e5)/per);return P[((k%P.length)+P.length)%P.length]}
+const choreDone=(x,d=today())=>!!(x.log&&x.log[x.every==='week'?weekKey(d):d]);
+const weekKey=d=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()-((x.getDay()+6)%7));return 'w'+ymdOf(x)};
+// 车子的日子
+const CARD=[['ins',T("保险到期")],['tax',T("路税到期")],['svc',T("下次保养")]];
+function carDue(x){return CARD.map(([k,l])=>x[k]?{k,label:l,date:x[k],n:dDiff(x[k])}:null).filter(Boolean)}
+const FUELRE=/油|petrol|fuel|minyak|shell|petronas|caltex|bhp|petron|ron ?9[57]|diesel/i;
+// 接下来 N 天的所有日子（日历 + 车子），日历页、今天卡片、提醒都用这个
+function upcoming(t,days=30){const out=[];
+  for(const x of evs(t)){const d=nextOcc(x);if(d==null)continue;const n=dDiff(d);if(n>=-1&&n<=days)out.push({type:'ev',x,d,n,ic:evIc(x),name:x.name,sub:ageTxt(x,d)})}
+  for(const c of cars(t))for(const r of carDue(c))if(r.n<=days)out.push({type:'car',x:c,d:r.date,n:r.n,ic:'🚗',name:`${c.name} · ${r.label}`,sub:''});
+  return out.sort((a,b)=>a.d.localeCompare(b.d))}
+/* ---- 通用的小表单 ---- */
+let fm=null;
+function openForm(o){fm=o;fm.v={...o.v};openSheet('');formSheet()}
+function formSheet(){const t=trip(),M=activeM(t),f=fm;
+  const fld=d=>{const v=f.v[d.k]??'';
+    if(d.type==='people')return `<div class="fld"><span>${d.label}</span><div class="chips" style="flex-wrap:wrap">${M.map(m=>`<button class="chip ${(v||[]).includes(m.id)?'on':''}" data-act="fmPeople" data-k="${d.k}" data-id="${m.id}">${(v||[]).includes(m.id)&&d.order?((v||[]).indexOf(m.id)+1)+'. ':''}${esc(m.name)}</button>`).join('')}</div>${d.hint?`<div class="mut small" style="margin-top:4px">${d.hint}</div>`:''}</div>`;
+    if(d.type==='select')return `<label class="fld"><span>${d.label}</span><select data-fm="${d.k}">${d.opts.map(([k,l])=>`<option value="${k}" ${String(v)===k?'selected':''}>${l}</option>`).join('')}</select></label>`;
+    if(d.type==='seg')return `<div class="fld"><span>${d.label}</span><div class="chips" style="flex-wrap:wrap">${d.opts.map(([k,l])=>`<button class="chip ${String(v)===k?'on':''}" data-act="fmSeg" data-k="${d.k}" data-v="${k}">${l}</button>`).join('')}</div></div>`;
+    return `<label class="fld"><span>${d.label}</span><input data-fm="${d.k}" type="${d.type||'text'}" ${d.type==='number'?'inputmode="decimal"':''} value="${esc(String(v))}" placeholder="${esc(d.ph||'')}"></label>`};
+  $('#sheet').innerHTML=`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${f.title}</b><button class="go" data-act="fmSave">${T("保存")}</button></div>
+   <div class="sheet-body" style="flex:none">${f.fields.filter(d=>!d.show||d.show(f.v)).map(fld).join('')}
+   ${f.del?`<button class="btn block" data-act="fmDel" style="margin-top:14px;color:var(--neg)">${T("删除")}</button>`:''}</div>`}
+Object.assign(ACT,{
+  fmSeg(el){fm.v[el.dataset.k]=el.dataset.v;formSheet()},
+  fmPeople(el){const a=[...(fm.v[el.dataset.k]||[])],id=el.dataset.id,i=a.indexOf(id);if(i<0)a.push(id);else a.splice(i,1);fm.v[el.dataset.k]=a;formSheet()},
+  fmSave(){const err=fm.check&&fm.check(fm.v);if(err)return toast(err);fm.save(fm.v);fm=null;save();closeSheet();render();buzz(8)},
+  fmDel(){if(!confirm(T("确定删除？")))return;fm.del();fm=null;save();closeSheet();render()},
+});
+document.addEventListener('input',ev=>{const el=ev.target;if(fm&&el.dataset.fm){fm.v[el.dataset.fm]=el.value}});
+document.addEventListener('change',ev=>{const el=ev.target;if(fm&&el.dataset.fm&&el.tagName==='SELECT'){fm.v[el.dataset.fm]=el.value;formSheet()}});
+const upsertItem=(t,id,patch)=>{t.items=t.items||[];let x=id&&t.items.find(i=>i.id===id);if(!x){x={id:uid(),added:today(),by:S.me[t.id]||null};t.items.push(x)}Object.assign(x,patch,{updatedAt:now()});return x};
+const delItem=(t,id)=>{const x=(t.items||[]).find(i=>i.id===id);if(x){x.deleted=true;x.updatedAt=now()}};
+/* ---- 日历 + 家务 ---- */
+function openEv(id){const t=trip(),x=id&&evs(t).find(i=>i.id===id);
+  openForm({title:x?T("编辑"):T("加一个日子"),v:x?{...x}:{kind:'bday',rep:'yearly',date:today(),remind:'1',who:[]},
+    fields:[{k:'kind',type:'seg',label:T("什么日子"),opts:EVK.map(([k,i,l])=>[k,i+' '+l])},
+      {k:'name',label:T("名字"),ph:T("例如：妈妈生日、牙医、儿子考试")},
+      {k:'date',type:'date',label:T("日期")},
+      {k:'year',type:'number',label:T("出生年份（可以不填，会显示几岁）"),ph:'1965',show:v=>v.kind==='bday'},
+      {k:'rep',type:'select',label:T("重复"),opts:[['none',T("不重复")],['yearly',T("每年")],['monthly',T("每月")],['weekly',T("每星期")]]},
+      {k:'remind',type:'select',label:T("提前提醒"),opts:[['0',T("当天")],['1',T("前 1 天")],['3',T("前 3 天")],['7',T("前 1 星期")]]},
+      {k:'who',type:'people',label:T("跟谁有关（会提醒他们）"),hint:T("不选就提醒全部人")}],
+    check:v=>!String(v.name||'').trim()?T("写一下名字"):!v.date?T("选一下日期"):'',
+    save:v=>upsertItem(t,x&&x.id,{status:'ev',kind:v.kind,name:String(v.name).trim().slice(0,40),date:v.date,year:v.kind==='bday'&&+v.year>1900?+v.year:null,rep:v.rep,remind:+v.remind||0,who:v.who||[]}),
+    del:x?()=>delItem(t,x.id):null})}
+function openChore(id){const t=trip(),x=id&&chores(t).find(i=>i.id===id),M=activeM(t);
+  openForm({title:x?T("编辑家务"):T("加一个家务"),v:x?{...x}:{name:'',icon:'🗑️',every:'day',people:M.map(m=>m.id),start:today()},
+    fields:[{k:'icon',type:'seg',label:T("图标"),opts:['🗑️','🍽️','🧺','🧹','🐶','🪴','🛒','🚗'].map(e=>[e,e])},
+      {k:'name',label:T("做什么"),ph:T("例如：倒垃圾、洗碗、喂狗")},
+      {k:'every',type:'seg',label:T("多久换人"),opts:[['day',T("每天换")],['week',T("每星期换")]]},
+      {k:'people',type:'people',order:true,label:T("谁轮（按的顺序就是轮的顺序）")}],
+    check:v=>!String(v.name||'').trim()?T("写一下做什么"):!(v.people||[]).length?T("至少选一个人"):'',
+    save:v=>upsertItem(t,x&&x.id,{status:'chore',name:String(v.name).trim().slice(0,30),icon:v.icon,every:v.every,people:v.people,start:x&&x.every===v.every&&String(x.people)===String(v.people)?x.start:today(),log:x?x.log||{}:{}}),
+    del:x?()=>delItem(t,x.id):null})}
+function calView(t){const up=upcoming(t,60),me=S.me[t.id],ch=chores(t);
+  const evRow=u=>`<div class="row" data-act="${u.type==='car'?'carEdit':'evEdit'}" data-id="${u.x.id}"><div class="ico" style="font-size:20px">${u.ic}</div><div class="mid"><div class="t">${esc(u.name)}${u.sub?` <span class="mut small" style="font-weight:400">${u.sub}</span>`:''}</div><div class="s ${u.n<=1?'neg':''}">${whenTxt(u.d)}${u.type==='ev'&&(u.x.who||[]).length?' · '+u.x.who.map(id=>esc(mname(t,id))).join('、'):''}</div></div></div>`;
+  const chRow=x=>{const w=choreWho(x),done=choreDone(x);return `<div class="row" data-act="choreEdit" data-id="${x.id}"><div class="ico" style="font-size:20px">${x.icon||'🧹'}</div><div class="mid"><div class="t">${esc(x.name)}</div><div class="s">${x.every==='week'?T("这星期轮到 {0}",esc(mname(t,w))):T("今天轮到 {0}",esc(mname(t,w)))}${w===me?` <b class="pos">· ${T("是你")}</b>`:''}</div></div>${done?`<span class="pos small" style="font-weight:700">✓ ${T("做好了")}</span>`:`<button class="btn sm primary" data-act="choreDone" data-id="${x.id}" style="color:#fff">✓ ${T("做好了")}</button>`}</div>`};
+  return `<div class="card"><div style="display:flex;align-items:center;justify-content:space-between"><h3 style="margin:0">${T("📅 接下来的日子")}</h3><button class="btn sm primary" data-act="evEdit" style="color:#fff">＋ ${T("加日子")}</button></div>
+    ${up.length?`<div class="list" style="margin-top:10px">${up.map(evRow).join('')}</div>`:`<p class="mut small" style="margin:10px 2px 0">${T("生日、看医生、孩子考试……加进来，前一天会提醒全家。")}</p>`}</div>
+   <div class="card"><div style="display:flex;align-items:center;justify-content:space-between"><h3 style="margin:0">${T("🧹 家务轮值")}</h3><button class="btn sm" data-act="choreEdit">＋ ${T("加家务")}</button></div>
+    ${ch.length?`<div class="list" style="margin-top:10px">${ch.map(chRow).join('')}</div>`:`<p class="mut small" style="margin:10px 2px 0">${T("倒垃圾、洗碗、喂狗……自动轮流，每天早上提醒轮到的人。")}</p>`}</div>`}
+/* ---- 车子 ---- */
+function openCar(id){const t=trip(),x=id&&cars(t).find(i=>i.id===id);
+  openForm({title:x?T("编辑车子"):T("加一辆车"),v:x?{...x}:{name:'',plate:'',ins:'',tax:'',svc:'',svcKm:''},
+    fields:[{k:'name',label:T("车子"),ph:T("例如：Myvi、爸爸的车")},{k:'plate',label:T("车牌（可以不填）"),ph:'WXX 1234'},
+      {k:'ins',type:'date',label:T("保险到期")},{k:'tax',type:'date',label:T("路税到期")},
+      {k:'svc',type:'date',label:T("下次保养日期")},{k:'svcKm',type:'number',label:T("下次保养里程（km，可以不填）"),ph:'45000'}],
+    check:v=>!String(v.name||'').trim()?T("写一下是哪辆车"):'',
+    save:v=>upsertItem(t,x&&x.id,{status:'car',name:String(v.name).trim().slice(0,30),plate:String(v.plate||'').trim().slice(0,15),ins:v.ins||'',tax:v.tax||'',svc:v.svc||'',svcKm:+v.svcKm||null}),
+    del:x?()=>delItem(t,x.id):null})}
+function carSpend(t,c,m){const re=new RegExp(`${FUELRE.source}|${c.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}${c.plate?'|'+c.plate.replace(/\s/g,'\\s*'):''}`,'i');
+  let fuel=0,other=0;for(const e of live(t))if(e.type!=='payment'&&!e.income&&ym(e.date)===m&&(e.category==='transport'||re.test(e.title))){if(FUELRE.test(e.title))fuel+=baseTotal(e,t);else if(/保养|service|servis|修|repair|tayar|tyre|轮胎|洗车|car wash|parking|停车|toll|过路费|plus/i.test(e.title))other+=baseTotal(e,t)}
+  return{fuel,other}}
+function carView(t){const L=cars(t),m=thisMonth();
+  return (L.length?L.map(c=>{const s=carSpend(t,c,m);return `<div class="card"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:28px">🚗</span><div style="flex:1"><h3 style="margin:0">${esc(c.name)}</h3>${c.plate?`<div class="mut small">${esc(c.plate)}</div>`:''}</div><button class="btn sm" data-act="carEdit" data-id="${c.id}">${T("编辑")}</button></div>
+     <div class="list" style="margin-top:10px">${CARD.map(([k,l])=>{const d=c[k];const n=d?dDiff(d):null;return `<div class="mrow"><span class="n">${l}</span>${d?`<span class="${n<=30?'neg':'mut'}" style="font-weight:${n<=30?700:400}">${whenTxt(d)}</span>`:`<span class="mut small">${T("还没填")}</span>`}</div>`}).join('')}
+      ${c.svcKm?`<div class="mrow"><span class="n">${T("保养里程")}</span><span class="mut">${c.svcKm.toLocaleString()} km</span></div>`:''}</div>
+     <div class="stat4" style="margin-top:10px"><div><span class="mut small">${T("这个月油钱")}</span><b>${fB(s.fuel,t)}</b></div><div><span class="mut small">${T("保养 / 停车 / 过路")}</span><b>${fB(s.other,t)}</b></div></div>
+     <div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" style="flex:1" data-act="carFuel" data-id="${c.id}">⛽ ${T("记油钱")}</button><button class="btn" style="flex:1" data-act="carSvc" data-id="${c.id}">🔧 ${T("保养做好了")}</button></div></div>`}).join('')
+   :`<div class="empty"><p>🚗<br>${T("保险、路税快到期会提前一个月提醒，油钱和保养也会帮你算。")}</p></div>`)+
+   `<button class="btn block big" data-act="carEdit">＋ ${T("加一辆车")}</button>`}
+/* ---- 差一样就能煮：把缺的加进购物清单 ---- */
+const INGN={egg:[T("鸡蛋")],tomato:[T("番茄")],greens:[T("青菜")],tofu:[T("豆腐")],chicken:[T("鸡肉")],pork:[T("猪肉")],beef:[T("牛肉")],fish:[T("鱼")],prawn:[T("虾")],onion:[T("洋葱")],potato:[T("马铃薯")],carrot:[T("红萝卜")],cabbage:[T("包菜")],milk:[T("牛奶")],bread:[T("面包")],mushroom:[T("蘑菇")],cucumber:[T("黄瓜")],banana:[T("香蕉")],cheese:[T("芝士")],noodle:[T("面条")],eggplant:[T("茄子")],longbean:[T("长豆")]};
+function almostRecipes(t){const stock=inStock(t),li=LANG==='en'?1:LANG==='ms'?2:0,want=new Set(shopItems(t).filter(x=>x.status==='list').map(x=>norm(x.name)));
+  return RECIPES.map(([nm,need])=>{const miss=need.filter(k=>!stock.some(x=>ING[k].test(x.name)));return need.length>=2&&miss.length===1?{name:nm[li],miss:miss[0],missName:(INGN[miss[0]]||[miss[0]])[0]}:null})
+   .filter(r=>r&&!want.has(norm(r.missName))).slice(0,3)}
+Object.assign(ACT,{
+  evEdit(el){openEv(el.dataset.id)},
+  choreEdit(el){openChore(el.dataset.id)},
+  carEdit(el){openCar(el.dataset.id)},
+  choreDone(el){const t=trip(),x=chores(t).find(i=>i.id===el.dataset.id);if(!x)return;x.log=x.log||{};x.log[x.every==='week'?weekKey(today()):today()]=S.me[t.id]||1;
+    const keys=Object.keys(x.log).sort();if(keys.length>60)for(const k of keys.slice(0,keys.length-60))delete x.log[k];
+    x.updatedAt=now();save();render();buzz();toast(T("👍 辛苦了"))},
+  carFuel(el){const t=trip(),c=cars(t).find(i=>i.id===el.dataset.id);if(!S.me[t.id])return toast(T("👋 先在上面选一下你是谁"));openEditor(null);ed.title=T("油钱")+(c?' · '+c.name:'');ed.category='transport';renderEditor()},
+  carSvc(el){const t=trip(),c=cars(t).find(i=>i.id===el.dataset.id);if(!c)return;const nx=new Date();nx.setMonth(nx.getMonth()+6);c.svc=ymdOf(nx);c.updatedAt=now();save();
+    if(!S.me[t.id]){render();return toast(T("已更新下次保养日期"))}openEditor(null);ed.title=T("保养")+' · '+c.name;ed.category='transport';renderEditor();toast(T("下次保养改成 {0}",c.svc))},
+  almostAdd(el){const t=trip(),n=addToList(t,[el.dataset.n]);save();render();toast(n?T("已加进购物清单：{0}",el.dataset.n):T("购物清单里已经有了"));buzz(8)},
+});
 /* ================= WhatsApp 记账：在 WhatsApp 发「午餐 12」就记进这个账本 ================= */
 let waSt={},waTm=0;
 function waCard(t){if(!LIFE(t)&&!BIZ(t))return'';const me=S.me[t.id],st=waSt[t.id];
