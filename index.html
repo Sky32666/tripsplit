@@ -315,6 +315,10 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .walletbtn .ic{color:var(--pri);flex:none}.walletbtn>span:nth-of-type(1){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.walletbtn .mut{margin-left:auto;font-weight:400;font-size:11.5px;white-space:nowrap;flex:none}
 .shoprow.off .mid,.shoprow.off b{opacity:.45}.wisel{border:0;background:var(--chip);border-radius:8px;font-size:12px;padding:3px 4px;margin-top:4px;color:inherit;max-width:120px}
 .rptbtn{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px}.rpt .fbig{font-size:34px;font-weight:800;margin:2px 0 4px}
+.ctrgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ctr{position:relative}
+.ctrbig{width:100%;min-height:110px;border:0;border-radius:16px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px;color:inherit;font:inherit}
+.ctrbig:active{transform:scale(.97);background:color-mix(in srgb,var(--pri) 12%,var(--card))}.ctrbig .e{font-size:26px}.ctrbig .nm{font-size:13px;font-weight:600;text-align:center}.ctrbig b{font-size:28px;color:var(--pri)}
+.ctrminus{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:var(--chip);color:inherit;font-size:18px;line-height:1}
 .recipe .mid{flex:1;min-width:0}.recipe .t{font-weight:600}.recipe .s{font-size:12.5px;color:var(--mut)}
 
 </style>
@@ -325,7 +329,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=14"></script>
+<script src="i18n.js?v=15"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -829,7 +833,7 @@ function _tripView(t){
   <div class="ptr" id="ptr">${T("↓ 下拉刷新")}</div>`;
 }
 function listView(t){
-  return `<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜账单、备注、人名")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label></div>
+  return `${counterBtn(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜账单、备注、人名")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label></div>
   ${LIFE(t)||BIZ(t)?`<label class="walletbtn">${ic('wallet',18)}<span>${BIZ(t)?T("导入 TNG 收款截图"):T("导入电子钱包截图")}</span><span class="mut small">${BIZ(t)?'DuitNow QR ›':'TNG · Grab · Boost ›'}</span><input type="file" accept="image/*" multiple id="wallet-in" hidden></label>`:''}
   <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">${T("全部")}</button>${(BIZ(t)?[['__in','💰',T("收入")],['__out','🧾',T("支出")],...(live(t).some(e=>e.capital)?[['capital','💼',T("投资")]]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:LIFE(t)?LIFE_CATS.filter(c=>live(t).some(e=>e.category===c[0])):CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
   <div id="explist" class="${animNext?'anim':''}">${listItems(t)}</div>`;
@@ -1004,7 +1008,7 @@ function _bizStats(t){
   const tot=ms.reduce((a,m)=>a+shareOf(t,m.id),0)||1;
   const ppl=ms.length>1?`<div class="card"><h3>${T("🤝 每个人分到的利润")}</h3>${ms.map(m=>`<div class="mrow">${av(t,m.id)}<div class="n">${esc(m.name)} <span class="mut small">${T("股份 {0}%",Math.round(shareOf(t,m.id)/tot*100))}</span></div><b class="${(gain[m.id]||0)<0?'neg':'pos'}">${fB(gain[m.id]||0,t)}</b></div>`).join('')}<p class="mut small" style="margin:6px 2px 0">${T("每笔收入、支出按当时选的分法算。谁该转钱给谁，看「🤝 分账」。")}</p></div>`:'';
   return `<div class="card"><div class="stat4"><div><span class="mut small">${T("营业额")}</span><b class="pos">${fB(inc,t)}</b></div><div><span class="mut small">${T("成本")}</span><b class="neg">${fB(cost,t)}</b></div><div><span class="mut small">${T("利润")}</span><b class="${profit<0?'neg':''}">${fB(profit,t)}</b></div><div><span class="mut small">${T("利润率")}</span><b>${inc?Math.round(profit/inc*100)+'%':'—'}</b></div>${(z=>z.prior?`<div style="grid-column:1/-1"><span class="mut small">${T("🎁 本钱里 {0} 是之前赚的，连它一共",fB(z.prior,t))}</span><b class="${z.net<0?'neg':'pos'}">${fB(z.net,t)}</b></div>`:'')(bizSum(t))}</div></div>
-  ${capCard}${prodsCard(t)}${ppl}
+  ${capCard}${sellCard(t)}${prodsCard(t)}${ppl}
   <div class="card"><h3>${T("每天赚多少")}</h3><div class="days">${dayBars}</div><p class="mut small" style="margin:4px 2px 0">${T("红色是那天亏本")}</p></div>
   ${cost?`<div class="card"><h3>${T("钱花在哪")}</h3><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${donut}<div class="legend" style="flex:1;min-width:150px">${legend}</div></div></div>`:''}`;
 }
@@ -1186,7 +1190,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=46;
+const APP_VER=47;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2462,6 +2466,50 @@ Object.assign(ACT,{
     toast(T("已删除"),()=>{d.deleted=false;d.updatedAt=now();save();render();goalHist(gid)})},
 });
 document.addEventListener('input',ev=>{const el=ev.target;if(gl&&el.dataset.gl)gl[el.dataset.gl]=el.value;if(dp&&el.dataset.dp)dp[el.dataset.dp]=el.value});
+/* ================= 摆摊：开档计数（每卖一份点一下）→ 收档记一笔；统计每样卖多少、赚多少、下次准备多少 ================= */
+const ctrAll=()=>{try{return JSON.parse(localStorage.getItem('lvzhang.ctr')||'{}')}catch{return{}}};
+const ctrOf=t=>{const c=ctrAll()[t.id];return c&&c.date===today()?c:{date:today(),n:{}}};
+const ctrPut=(t,c)=>{const a=ctrAll();a[t.id]=c;localStorage.setItem('lvzhang.ctr',JSON.stringify(a))};
+const pPrice=(t,p)=>toMinor(p.price||0,t.base);
+function counterBtn(t){if(!BIZ(t)||!(t.products||[]).length)return'';const c=ctrOf(t),n=Object.values(c.n).reduce((a,v)=>a+v,0);
+  return `<button class="btn primary block big" data-act="ctrOpen" style="margin-bottom:12px">${ic('store',18)} ${n?T("开档中 · 已卖 {0} 份",n):T("开档计数")}</button>`}
+function openCounter(){const t=trip(),c=ctrOf(t),ps=t.products||[],tot=ps.reduce((a,p)=>a+(c.n[p.id]||0)*pPrice(t,p),0);
+  const tng=live(t).filter(e=>e.income&&e.date===today()&&e.src==='hook').reduce((a,e)=>a+baseTotal(e,t),0);
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("收起")}</button><b>${T("开档计数")}</b><span style="width:44px"></span></div>
+  <div class="sheet-body"><p class="mut small" style="margin:0 2px 10px">${T("每卖出一份点一下，点错了按 −。手机锁屏也不会丢。")}</p>
+   <div class="ctrgrid">${ps.map(p=>`<div class="ctr"><button class="ctrbig" data-act="ctrAdd" data-id="${p.id}"><span class="e">${esc(p.emoji||'')}</span><span class="nm">${esc(p.name)}</span><b>${c.n[p.id]||0}</b></button><button class="ctrminus" data-act="ctrSub" data-id="${p.id}">−</button></div>`).join('')}</div>
+   <div class="card" style="margin-top:12px;background:var(--bg)"><div class="mrow"><div class="n">${T("按售价算，今天卖了")}</div><b>${fB(tot,t)}</b></div>
+    ${tng?`<div class="mrow"><div class="n">${T("其中 TNG 自动记了")}</div><b>${fB(tng,t)}</b></div><div class="mrow"><div class="n">${T("现金大约")}</div><b>${fB(Math.max(0,tot-tng),t)}</b></div>`:''}</div>
+   <button class="btn primary block big" data-act="ctrClose" ${tot?'':'disabled'} style="margin-top:12px">${tng?T("收档：记份数，再加现金 {0}",fB(Math.max(0,tot-tng),t)):T("收档：记成营业额 {0}",fB(tot,t))}</button>
+   <button class="btn ghost block" data-act="ctrReset" style="margin-top:6px">${T("清零重来")}</button></div>`)}
+Object.assign(ACT,{
+  ctrOpen(){openCounter()},
+  ctrAdd(el){const t=trip(),c=ctrOf(t);c.n[el.dataset.id]=(c.n[el.dataset.id]||0)+1;ctrPut(t,c);buzz(8);openCounter()},
+  ctrSub(el){const t=trip(),c=ctrOf(t);c.n[el.dataset.id]=Math.max(0,(c.n[el.dataset.id]||0)-1);ctrPut(t,c);openCounter()},
+  ctrReset(){const t=trip();if(!confirm(T("把今天的计数清零？")))return;ctrPut(t,{date:today(),n:{}});openCounter()},
+  ctrClose(){const t=trip(),c=ctrOf(t),me=S.me[t.id],ps=t.products||[];if(!me)return toast(T("👋 先在上面选一下你是谁"));
+    const sold=Object.fromEntries(Object.entries(c.n).filter(([,v])=>v>0)),tot=ps.reduce((a,p)=>a+(sold[p.id]||0)*pPrice(t,p),0);
+    const tng=live(t).filter(e=>e.income&&e.date===today()&&e.src==='hook').reduce((a,e)=>a+baseTotal(e,t),0),amt=Math.max(0,tot-tng);
+    const tp=bizTemplate(true),n=Object.values(sold).reduce((a,v)=>a+v,0);
+    const e={id:uid(),createdAt:now(),...JSON.parse(JSON.stringify(tp)),amount:amt,payers:Object.fromEntries(Object.keys(tp.payers).map(k=>[k,amt])),
+      title:tng?T("现金营业额（共卖 {0} 份）",n):T("营业额（共卖 {0} 份）",n),category:'sales',date:today(),note:ps.filter(p=>sold[p.id]).map(p=>`${p.name} × ${sold[p.id]}`).join(' · '),sold,soldValue:tot,updatedAt:now(),by:me,createdBy:me};
+    t.expenses.push(e);flashIds.add(e.id);ctrPut(t,{date:today(),n:{}});save();closeSheet();view.tab='list';render();buzz();toast(T("已记下：卖了 {0} 份",n));
+    pushExpense(t,e,T("记了一笔"))},
+});
+// 统计：每样卖了多少、赚多少，下次准备多少（看最近 4 次有计数的开档日）
+function sellCard(t){if(!BIZ(t))return'';const ps=t.products||[];if(!ps.length)return'';
+  const ev=live(t).filter(e=>e.sold&&e.income).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!ev.length)return `<div class="card"><h3>${T("卖得怎么样")}</h3><p class="mut small" style="margin:0">${T("开档时用「开档计数」点一下卖出的份数，这里就会显示哪样最好卖、哪样最赚，还有下次大概要准备多少。")}</p></div>`;
+  const byDay=new Map();for(const e of ev){const d=byDay.get(e.date)||{};for(const[k,v]of Object.entries(e.sold))d[k]=(d[k]||0)+v;byDay.set(e.date,d)}
+  const days=[...byDay.keys()],last=days.slice(-4);
+  const rows=ps.map(p=>{const q=days.reduce((a,d)=>a+(byDay.get(d)[p.id]||0),0),lq=last.map(d=>byDay.get(d)[p.id]||0),avg=lq.reduce((a,v)=>a+v,0)/last.length,mx=Math.max(0,...lq),
+    unit=pPrice(t,p)-Math.round(prodCost(p,t));return{p,q,rev:q*pPrice(t,p),gain:q*unit,avg,mx,prep:Math.ceil(Math.max(avg*1.1,avg+1))}}).filter(r=>r.q).sort((a,b)=>b.gain-a.gain);
+  const best=[...rows].sort((a,b)=>b.q-a.q)[0],top=rows[0];
+  return `<div class="card"><h3>${T("卖得怎么样")} <span class="mut small" style="font-weight:500">${T("· {0} 次开档",days.length)}</span></h3>
+   ${rows.map(r=>`<div class="mrow"><span class="pc-ic" style="width:36px;height:36px">${esc(r.p.emoji||'')||ic('cup',18)}</span><div class="n">${esc(r.p.name)}<div class="mut small">${T("卖了 {0}{1} · 营业额 {2}",r.q,esc(r.p.unit||T("份")),fB(r.rev,t))}</div></div><div style="text-align:right"><span class="mut small">${T("赚")}</span><br><b class="${r.gain<0?'neg':'pos'}">${fB(r.gain,t)}</b></div></div>`).join('')}
+   ${best?`<p class="small" style="margin:10px 2px 0">${T("最好卖：{0}；最赚钱：{1}",esc(best.p.name),esc(top.p.name))}</p>`:''}
+   <div class="mut small" style="margin:12px 2px 4px">${T("下次大概准备（最近 {0} 次平均，多备一成）",last.length)}</div>
+   <div class="chips" style="flex-wrap:wrap">${rows.map(r=>`<span class="chip">${esc(r.p.name)} ${r.prep}${esc(r.p.unit||T("份"))}</span>`).join('')}</div></div>`}
 // 统计页：钱花在哪里（按商家）
 function merchCard(t,ex){const by=new Map();
   const gen=genTitles();
