@@ -949,7 +949,17 @@ en:{
 "已加成固定账单": "Added as a fixed bill",
 "🔍 正在识别账单…": "🔍 Reading the bill…",
 "没认出是哪一家的账单，请手动填写": "Couldn't tell which company this bill is from. Please fill it in.",
-"✓ 已填好：{0}": "✓ Filled in: {0}"
+"✓ 已填好：{0}": "✓ Filled in: {0}",
+"导入 TNG 收款截图": "Import TNG payment screenshots",
+"导入收款": "Import payments received",
+"认出 {0} 笔。收到的钱已勾选，会记成营业额；付出去的和已经导入过的没勾。": "Found {0}. Money received is ticked and will be recorded as sales. Payments out and ones already imported are unticked.",
+"每天合成一笔": "One entry per day",
+"每笔分开记": "Each one separately",
+"收款": "Received",
+"收款 {0}，成本 {1}": "Received {0}, costs {1}",
+"{0} 收款（{1} 笔）": "{0} payments ({1})",
+"已导入 {0} 笔收款，共 {1}": "Imported {0} payments, {1} in total",
+"{0} 导入了 {1} 笔收款，共 {2}": "{0} imported {1} payments, {2} in total"
 },
 ms:{
 "账本": "buku",
@@ -1899,5 +1909,15 @@ ms:{
 "已加成固定账单": "Ditambah sebagai bil tetap",
 "🔍 正在识别账单…": "🔍 Membaca bil…",
 "没认出是哪一家的账单，请手动填写": "Tidak dapat kenal pasti syarikat bil ini. Sila isi sendiri.",
-"✓ 已填好：{0}": "✓ Diisi: {0}"
+"✓ 已填好：{0}": "✓ Diisi: {0}",
+"导入 TNG 收款截图": "Import tangkapan skrin bayaran TNG",
+"导入收款": "Import bayaran diterima",
+"认出 {0} 笔。收到的钱已勾选，会记成营业额；付出去的和已经导入过的没勾。": "{0} dijumpai. Wang diterima sudah ditanda dan akan direkod sebagai jualan. Bayaran keluar dan yang sudah diimport tidak ditanda.",
+"每天合成一笔": "Satu rekod sehari",
+"每笔分开记": "Setiap satu berasingan",
+"收款": "Diterima",
+"收款 {0}，成本 {1}": "Diterima {0}, kos {1}",
+"{0} 收款（{1} 笔）": "Bayaran {0} ({1})",
+"已导入 {0} 笔收款，共 {1}": "{0} bayaran diimport, jumlah {1}",
+"{0} 导入了 {1} 笔收款，共 {2}": "{0} mengimport {1} bayaran, jumlah {2}"
 }};

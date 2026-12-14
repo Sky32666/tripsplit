@@ -324,7 +324,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=9"></script>
+<script src="i18n.js?v=10"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -829,7 +829,7 @@ function _tripView(t){
 }
 function listView(t){
   return `<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜账单、备注、人名")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label></div>
-  ${LIFE(t)?`<label class="walletbtn">${ic('wallet',18)}<span>${T("导入电子钱包截图")}</span><span class="mut small">TNG · Grab · Boost ›</span><input type="file" accept="image/*" multiple id="wallet-in" hidden></label>`:''}
+  ${LIFE(t)||BIZ(t)?`<label class="walletbtn">${ic('wallet',18)}<span>${BIZ(t)?T("导入 TNG 收款截图"):T("导入电子钱包截图")}</span><span class="mut small">${BIZ(t)?'DuitNow QR ›':'TNG · Grab · Boost ›'}</span><input type="file" accept="image/*" multiple id="wallet-in" hidden></label>`:''}
   <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">${T("全部")}</button>${(BIZ(t)?[['__in','💰',T("收入")],['__out','🧾',T("支出")],...(live(t).some(e=>e.capital)?[['capital','💼',T("投资")]]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:LIFE(t)?LIFE_CATS.filter(c=>live(t).some(e=>e.category===c[0])):CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
   <div id="explist" class="${animNext?'anim':''}">${listItems(t)}</div>`;
 }
@@ -1185,7 +1185,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=41;
+const APP_VER=42;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2163,7 +2163,7 @@ function parseWallet(text){
     const near=[i-1,i-2,i+1,i-3].filter(k=>k>=0&&k<L.length&&!used.has(k));
     let gen=W_GENERIC.test(name)||!/[a-z一-鿿]{2,}/i.test(name)||wDate(name)?name:'';
     if(gen||!name){name='';for(const k of near){const x=L[k];if(W_AMT.test(x)||wDate(x)||W_NOISE.test(x)||W_GENERIC.test(x))continue;if(/[a-z一-鿿]{2,}/i.test(x)&&x.length<=48){name=x;used.add(k);break}}}
-    name=name.replace(/^(?:duitnow qr|duitnow|payment to|pay to|bayaran kepada|transfer to|pindahan ke)\s*[:\-–]?\s*/i,'').replace(/\s*[>›»]+$/,'').trim();
+    name=name.replace(/^(?:received from|receive from|terima daripada|diterima daripada|transfer from|duitnow qr|duitnow|payment to|pay to|bayaran kepada|transfer to|pindahan ke)\s*[:\-–]?\s*/i,'').replace(/\s*[>›»]+$/,'').trim();
     // 日期：这一行或附近 2 行，找不到就用往上最近的日期标题
     // 日期：同一行 → 紧接着的「日期+时间」行（TNG 那种每笔下面有时间）→ 往上最近的日期标题 → 往下找
     const TM=/\b\d{1,2}[:.]\d{2}\b/;let d=wDate(l);
@@ -2172,7 +2172,8 @@ function parseWallet(text){
     if(!d)for(let k=i+1;k<L.length;k++)if(dates[k]){d=dates[k];break}
     const ctx=[L[i-2],L[i-1],l,L[i+1]].filter(Boolean).join(' ');
     const incoming=/^[+]/.test(sign)||(!/[\-−–]/.test(sign)&&W_IN.test(ctx));
-    out.push({name:(name||wallet||T("钱包付款")).slice(0,40),amount:v,date:d||today(),incoming,wallet});
+    let tm=null;for(const k of [i,i+1,i+2,i-1])if(!tm&&k>=0&&k<L.length&&(k===i||!W_AMT.test(L[k]))){const q=L[k].match(/\b(\d{1,2})[:.](\d{2})\s*(am|pm)?\b/i);if(q){let h=+q[1];if(q[3]&&/pm/i.test(q[3])&&h<12)h+=12;if(q[3]&&/am/i.test(q[3])&&h===12)h=0;if(h<24)tm=pad2(h)+':'+q[2]}}
+    out.push({name:(name||wallet||T("钱包付款")).slice(0,40),amount:v,date:d||today(),time:tm,incoming,wallet});
   });
   return out}
 // 类别：先看这个账本里同名的旧账单用什么类别，再按常见商家猜
@@ -2188,30 +2189,33 @@ const normM=s=>String(s||'').toLowerCase().replace(/[^a-z0-9一-鿿]+/g,' ').tri
 function guessCat(t,name){const k=normM(name);if(k){const old=[...live(t)].reverse().find(e=>e.type!=='payment'&&normM(e.title)===k);if(old&&LIFE_CATS.some(c=>c[0]===old.category))return old.category}
   for(const[re,c]of MERCH)if(re.test(name))return c;return 'other'}
 let wi=null;
+const txKey=r=>[r.date,r.time||'',r.amount.toFixed(2),r.incoming?'+':'-',normM(r.name)].join('|');
 async function importWallet(files){const t=trip();if(!t||!files.length)return;if(!S.me[t.id])return toast(T("👋 先在上面选一下你是谁"));
-  wi={rows:[],status:'reading',n:0,total:files.length,personal:activeM(t).length>1,wallets:new Set()};renderWallet();
+  const biz=BIZ(t);wi={rows:[],status:'reading',n:0,total:files.length,personal:!biz&&activeM(t).length>1,biz,group:true,wallets:new Set()};renderWallet();
+  const known=new Set(live(t).flatMap(e=>e.txKeys||[]));
   _ocrProg=p=>{const el=$('#scan-prog');if(el)el.style.width=Math.round(((wi?wi.n:0)+p)/(wi?wi.total:1)*100)+'%'};
   const seen=new Set();
   for(const f of files){if(!wi)return;let rows=[];
     try{rows=parseWallet(await ocr(f,'eng'))}catch(e){console.warn(e);wi.status='fail';renderWallet();return toast(T("识别失败（需要联网下载识别模型），请手动填写"))}
-    for(const r of rows){const key=r.date+'|'+r.amount.toFixed(2)+'|'+normM(r.name);if(seen.has(key))continue;seen.add(key); // 截图有重叠时同一笔只算一次
-      const dup=live(t).some(e=>e.type!=='payment'&&e.date===r.date&&Math.abs(fromMinor(baseTotal(e,t),t.base)-r.amount)<0.005);
+    for(const r of rows){const key=txKey(r);if(seen.has(key))continue;seen.add(key); // 截图有重叠时同一笔只算一次
+      const dup=known.has(key)||(!biz&&live(t).some(e=>e.type!=='payment'&&e.date===r.date&&Math.abs(fromMinor(baseTotal(e,t),t.base)-r.amount)<0.005));
       if(r.wallet)wi.wallets.add(r.wallet);
-      wi.rows.push({...r,cat:guessCat(t,r.name),dup,on:!r.incoming&&!dup})}
+      wi.rows.push(biz?{...r,key,cat:r.incoming?'sales':'stock',dup,on:r.incoming&&!dup}:{...r,key,cat:guessCat(t,r.name),dup,on:!r.incoming&&!dup})}
     wi.n++;if(wi)renderWallet()}
-  if(!wi)return;wi.status='done';wi.rows.sort((a,b)=>b.date.localeCompare(a.date));renderWallet();buzz(15)}
+  if(!wi)return;wi.status='done';wi.rows.sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||'')));renderWallet();buzz(15)}
 function renderWallet(){const t=trip();if(!wi)return;const on=wi.rows.filter(r=>r.on),sum=on.reduce((a,r)=>a+r.amount,0);
   const reading=wi.status==='reading';
-  openSheet(`<div class="sheet-head"><button data-act="wiClose">${T("取消")}</button><b>${T("导入电子钱包记录")}</b><button class="go" data-act="wiSave" ${on.length&&!reading?'':'disabled'}>${T("导入 {0} 笔",on.length)}</button></div>
+  openSheet(`<div class="sheet-head"><button data-act="wiClose">${T("取消")}</button><b>${wi.biz?T("导入收款"):T("导入电子钱包记录")}</b><button class="go" data-act="wiSave" ${on.length&&!reading?'':'disabled'}>${T("导入 {0} 笔",on.length)}</button></div>
   <div class="sheet-body">
    ${reading?`<div class="banner small">${T("正在手机上识别第 {0} / {1} 张截图…（第一次要下载识别模型）",wi.n+1,wi.total)}<div class="prog"><i id="scan-prog" style="width:${Math.round(wi.n/wi.total*100)}%"></i></div></div>`:''}
    ${!reading&&!wi.rows.length?`<div class="empty"><p>${T("没认出交易记录")}<br><span class="small">${T("请截「交易记录 / Transaction history」那一页，金额要看得到 RM。")}</span></p></div>`:''}
-   ${wi.rows.length?`<p class="mut small" style="margin:0 2px 10px">${T("认出 {0} 笔。请核对：点一笔可以取消勾选，类别可以改。收入、充值和可能重复的已经帮你取消了。",wi.rows.length)}</p>
+   ${wi.rows.length?`<p class="mut small" style="margin:0 2px 10px">${wi.biz?T("认出 {0} 笔。收到的钱已勾选，会记成营业额；付出去的和已经导入过的没勾。",wi.rows.length):T("认出 {0} 笔。请核对：点一笔可以取消勾选，类别可以改。收入、充值和可能重复的已经帮你取消了。",wi.rows.length)}</p>
+   ${wi.biz?`<div class="seg" style="margin-bottom:10px"><button class="${wi.group?'on':''}" data-act="wiGroup" data-v="1">${T("每天合成一笔")}</button><button class="${wi.group?'':'on'}" data-act="wiGroup" data-v="0">${T("每笔分开记")}</button></div>`:''}
    ${wi.personal?`<div class="seg" style="margin-bottom:10px"><button class="${wi.personal===true?'on':''}" data-act="wiSplit" data-v="me">${T("算我自己的")}</button><button class="${wi.personal==='all'?'on':''}" data-act="wiSplit" data-v="all">${T("大家一起分")}</button></div>`:''}
    <div class="list">${wi.rows.map((r,i)=>`<div class="row shoprow ${r.on?'':'off'}"><span class="chk" data-act="wiTog" data-i="${i}" style="cursor:pointer;${r.on?'background:var(--pri);border-color:var(--pri)':''}">${r.on?ic('check',16):''}</span>
-     <div class="mid" data-act="wiTog" data-i="${i}" style="cursor:pointer"><div class="t">${esc(r.name)}</div><div class="s">${r.date.slice(5).replace('-','/')}${r.incoming?` · <span class="pos">${T("收入 / 充值")}</span>`:''}${r.dup?` · <span class="neg">${T("可能已记过")}</span>`:''}</div></div>
-     <div style="text-align:right;flex:none"><b class="${r.incoming?'pos':''}">${r.incoming?'+':''}${fB(toMinor(r.amount,t.base),t)}</b><br><select data-wi="${i}" class="wisel">${LIFE_CATS.map(([k,,n])=>`<option value="${k}" ${r.cat===k?'selected':''}>${n}</option>`).join('')}</select></div></div>`).join('')}</div>
-   <p class="mut small" style="margin:12px 2px 0">${T("已选 {0} 笔，共 {1}",on.length,fB(toMinor(sum,t.base),t))}</p>`:''}
+     <div class="mid" data-act="wiTog" data-i="${i}" style="cursor:pointer"><div class="t">${esc(r.name)}</div><div class="s">${r.date.slice(5).replace('-','/')}${r.time?' '+r.time:''}${r.incoming?` · <span class="pos">${wi.biz?T("收款"):T("收入 / 充值")}</span>`:''}${r.dup?` · <span class="neg">${T("可能已记过")}</span>`:''}</div></div>
+     <div style="text-align:right;flex:none"><b class="${r.incoming?'pos':''}">${r.incoming?'+':''}${fB(toMinor(r.amount,t.base),t)}</b><br><select data-wi="${i}" class="wisel">${(wi.biz?(r.incoming?BIZ_IN:BIZ_OUT):LIFE_CATS).map(([k,,n])=>`<option value="${k}" ${r.cat===k?'selected':''}>${n}</option>`).join('')}</select></div></div>`).join('')}</div>
+   <p class="mut small" style="margin:12px 2px 0">${wi.biz?T("收款 {0}，成本 {1}",fB(toMinor(on.filter(r=>r.incoming).reduce((a,r)=>a+r.amount,0),t.base),t),fB(toMinor(on.filter(r=>!r.incoming).reduce((a,r)=>a+r.amount,0),t.base),t)):T("已选 {0} 笔，共 {1}",on.length,fB(toMinor(sum,t.base),t))}</p>`:''}
    <label class="btn block" style="margin-top:12px">${T("＋ 再加截图")}<input type="file" accept="image/*" multiple id="wallet-more" hidden></label>
    <p class="mut small" style="margin-top:10px">${T("截图只在你的手机上识别，不会上传。")}</p>
   </div>`)}
@@ -2219,10 +2223,11 @@ Object.assign(ACT,{
   wiClose(){wi=null;closeSheet()},
   wiTog(el){const r=wi&&wi.rows[+el.dataset.i];if(!r)return;r.on=!r.on;renderWallet()},
   wiSplit(el){wi.personal=el.dataset.v==='me'?true:'all';renderWallet()},
-  wiSave(){const t=trip(),me=S.me[t.id],M=activeM(t).map(m=>m.id),rows=wi.rows.filter(r=>r.on);if(!rows.length||!me)return;
+  wiGroup(el){wi.group=el.dataset.v==='1';renderWallet()},
+  wiSave(){if(wi&&wi.biz)return wiSaveBiz();const t=trip(),me=S.me[t.id],M=activeM(t).map(m=>m.id),rows=wi.rows.filter(r=>r.on);if(!rows.length||!me)return;
     const bsnap=budgetSnap(t);
     for(const r of rows){const a=toMinor(r.amount,t.base),e={id:uid(),createdAt:now(),type:'expense',amount:a,currency:t.base,rate:1,payers:{[me]:a},
-      split:{mode:'equal',equal:wi.personal==='all'?[...M]:[me]},title:r.name,category:r.cat,date:r.date,note:r.wallet||'',updatedAt:now(),by:me,createdBy:me,src:'wallet'};
+      split:{mode:'equal',equal:wi.personal==='all'?[...M]:[me]},title:r.name,category:r.cat,date:r.date,note:r.wallet||'',updatedAt:now(),by:me,createdBy:me,src:'wallet',txKeys:[r.key]};
       t.expenses.push(e);flashIds.add(e.id)}
     const n=rows.length;wi=null;save();closeSheet();view.tab='list';render();
     const bmsg=bsnap?budgetCheck(t,bsnap):'';toast(bmsg||T("已导入 {0} 笔",n));buzz();
@@ -2233,6 +2238,22 @@ document.addEventListener('change',ev=>{const el=ev.target;
   if((el.id==='wallet-in'||el.id==='wallet-more')&&el.files.length){const fs=[...el.files];el.value='';
     if(el.id==='wallet-more'&&wi&&wi.status!=='reading'){const old=wi.rows;importWallet(fs).then(()=>{if(wi){wi.rows=[...old,...wi.rows].sort((a,b)=>b.date.localeCompare(a.date));renderWallet()}})}
     else if(el.id==='wallet-in')importWallet(fs)}});
+// 摆摊账本：收到的钱 → 营业额（可以每天合成一笔），付出去的 → 成本。分摊方式用账本平常的设定（edCompute 算）
+function bizTemplate(income){openEditor(null);ed.income=income;ed.amountStr='1';ed.title='x';const c=edCompute().e;closeSheet();ed=null;return c}
+function wiSaveBiz(){const t=trip(),me=S.me[t.id],rows=wi.rows.filter(r=>r.on),group=wi.group,wname=[...wi.wallets][0]||'TNG';if(!rows.length||!me)return;wi=null;
+  const tin=bizTemplate(true),tout=bizTemplate(false),mk=(tp,a)=>({...JSON.parse(JSON.stringify(tp)),amount:a,payers:Object.fromEntries(Object.keys(tp.payers).map(k=>[k,a]))});
+  let n=0;const add=(income,a,title,cat,date,keys,note)=>{const e={id:uid(),createdAt:now(),...mk(income?tin:tout,a),title,category:cat,date,note,updatedAt:now(),by:me,createdBy:me,src:'wallet',txKeys:keys};t.expenses.push(e);flashIds.add(e.id);n++;return e};
+  const ins=rows.filter(r=>r.incoming),outs=rows.filter(r=>!r.incoming);
+  if(group){const by=new Map();for(const r of ins){const k=r.date+'|'+r.cat;(by.get(k)||by.set(k,[]).get(k)).push(r)}
+    for(const[k,rs]of by){const[date,cat]=k.split('|'),a=rs.reduce((s,r)=>s+toMinor(r.amount,t.base),0);
+      const old=live(t).find(e=>e.src==='wallet'&&e.income&&e.grouped&&e.date===date&&e.category===cat&&canEdit(t,e));
+      if(old){old.amount+=a;for(const p in old.payers)old.payers[p]=old.amount;old.txKeys=[...(old.txKeys||[]),...rs.map(r=>r.key)];old.title=T("{0} 收款（{1} 笔）",wname,old.txKeys.length);old.updatedAt=now();flashIds.add(old.id);n++}
+      else add(true,a,T("{0} 收款（{1} 笔）",wname,rs.length),cat,date,rs.map(r=>r.key),'').grouped=true}}
+  else for(const r of ins)add(true,toMinor(r.amount,t.base),r.name,r.cat,r.date,[r.key],[wname,r.time].filter(Boolean).join(' '));
+  for(const r of outs)add(false,toMinor(r.amount,t.base),r.name,r.cat,r.date,[r.key],[wname,r.time].filter(Boolean).join(' '));
+  save();closeSheet();view.tab='list';render();buzz();
+  const tot=ins.reduce((s,r)=>s+toMinor(r.amount,t.base),0);toast(T("已导入 {0} 笔收款，共 {1}",ins.length,fB(tot,t)));
+  pushTo(t,activeM(t).map(m=>m.id).filter(x=>x!==me),t.name,T("{0} 导入了 {1} 笔收款，共 {2}",mname(t,me),ins.length,fB(tot,t)),`?trip=${t.id}`,'wallet-'+t.id)}
 // 统计页：钱花在哪里（按商家）
 function merchCard(t,ex){const by=new Map();
   const gen=new Set([...LIFE_CATS.flatMap(c=>[normM(c[2]),...(window.I18N?['en','ms'].map(l=>normM(Object.entries(I18N[l]).find(([,v])=>v===c[2])?.[0]||'')):[])]),normM(T("买菜")),normM("买菜")]);
