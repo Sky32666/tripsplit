@@ -1,7 +1,7 @@
 // 合账 · 界面翻译。键是代码里的中文原文，值是英文 / 马来文。{0} {1} 是会被替换的数字或名字。
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
-en:{"语言":"Language","刚刚":"just now",
+en:{"语言":"Language","账本":"book","刚刚":"just now",
 "合账": "合账",
 "餐饮": "Food",
 "交通": "Transport",
@@ -811,7 +811,7 @@ en:{"语言":"Language","刚刚":"just now",
 "👛 自己掏的": "Own money",
 "🎁 之前赚的（如代购）": "Earlier earnings (e.g. another business)"
 },
-ms:{
+ms:{"账本":"buku",
 "语言": "Bahasa",
 "刚刚": "baru sahaja",
 "合账": "合账",

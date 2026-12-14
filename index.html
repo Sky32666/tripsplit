@@ -3,11 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#eef2ee">
+<meta name="theme-color" content="#f6f7f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="合账">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -230,6 +229,75 @@ textarea.code{width:100%;height:120px;font:12px/1.4 ui-monospace,Menlo,monospace
 .scanbar{display:flex;gap:8px;align-items:center;margin:4px 0 10px;flex-wrap:wrap}
 .ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 62px);transform:translate(-50%,-60px);background:var(--card);box-shadow:var(--sh);border-radius:999px;padding:6px 14px;font-size:13px;z-index:7;opacity:0;transition:opacity .2s}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+/* ===== 简约专业风格（覆盖上面的旧样式） ===== */
+:root{--bg:var(--tbg,#f6f7f6);--card:#fff;--ink:#17201c;--mut:#66706b;--line:#e4e8e6;--chip:#eef1ef;--soft:color-mix(in srgb,var(--pri) 7%,#fff);--acc:var(--pri);--pos:#0F6E56;--neg:#b4532a;--display:inherit;--r:16px;--sh:0 1px 2px rgba(16,24,20,.05)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1312;--card:#171c1a;--ink:#e8ecea;--mut:#98a29d;--line:#262d2a;--chip:#1f2523;--soft:color-mix(in srgb,var(--pri) 18%,#171c1a);--acc:color-mix(in srgb,var(--pri) 55%,#fff);--pos:#5cc3a0;--neg:#e59a6f;--sh:none}}
+body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;letter-spacing:-.005em}
+.brand,.top .ttl,.hero .big,.pc-name,h3,.dayh b,.bigamt,.stat4 b,.empty p,.hello-card{font-family:inherit;letter-spacing:-.01em}
+.ic{display:block;flex:none;width:1.25em;height:1.25em}
+.brand{font-size:22px;font-weight:700!important}.brand small{font-size:12.5px;font-weight:400}
+.top .ttl{font-size:16px;font-weight:600!important}
+.icon{background:var(--card);border:1px solid var(--line);box-shadow:none;width:38px;height:38px;border-radius:11px;color:var(--ink)}
+.icon .ic{width:20px;height:20px}
+.card,.list{border-radius:var(--r);border-color:var(--line)}
+h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
+.btn{border-radius:12px;font-weight:600;background:var(--chip)}
+.btn.primary,.sheet-head .go,.scanbtn,.bnav .plus{background:var(--pri);box-shadow:none}
+.btn.big{font-size:15px}
+.hero{background:var(--pri);border-radius:20px;padding:16px 18px 18px;box-shadow:none}
+.hero::after{display:none}
+.hero .big{font-size:32px;font-weight:700!important;letter-spacing:-.02em}
+.hero .lbl{font-size:13px;opacity:.82}
+.stamp{display:inline-flex;align-items:center;gap:5px;border:0;background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px 3px 8px;font-weight:600;transform:none}
+.greet{opacity:.8}
+.hero .me{background:rgba(255,255,255,.14);border-radius:12px}
+.hello-card{font-size:22px;font-weight:700!important;color:var(--ink);margin:8px 2px 2px}
+.postcard{border-radius:var(--r);margin:10px 0}
+.pc-body{padding:14px 16px}
+.pc-head{display:flex;align-items:center;gap:12px}
+.pc-ic{width:40px;height:40px;border-radius:11px;background:var(--soft);color:var(--pri);display:grid;place-items:center;flex:none}
+.pc-ic .ic{width:22px;height:22px}
+.pc-name{flex:1;min-width:0;font-size:16px;font-weight:600!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-code{font:600 11.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;color:var(--mut);background:var(--chip);border-radius:6px;padding:5px 7px;flex:none}
+.pc-meta{margin-top:10px}.pc-bal{font-weight:600;margin-top:6px}
+.newgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.newb{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600;font-size:14px;color:var(--ink)}
+.newb .ic{color:var(--pri)}
+.btn.joinb{display:flex;align-items:center;justify-content:center;gap:8px;background:transparent;border:1px solid var(--line)}
+.bnav{border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--card) 92%,transparent)}
+.bnav button{font-size:11px;font-weight:500}
+.bnav i{filter:none;opacity:1}
+.bnav i .ic{width:22px;height:22px}
+.bnav .on{color:var(--pri)}.bnav .on i{transform:none}
+.bnav .plus{width:52px;height:52px;margin:-22px 4px 4px;border-radius:16px;display:grid;place-items:center;animation:none}
+.bnav .plus .ic{width:26px;height:26px}
+.row .ico{width:38px;height:38px;border-radius:10px;background:var(--chip);color:var(--ink)}
+.row .ico .ic{width:20px;height:20px}
+.row .t{font-weight:600}
+.chip{box-shadow:none;border:1px solid var(--line);display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.chip .ic{width:15px;height:15px}
+.chip.on{border-color:var(--pri)}
+.legend span,.bill .bh span:first-child,span.n{display:inline-flex;align-items:center;gap:6px}
+.hero .me>span{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}.hero .me>b{text-align:right}
+.legend .ic,.bh .ic,span.n .ic{width:16px;height:16px;color:var(--mut)}
+.dayh b{font-weight:600!important}
+.search input{box-shadow:none;border:1px solid var(--line);border-radius:12px}
+.seg{border-radius:11px}.seg button{border-radius:9px;font-weight:600}
+.seg button.on{box-shadow:0 1px 2px rgba(16,24,20,.08)}
+.fld input,.fld select,.fld textarea,.in,.bigamt,.amtrow select{border-width:1px;border-radius:12px}
+.bigamt{font-weight:600}
+.sheet{border-radius:20px 20px 0 0}
+.sheet-head .go{border-radius:10px;font-weight:600}
+.banner{border-radius:12px;border:1px solid color-mix(in srgb,var(--pri) 18%,var(--line))}
+.stat4 div{border-radius:12px}
+.days i{background:var(--pri);border-radius:5px 5px 2px 2px}
+.prog i{background:var(--pri)}
+.th{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:600;display:flex;flex-direction:column;align-items:center;gap:6px}
+.th .thdot{width:22px;height:22px;border-radius:50%;background:linear-gradient(160deg,var(--b),var(--a))}
+.th.on{border:2px solid var(--pri);transform:none}
+.empty .e{animation:none}
+.badge{background:#d1453b}
+
 </style>
 </head>
 <body>
@@ -238,7 +306,7 @@ textarea.code{width:100%;height:120px;font:12px/1.4 ui-monospace,Menlo,monospace
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=2"></script>
+<script src="i18n.js?v=3"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -278,6 +346,11 @@ const LIFE_CATS=[['food','🍜',T("餐饮")],['grocery','🥬',T("买菜 / 超�
 Object.assign(CATCOL,{home:'#8b5cf6',bills:'#0ea5e9',daily:'#a3a3a3',health:'#ef4444',kids:'#f472b6',gift:'#dc2626',capital:'#2f5d6b',sales:'#16a34a',order:'#0d9488',otherin:'#65a30d',stock:'#f97316',rent:'#8b5cf6',pack:'#eab308',equip:'#3b82f6',wage:'#ec4899',ads:'#14b8a6',fee:'#a16207'});
 const cat=k=>k==='capital'?CAP_CAT:(S.cur&&LIFE(S.trips[S.cur])&&LIFE_CATS.find(c=>c[0]===k))||CATS.find(c=>c[0]===k)||LIFE_CATS.find(c=>c[0]===k)||BIZ_IN.find(c=>c[0]===k)||BIZ_OUT.find(c=>c[0]===k)||CATS[CATS.length-1];
 const BIZ=t=>!!t&&t.mode==='biz';
+const ICONS={"back": "M15 6l-6 6 6 6", "plus": "M12 5v14M5 12h14", "bell": "M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1", "users": "M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85", "clock": "M12 7v5l3 3M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0", "alert": "M12 9v4M12 17h.01M10.24 3.96 2.39 18a2 2 0 0 0 1.75 3h15.72a2 2 0 0 0 1.75-3L13.76 3.96a2 2 0 0 0-3.52 0z", "offline": "M12 18h.01M9.17 15.17a4 4 0 0 1 5.66 0M6.34 12.34a8 8 0 0 1 4.1-2.2M3.5 9.5a12 12 0 0 1 3.7-2.5M3 3l18 18M14.6 10.2a8 8 0 0 1 3.06 2.14M17.5 6.9a12 12 0 0 1 3 2.6", "receipt": "M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2-3 2M9 7h6M9 11h6M13 15h2", "swap": "M21 7H3m18 0-4-4m4 4-4 4M3 17h18M3 17l4-4m-4 4 4 4", "chart": "M4 20h16M7 16v-6M12 16V5M17 16v-4", "sliders": "M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1M12 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0", "food": "M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 21V3c-2.5 1.5-3 4-3 7s1 4 3 4", "car": "M3 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 17H3v-6l2-5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0H9M3 11h15M12 11V6", "bed": "M5 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0M22 17v-3H2M2 8v9M12 14h10v-2a3 3 0 0 0-3-3h-7v5z", "ticket": "M15 5v2M15 11v2M15 17v2M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7a2 2 0 0 1 2-2", "bag": "M6.33 8h11.34a2 2 0 0 1 2 2.15l-.8 8.85A2 2 0 0 1 16.88 21H7.12a2 2 0 0 1-2-1.99l-.8-8.86A2 2 0 0 1 6.33 8zM9 11V6a3 3 0 0 1 6 0v5", "star": "M12 17.75l-6.17 3.24 1.18-6.87-5-4.86 6.9-1L12 2l3.08 6.26 6.9 1-5 4.86 1.18 6.87z", "cart": "M4 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 17H6V3H4M6 5l14 1-1 7H6", "cup": "M8 8h8l-1 13H9L8 8zM6 8h12M12 8l2-5M9.5 14h5", "tag": "M7.5 7.5h.01M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.41 0l5.59-5.59a2.41 2.41 0 0 0 0-3.41L12.59 3.59A2 2 0 0 0 11.17 3H6a3 3 0 0 0-3 3z", "home": "M5 12H3l9-9 9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6", "bolt": "M13 3v7h6l-8 11v-7H5l8-11", "box": "M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3M12 12l8-4.5M12 12v9M12 12L4 7.5", "pill": "M4.5 12.5l8-8a4.95 4.95 0 0 1 7 7l-8 8a4.95 4.95 0 0 1-7-7M8.5 8.5l7 7", "heart": "M19.5 12.57 12 20l-7.5-7.43A5 5 0 1 1 12 6.01a5 5 0 1 1 7.5 6.57", "gift": "M3 8h18v4H3zM12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C9 3 12 5 12 8c0-3 3-5 4.5-5a2.5 2.5 0 0 1 0 5", "coins": "M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3zM9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4M3 6c0 1.07 1.14 2.06 3 2.6s4.14.54 6 0 3-1.53 3-2.6-1.14-2.06-3-2.6-4.14-.54-6 0S3 4.93 3 6zM3 6v10c0 .89.77 1.45 2 2M3 11c0 .89.77 1.45 2 2", "pluscircle": "M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M9 12h6M12 9v6", "store": "M3 21h18M3 7v1a3 3 0 0 0 6 0V7m0 1a3 3 0 0 0 6 0V7m0 1a3 3 0 0 0 6 0V7H3l2-4h14l2 4M5 21V10.85M19 21V10.85M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4", "tool": "M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8L7 10", "user": "M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2", "megaphone": "M18 8a3 3 0 0 1 0 6M10 8v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-5M12 8l4.6-3.8A.9.9 0 0 1 18 5v12a.9.9 0 0 1-1.4.8L12 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h8", "card": "M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 10h18M7 15h.01M11 15h2", "briefcase": "M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 12v.01M3 13a20 20 0 0 0 18 0", "plane": "M16 10h4a2 2 0 0 1 0 4h-4l-4 7H9l2-7H7l-2 2H2l2-4-2-4h3l2 2h4L9 3h3z", "key": "M10 9a5 5 0 1 0 10 0 5 5 0 1 0-10 0M11.5 12.5 4 20M6 18l2 2M8.5 15.5l2 2", "transfer": "M7 10h14l-4-4M17 14H3l4 4"};
+const ic=(n,sz)=>`<svg class="ic" ${sz?`style="width:${sz}px;height:${sz}px" `:''}viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[n]||ICONS.tag}"/></svg>`;
+const CATIC={food:'food',transport:'car',stay:'bed',ticket:'ticket',shop:'bag',fun:'star',grocery:'cart',drink:'cup',other:'tag',home:'home',bills:'bolt',daily:'box',health:'pill',kids:'heart',gift:'gift',sales:'coins',order:'box',otherin:'pluscircle',stock:'box',rent:'store',pack:'bag',equip:'tool',wage:'user',ads:'megaphone',fee:'card',capital:'briefcase'};
+for(const L of [CATS,BIZ_IN,BIZ_OUT,LIFE_CATS,[CAP_CAT]])for(const c of L)c[1]=ic(CATIC[c[0]]||'tag');
+const MODEIC=t=>BIZ(t)?'store':LIFE(t)?'home':'plane';
 const LIFE=t=>!!t&&t.mode==='life';
 const ym=d=>d.slice(0,7),thisMonth=()=>ym(today());
 const monTot=(t,m)=>live(t).filter(e=>e.type!=='payment'&&ym(e.date)===m).reduce((a,e)=>a+baseTotal(e,t),0);
@@ -343,14 +416,14 @@ const CUR=['CNY','USD','EUR','JPY','KRW','HKD','TWD','MOP','SGD','MYR','THB','VN
 const CURNAME={CNY:T("人民币"),USD:T("美元"),EUR:T("欧元"),JPY:T("日元"),KRW:T("韩元"),HKD:T("港币"),TWD:T("新台币"),MOP:T("澳门元"),SGD:T("新加坡元"),MYR:T("马币"),THB:T("泰铢"),VND:T("越南盾"),IDR:T("印尼盾"),PHP:T("菲律宾比索"),AUD:T("澳元"),NZD:T("纽币"),GBP:T("英镑"),CAD:T("加元"),CHF:T("瑞郎")};
 const COLORS=['#2f6b5a','#b8733a','#6b5b95','#3f6f8f','#a0525e','#5f7f3a','#8a6a3b','#2f5d6b','#7a4f6b','#4a5551','#9a5b2c','#55703a'];
 const EMOJI=['🧳','🏝️','🗻','🏙️','🏕️','🚗','✈️','🍣','🎌','🌸','🏖️','🎡','🗼','⛩️','🐫','🚢'];
-const THEMES={mountain:{name:T("鼠尾草"),icon:'🌿',c:['#2f6b5a','#6f957f'],bg:'#eef2ee'},lake:{name:T("雾蓝"),icon:'💧',c:['#2f5d6b','#7fa6ae'],bg:'#ebf1f3'},maple:{name:T("焦糖"),icon:'🍯',c:['#9a5b2c','#d39a62'],bg:'#f6efe7'},night:{name:T("墨蓝"),icon:'🌙',c:['#2d3b4a','#61788a'],bg:'#eceff3'},
+const THEMES={mountain:{name:T("鼠尾草"),icon:'🌿',c:['#0F6E56','#3E8E76'],bg:'#f6f7f6'},lake:{name:T("雾蓝"),icon:'💧',c:['#2f5d6b','#7fa6ae'],bg:'#ebf1f3'},maple:{name:T("焦糖"),icon:'🍯',c:['#9a5b2c','#d39a62'],bg:'#f6efe7'},night:{name:T("墨蓝"),icon:'🌙',c:['#2d3b4a','#61788a'],bg:'#eceff3'},
   sea:{name:T("青瓷"),icon:'🫖',c:['#2c6470','#86b3b0'],bg:'#eaf3f2'},tea:{name:T("抹茶"),icon:'🍵',c:['#55703a','#a3b98a'],bg:'#f0f3e8'},sand:{name:T("奶茶"),icon:'🧋',c:['#8a6a3b','#c9ac7c'],bg:'#f5f0e6'},stone:{name:T("石墨"),icon:'✏️',c:['#4a5551','#8d9a95'],bg:'#eff0ef'}};
 function applyTheme(th){const rs=document.documentElement.style;rs.setProperty('--pri',th.c[0]);rs.setProperty('--pri2',th.c[1]);rs.setProperty('--tbg',th.bg);
   const dark=matchMedia('(prefers-color-scheme: dark)').matches,mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=dark?getComputedStyle(document.body||document.documentElement).backgroundColor||th.bg:th.bg}
 const tripStart=t=>t.start||live(t).filter(e=>e.type!=='payment').map(e=>e.date).sort()[0]||null;
 const tEmoji=t=>!t.emoji||t.emoji==='⛰️'?'🧳':t.emoji;
 const theme=t=>THEMES[typeof S!=='undefined'&&S.prefs&&S.prefs.theme]||THEMES.mountain;
-const themesHTML=(cur,act)=>Object.entries(THEMES).map(([k,v])=>`<button class="th ${cur===k?'on':''}" style="--a:${v.c[0]};--b:${v.c[1]}" data-act="${act}" data-k="${k}">${v.icon}<br>${v.name}</button>`).join('');
+const themesHTML=(cur,act)=>Object.entries(THEMES).map(([k,v])=>`<button class="th ${cur===k?'on':''}" style="--a:${v.c[0]};--b:${v.c[1]}" data-act="${act}" data-k="${k}"><i class="thdot"></i>${v.name}</button>`).join('');
 // 问候语看场合：首页通用，旅行和生意各说各的
 function greeting(t){const h=new Date().getHours(),m=!t?'home':BIZ(t)?'biz':LIFE(t)?'life':'trip';
   if(h<5||h>=22)return m==='biz'?T("夜深了 🌙 收档辛苦了"):T("夜深了 🌙 早点休息");
@@ -443,7 +516,7 @@ function remoteMsg(t,d,old){const w=mname(t,d.by),me=S.me[t.id],a=fmt(d.amount,d
     return `${T("✅ {0} 确认收到 {1} 的 {2}",mname(t,d.to),mname(t,d.from),a)}`}
   return `🔔 ${w} ${d.deleted?T("删除了"):old?T("修改了"):T("记了一笔")}：${d.title} ${a}`}
 function setSync(s){syncState=s;const el=$('#syncdot');if(el)el.textContent=syncIcon(trip())}
-function syncIcon(t){return{busy:'⏳',err:'⚠️',offline:'📴'}[syncState]||'👥'}
+function syncIcon(t){return ic({busy:'clock',err:'alert',offline:'offline'}[syncState]||'users',20)}
 function applyRow(r){
   if(!r||!r.id||!r.data)return;
   let t=S.trips[r.trip_id];
@@ -685,16 +758,15 @@ function homeView(){
     let bal='';if(me){const b=balances(t)[me]||0;bal=BIZ(t)?(()=>{const h=funds(t).held[me]||0;return h<0?`<span class="neg">${T("你自己垫了 {0}",fmt(-h,t.base))}</span>`:`<span class="mut">${T("你手上资金 {0}",fmt(h,t.base))}</span>`})():b>0?`<span class="pos">${T("别人欠你 {0}",fmt(b,t.base))}</span>`:b<0?`<span class="neg">${T("你欠别人 {0}",fmt(-b,t.base))}</span>`:`<span class="mut">${T("已结清 ✓")}</span>`}
     const un=unreadCount(t);
     return `<div class="postcard" data-act="open" data-id="${id}" style="--a:${th.c[0]};--b:${th.c[1]}">
-      <div class="pc-top"><span class="pc-emoji">${tEmoji(t)}</span><span class="pc-stamp">${t.code?'🔑 '+t.code:th.icon}</span></div>
-      <div class="pc-body"><div class="pc-name">${esc(t.name)}${un?` <span class="badge" style="position:static;display:inline-block;border:0">${un}</span>`:''}</div>
+      <div class="pc-body"><div class="pc-head"><span class="pc-ic">${ic(MODEIC(t))}</span><div class="pc-name">${esc(t.name)}${un?` <span class="badge" style="position:static;display:inline-block;border:0">${un}</span>`:''}</div>${t.code?`<span class="pc-code">${esc(t.code)}</span>`:''}</div>
       <div class="pc-meta">${avStack(t)}<span>${BIZ(t)?(z=>z.prior?`${T("🏪 连之前赚的 {0}",fmt(z.net,t.base))}`:`${T("🏪 利润 {0}",fmt(z.profit,t.base))}`)(bizSum(t)):LIFE(t)?`${T("🏠 这个月 {0}",fmt(monTot(t,thisMonth()),t.base))}`:`${T("{0} 人 · 一共 {1}",activeM(t).length,fmt(total,t.base))}`}</span></div>
       <div class="pc-bal">${bal}</div></div></div>`}).join('');
   return `<header class="top"><div class="brand">${APP_NAME}<small>${T("旅行、日常、做生意，都算清楚")}</small></div>${langSwitch()}</header>
   <main class="wrap">
   <div class="hello-card">${greeting()}</div>
-  ${cards||`<div class="empty"><img src="icon.svg" alt="" width="92" height="92" style="display:block;margin:0 auto 10px;border-radius:22px;box-shadow:var(--sh)"><p>${T("和朋友出去玩，谁付了钱、谁欠谁")}<br>${T("自己或和家人的日常开销，每月花多少")}<br>${T("和伙伴摆摊，本金、利润、分红")}<br>${T("都交给 {0} 算清楚 🎉",APP_NAME)}</p></div>`}
-  <div class="mut small" style="margin:6px 4px">${T("＋ 新建一个账本")}</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><button class="btn primary block big" data-act="newTrip" data-m="trip" style="margin:0;padding-left:4px;padding-right:4px">${T("✈️ 旅行")}</button><button class="btn primary block big" data-act="newTrip" data-m="life" style="margin:0;padding-left:4px;padding-right:4px">${T("🏠 日常")}</button><button class="btn primary block big" data-act="newTrip" data-m="biz" style="margin:0;padding-left:4px;padding-right:4px">${T("🏪 生意")}</button></div>
-  <button class="btn block big" data-act="joinSheet">${T("🔑 加入（房间码）")}</button>
+  ${cards||`<div class="empty"><img src="icon.svg" alt="" width="64" height="64" style="display:block;margin:0 auto 14px;border-radius:16px"><p>${T("和朋友出去玩，谁付了钱、谁欠谁")}<br>${T("自己或和家人的日常开销，每月花多少")}<br>${T("和伙伴摆摊，本金、利润、分红")}<br>${T("都交给 {0} 算清楚 🎉",APP_NAME)}</p></div>`}
+  <div class="mut small" style="margin:6px 4px">${T("＋ 新建一个账本")}</div><div class="newgrid"><button class="newb" data-act="newTrip" data-m="trip">${ic('plane',22)}<span>${T("✈️ 旅行")}</span></button><button class="newb" data-act="newTrip" data-m="life">${ic('home',22)}<span>${T("🏠 日常")}</span></button><button class="newb" data-act="newTrip" data-m="biz">${ic('store',22)}<span>${T("🏪 生意")}</span></button></div>
+  <button class="btn block big joinb" data-act="joinSheet">${ic('key',18)}<span>${T("🔑 加入（房间码）")}</span></button>
   ${!ids.length?`<p class="mut small" style="text-align:center">${T("朋友或伙伴已经建好了？问 TA 要")}<b>${T("房间码和密码")}</b>${T("，点「加入」")}</p>`:''}
   </main>`;
 }
@@ -714,13 +786,13 @@ function _tripView(t){
   const who=(t.cloud&&t.authErr?`<div class="banner" data-act="reauth" style="cursor:pointer">${T("🔒 需要")}<b>${T("重新输入房间密码")}</b>${T("才能继续同步（可能有人改了密码）›")}</div>`:'')+(me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>${T("先选一下你是谁")}</b>${T("，才能记账和还钱 ›")}</div>`);
   const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>withVC(t,_statsView),feed:feedView,set:setView}[view.tab](t);
   const un=unreadCount(t);
-  const nav=biz?[['list','🧾',T("流水")],['bal','🤝',T("分账")],null,['stats','📊',T("统计")],['set','⚙️',T("设置")]]:[['list','🧾',T("账单")],['bal','⚖️',T("结余")],null,['stats','📊',T("统计")],['set','⚙️',T("设置")]];
-  return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">‹</button><div class="ttl">${esc(t.name)}</div>
-  <button class="icon" data-act="bell" aria-label="${T("动态")}">🔔${un?`<b class="badge">${un>9?'9+':un}</b>`:''}</button>
+  const nav=biz?[['list','receipt',T("流水")],['bal','swap',T("分账")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]]:[['list','receipt',T("账单")],['bal','swap',T("结余")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]];
+  return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
+  <button class="icon" data-act="bell" aria-label="${T("动态")}">${ic('bell',20)}${un?`<b class="badge">${un>9?'9+':un}</b>`:''}</button>
   <button class="icon" data-act="invite" title="${T("邀请朋友")}" id="syncdot">${syncIcon(t)}</button></header>
   <main class="wrap">${who}<div id="pushban"></div>${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">${T("💸 有")} <b>${T("{0} 笔{1}",pendingFor(t,me).length,PAYW(t))}</b>${T("等你确认收到 ›")}</div>`:''}
   <section class="hero">
-   <div class="hero-row"><span class="stamp">${biz?'🏪':life?'🏠':'✈️'} ${dayLbl}</span><span class="greet">${greeting(t)}</span></div>
+   <div class="hero-row"><span class="stamp">${ic(biz?'store':life?'home':'plane',14)}${dayLbl}</span><span class="greet">${greeting(t)}</span></div>
    ${biz?`<div class="lbl">${bs.prior?`${T("连之前赚的一共{0}",bs.net<0?T("（亏本了）"):'')}`:`${T("利润{0}",bs.profit<0?T("（目前亏本）"):'')}`}</div>
    <div class="big" data-v="${vB(bs.prior?bs.net:bs.profit,t)}" data-c="${vcOf(t)}">${fB(bs.prior?bs.net:bs.profit,t)}</div>
    <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">${T("营业额 {0} · 成本 {1}{2}{3}",fB(bs.inc,t),fB(bs.cost,t),bs.cap?` ${T("· 投资 {0}",fB(bs.cap,t))}`:'',bs.prior?` ${T("· 之前赚的 {0}",fB(bs.prior,t))}`:'')}</span></div>${bs.cap||bs.cost?`<div class="small" style="opacity:.92;margin-top:4px">${payback(t,bs)}</div>`:''}`
@@ -731,11 +803,9 @@ function _tripView(t){
    <div class="big" data-v="${vB(total,t)}" data-c="${vcOf(t)}">${fB(total,t)}</div>
    <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">${T("{0} 人 · 人均 {1}",n,fB(Math.round(total/n),t))}</span></div>`}
    ${meLine}
-   <div class="hero-emoji">${biz&&tEmoji(t)==='🧳'?'🏪':tEmoji(t)}</div>
-   <svg class="wave" viewBox="0 0 400 20" preserveAspectRatio="none"><path d="M0 12 C 60 2, 120 22, 200 12 S 340 2, 400 12 V20 H0Z" fill="var(--bg)"/></svg>
   </section>
   <div id="tabbody">${body}</div></main>
-  <nav class="bnav">${nav.map(x=>x?`<button class="${view.tab===x[0]?'on':''}" data-act="tab" data-t="${x[0]}"><i>${x[1]}</i><span>${x[2]}</span></button>`:`<button class="plus" data-act="add" aria-label="${T("记一笔")}">＋</button>`).join('')}</nav>
+  <nav class="bnav">${nav.map(x=>x?`<button class="${view.tab===x[0]?'on':''}" data-act="tab" data-t="${x[0]}"><i>${ic(x[1],22)}</i><span>${x[2]}</span></button>`:`<button class="plus" data-act="add" aria-label="${T("记一笔")}">${ic('plus',26)}</button>`).join('')}</nav>
   <div class="ptr" id="ptr">${T("↓ 下拉刷新")}</div>`;
 }
 function listView(t){
@@ -868,7 +938,7 @@ let pe=null;
 const prodCost=(p,t)=>(p.mats||[]).reduce((a,m)=>{const c=toMinor(m.cost||0,t.base),y=num(m.y||1)||1;return a+(c>0?c/y:0)},0);
 function prodsCard(t){const ps=(t.products||[]);const cap=bizSum(t).cap;
   return `<div class="card"><h3>${T("🧮 每样商品赚多少")} <span class="mut small" style="font-weight:500">${T("· 算成本和售价")}</span></h3>
-  ${ps.length?ps.map(p=>{const c=Math.round(prodCost(p,t)),pr=toMinor(p.price||0,t.base),g=pr-c;return `<div class="mrow" data-act="prodEdit" data-id="${p.id}" style="cursor:pointer"><div class="ico" style="--cc:#16a34a;width:36px;height:36px;font-size:18px">${esc(p.emoji||'🥤')}</div><div class="n">${esc(p.name||T("未命名"))}<div class="mut small" style="font-weight:500">${T("成本 {0} · 卖 {1}{2}",fB(c,t),pr?fB(pr,t):'—',pr&&cap&&g>0?` ${T("· 卖 {0} {1}赚回投资",Math.ceil(cap/g),esc(p.unit||T("份")))}`:'')}</div></div><div style="text-align:right;flex:none">${pr?`<span class="mut small">${T("每{0}赚",esc(p.unit||T("份")))}</span><br><b class="${g<0?'neg':'pos'}">${g<0?'−':''}${fB(Math.abs(g),t)}</b>`:`<span class="mut small">${T("还没填售价")}</span>`}</div></div>`}).join(''):`<p class="mut small" style="margin:0 2px 8px">${T("例如「绿豆沙牛乳」：把绿豆、牛乳、糖、杯子、吸管的成本填进去，就知道一杯成本多少、卖多少能赚多少。")}</p>`}
+  ${ps.length?ps.map(p=>{const c=Math.round(prodCost(p,t)),pr=toMinor(p.price||0,t.base),g=pr-c;return `<div class="mrow" data-act="prodEdit" data-id="${p.id}" style="cursor:pointer"><div class="pc-ic" style="width:36px;height:36px">${ic('cup',20)}</div><div class="n">${esc(p.name||T("未命名"))}<div class="mut small" style="font-weight:500">${T("成本 {0} · 卖 {1}{2}",fB(c,t),pr?fB(pr,t):'—',pr&&cap&&g>0?` ${T("· 卖 {0} {1}赚回投资",Math.ceil(cap/g),esc(p.unit||T("份")))}`:'')}</div></div><div style="text-align:right;flex:none">${pr?`<span class="mut small">${T("每{0}赚",esc(p.unit||T("份")))}</span><br><b class="${g<0?'neg':'pos'}">${g<0?'−':''}${fB(Math.abs(g),t)}</b>`:`<span class="mut small">${T("还没填售价")}</span>`}</div></div>`}).join(''):`<p class="mut small" style="margin:0 2px 8px">${T("例如「绿豆沙牛乳」：把绿豆、牛乳、糖、杯子、吸管的成本填进去，就知道一杯成本多少、卖多少能赚多少。")}</p>`}
   <button class="btn sm block" data-act="prodEdit" style="margin-top:8px">${T("＋ 加商品")}</button></div>`}
 function prodSheet(){const t=trip(),u=esc(pe.unit||T("份"));
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${pe.isNew?T("加商品"):T("编辑商品")}</b><button class="go" data-act="prodSave">${T("保存")}</button></div>
@@ -968,7 +1038,7 @@ function setView(t){
   <div class="card"><h3>${T("🔔 通知")}</h3><div id="push-box"><div class="mut small">${T("检查中…")}</div></div></div>
   <div class="card"><h3>${T("🎨 我的主题色")}</h3><div class="mut small" style="margin:-4px 0 8px">${T("只改你自己手机上的颜色")}</div><div class="themes">${themesHTML(S.prefs.theme||'mountain','setTheme')}</div></div>
   <div class="card"><button class="btn block" data-act="exportCSV" style="margin:0">${T("📄 下载账单（Excel）")}</button></div>
-  <button class="btn danger block" data-act="delTrip">${T("退出这个{0}",BIZ(t)?T("生意"):T("旅行"))}</button>`;
+  <button class="btn danger block" data-act="delTrip">${T("退出这个{0}",BIZ(t)?T("生意"):LIFE(t)?T("账本"):T("旅行"))}</button>`;
 }
 /* ================= Sheet / 工具 ================= */
 function openSheet(html){const r=$('#sheet-root');r.innerHTML=`<div class="backdrop" data-act="closeSheet"></div><div class="sheet" id="sheet">${html}</div>`;r.classList.add('open');document.body.style.overflow='hidden'}
@@ -1092,7 +1162,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=34;
+const APP_VER=35;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
