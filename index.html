@@ -319,6 +319,10 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .ctrbig{width:100%;min-height:110px;border:0;border-radius:16px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px;color:inherit;font:inherit}
 .ctrbig:active{transform:scale(.97);background:color-mix(in srgb,var(--pri) 12%,var(--card))}.ctrbig .e{font-size:26px}.ctrbig .nm{font-size:13px;font-weight:600;text-align:center}.ctrbig b{font-size:28px;color:var(--pri)}
 .ctrminus{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:var(--chip);color:inherit;font-size:18px;line-height:1}
+.today .tdrow{cursor:pointer;gap:10px}.today .tdrow+.tdrow{border-top:1px solid var(--line)}.today .tdrow .n{font-size:14px}
+.yrtab{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px;font-variant-numeric:tabular-nums}.yrtab th,.yrtab td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}.yrtab th:first-child,.yrtab td:first-child{text-align:left}.yrtab th{font-size:12px;color:var(--mut);font-weight:600}.yrtab tr.neg td{color:var(--neg)}
+#printarea{display:none}
+@media print{body>*:not(#printarea){display:none!important}#printarea{display:block;color:#000;font:12pt -apple-system,system-ui,sans-serif;padding:0 8mm}#printarea h1{font-size:18pt;margin:0 0 6pt}#printarea h2{font-size:13pt;margin:16pt 0 4pt}#printarea table{width:100%;border-collapse:collapse}#printarea th,#printarea td{border:1px solid #999;padding:4pt 6pt;text-align:right}#printarea th:first-child,#printarea td:first-child{text-align:left}#printarea tr.tot td{font-weight:700;background:#eee}#printarea .ft{color:#555;font-size:9pt;margin-top:14pt}}
 .recipe .mid{flex:1;min-width:0}.recipe .t{font-weight:600}.recipe .s{font-size:12.5px;color:var(--mut)}
 
 </style>
@@ -329,7 +333,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=15"></script>
+<script src="i18n.js?v=16"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -483,7 +487,7 @@ const cloudOn=!devNoCloud&&!!(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&
 let sb=null;try{if(cloudOn)sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey)}catch(e){console.warn(e)}
 let syncState='ok',flushTimer=null,flushing=false,chan=null,chanKey='';
 function rowsOf(t){
-  const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,products:t.products||[],budgets:t.budgets||null,bills:t.bills||[],createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
+  const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,products:t.products||[],budgets:t.budgets||null,bills:t.bills||[],subIgnore:t.subIgnore||[],createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
   t.members.forEach(m=>rows.push({id:m.id,trip_id:t.id,kind:'member',data:m,updated_at:m.updatedAt||0}));
   t.expenses.forEach(e=>rows.push({id:e.id,trip_id:t.id,kind:'expense',data:e,updated_at:e.updatedAt||0}));
   (t.items||[]).forEach(x=>rows.push({id:x.id,trip_id:t.id,kind:'item',data:x,updated_at:x.updatedAt||0}));
@@ -788,6 +792,7 @@ function homeView(){
   return `<header class="top"><div class="brand">${APP_NAME}<small>${T("旅行、日常、做生意，都算清楚")}</small></div>${langSwitch()}</header>
   <main class="wrap">
   <div class="hello-card">${greeting()}</div>
+  ${todayCard()}
   ${cards||`<div class="empty"><img src="icon.svg" alt="" width="64" height="64" style="display:block;margin:0 auto 14px;border-radius:16px"><p>${T("和朋友出去玩，谁付了钱、谁欠谁")}<br>${T("自己或和家人的日常开销，每月花多少")}<br>${T("和伙伴摆摊，本金、利润、分红")}<br>${T("都交给 {0} 算清楚 🎉",APP_NAME)}</p></div>`}
   <div class="mut small" style="margin:6px 4px">${T("＋ 新建一个账本")}</div><div class="newgrid"><button class="newb" data-act="newTrip" data-m="trip">${ic('plane',22)}<span>${T("✈️ 旅行")}</span></button><button class="newb" data-act="newTrip" data-m="life">${ic('home',22)}<span>${T("🏠 日常")}</span></button><button class="newb" data-act="newTrip" data-m="biz">${ic('store',22)}<span>${T("🏪 生意")}</span></button></div>
   <button class="btn block big joinb" data-act="joinSheet">${ic('key',18)}<span>${T("🔑 加入（房间码）")}</span></button>
@@ -808,7 +813,7 @@ function _tripView(t){
   if(me&&life&&solo)meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}</span><b>${td?`${T("今天花了")} `+fB(td,t):T("今天还没花钱 👍")}</b></div>`;
   else if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${T("{0}{1}（我）",av(t,me),esc(mname(t,me)))}</span><b>${biz?(()=>{const h=funds(t).held[me]||0;return h<0?`${T("你自己垫了")} `+fB(-h,t):`${T("你手上资金")} `+fB(h,t)})():b>0?`${T("别人欠你")} `+fB(b,t)+' 💰':b<0?`${T("你欠别人")} `+fB(-b,t):T("已结清 ✓")}</b></div>`}
   const who=(t.cloud&&t.authErr?`<div class="banner" data-act="reauth" style="cursor:pointer">${T("🔒 需要")}<b>${T("重新输入房间密码")}</b>${T("才能继续同步（可能有人改了密码）›")}</div>`:'')+(me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>${T("先选一下你是谁")}</b>${T("，才能记账和还钱 ›")}</div>`);
-  const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
+  const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+(BIZ(t)?`<button class="btn block rptbtn" data-act="yearRpt">${ic('receipt',18)} ${T("年度报表 · 报税用")}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
   const un=unreadCount(t);
   const nav=biz?[['list','receipt',T("流水")],['bal','swap',T("分账")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]]:life?[['list','receipt',T("账单")],['fridge','home',T("家里")],null,...(solo?[]:[['bal','swap',T("结余")]]),['stats','chart',T("统计")],['set','sliders',T("设置")]]:[['list','receipt',T("账单")],['bal','swap',T("结余")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]];
   return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
@@ -1039,7 +1044,7 @@ function _statsView(t){
   const dayBars=days.map(([d,v])=>`<div title="${d} ${fB(v,t)}"><span style="margin-bottom:2px">${Math.round(fromMinor(vB(v,t),vcOf(t)))}</span><i style="height:${v/maxD*100}%"></i><span>${+d.slice(5,7)}/${+d.slice(8)}</span></div>`).join('');
   if(life)return `${monCard}<div class="card"><div class="stat4"><div><span class="mut small">${T("{0}花了",MON(+mon.slice(5)))}</span><b>${fB(total,t)}</b></div>${n>1?`<div><span class="mut small">${T("人均")}</span><b>${fB(Math.round(total/n),t)}</b></div>`:''}<div><span class="mut small">${T("日均")}</span><b>${fB(Math.round(total/nd),t)}</b></div><div><span class="mut small">${T("笔数")}</span><b>${T("{0} 笔",ex.length)}</b></div></div></div>
   <div class="card"><h3>${T("钱花在哪")}</h3><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${donut}<div class="legend" style="flex:1;min-width:150px">${legend}</div></div></div>
-  ${merchCard(t,ex)}
+  ${merchCard(t,ex)}${subsCard(t)}
   ${n>1?`<div class="card"><h3>${T("每人消费 vs 垫付")}</h3>${ppl}</div>`:''}
   <div class="card"><h3>${T("{0}每天花费",MON(+mon.slice(5)))}</h3><div class="days">${dayBars}</div></div>`;
   return `<div class="card"><div class="stat4"><div><span class="mut small">${T("总花费")}</span><b>${fB(total,t)}</b></div><div><span class="mut small">${T("人均")}</span><b>${fB(Math.round(total/n),t)}</b></div><div><span class="mut small">${T("日均")}</span><b>${fB(Math.round(total/nd),t)}</b></div><div><span class="mut small">${T("账单数")}</span><b>${T("{0} 笔",ex.length)}</b></div></div></div>
@@ -1061,7 +1066,7 @@ function setView(t){
   <div class="card"><h3>${T("👥 成员")}</h3>${me?`<button class="btn block" data-act="avatar" style="margin-top:0">${T("{0} 换我的头像",av(t,me))}</button>`:''}${ms}
    <div class="mem"><input id="newMember" placeholder="${T("添加成员名字")}"><button class="btn sm primary" data-act="addMember">${T("添加")}</button></div></div>
   ${BIZ(t)&&activeM(t).length>1?`<div class="card"><h3>${T("🤝 股份（怎么分利润）")}</h3><div class="mut small" style="margin:-4px 0 8px">${T("填份数，例如 2 : 1 就是一个拿 2/3、一个拿 1/3。收入和支出默认按这个分；改了股份，之前按股份分的也会一起更新。")}</div>${Object.keys(capOf(t)).length?`<button class="btn sm" data-act="sharesByCap" style="margin:0 0 6px">${T("💼 按每人投资比例设")}</button>`:''}${activeM(t).map(m=>{const tot=activeM(t).reduce((a,x)=>a+shareOf(t,x.id),0)||1;return `<div class="mrow">${av(t,m.id)}<div class="n">${esc(m.name)}</div><input data-ts="share" data-id="${m.id}" inputmode="decimal" value="${shareOf(t,m.id)}" style="width:70px"><span class="u">${T("份 · {0}%",Math.round(shareOf(t,m.id)/tot*100))}</span></div>`}).join('')}</div>`:''}
-  ${LIFE(t)?billsCard(t):''}${BIZ(t)?hookCard(t):''}
+  ${LIFE(t)?billsCard(t):''}${BIZ(t)?hookCard(t):''}${waCard(t)}
   ${LIFE(t)?`<div class="card"><h3>${T("每月预算")}</h3><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mut small">${budOf(t)&&t.budgets.total?T("每个月 {0}",fB(t.budgets.total,t)):T("还没设")}</span><button class="btn sm" data-act="budEdit">${budOf(t)?T("修改"):T("设预算")}</button></div></div>`:''}
   <div class="card"><h3>${T("🔔 通知")}</h3><div id="push-box"><div class="mut small">${T("检查中…")}</div></div></div>
   <div class="card"><h3>${T("🎨 我的主题色")}</h3><div class="mut small" style="margin:-4px 0 8px">${T("只改你自己手机上的颜色")}</div><div class="themes">${themesHTML(S.prefs.theme||'mountain','setTheme')}</div></div>
@@ -1190,7 +1195,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=47;
+const APP_VER=48;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1596,7 +1601,7 @@ function mergeTrip(inc){
   const loc=S.trips[inc.id];
   if(!loc){S.trips[inc.id]=inc;if(!S.order.includes(inc.id))S.order.unshift(inc.id);return{isNew:true,added:inc.expenses.filter(e=>!e.deleted).length,updated:0}}
   if(inc.cloud)loc.cloud=true;
-  if((inc.metaAt||0)>(loc.metaAt||0)){for(const k of['name','base','start','emoji','code','pw','owner','simplify','budgets','bills'])if(k in inc)loc[k]=inc[k];loc.metaAt=inc.metaAt}
+  if((inc.metaAt||0)>(loc.metaAt||0)){for(const k of['name','base','start','emoji','code','pw','owner','simplify','budgets','bills','subIgnore'])if(k in inc)loc[k]=inc[k];loc.metaAt=inc.metaAt}
   for(const m of inc.members){const lm=mem(loc,m.id);if(!lm)loc.members.push(m);else if((m.updatedAt||0)>(lm.updatedAt||0))Object.assign(lm,m)}
   let added=0,updated=0;
   for(const e of inc.expenses){const le=loc.expenses.find(x=>x.id===e.id);
@@ -2510,6 +2515,117 @@ function sellCard(t){if(!BIZ(t))return'';const ps=t.products||[];if(!ps.length)r
    ${best?`<p class="small" style="margin:10px 2px 0">${T("最好卖：{0}；最赚钱：{1}",esc(best.p.name),esc(top.p.name))}</p>`:''}
    <div class="mut small" style="margin:12px 2px 4px">${T("下次大概准备（最近 {0} 次平均，多备一成）",last.length)}</div>
    <div class="chips" style="flex-wrap:wrap">${rows.map(r=>`<span class="chip">${esc(r.p.name)} ${r.prep}${esc(r.p.unit||T("份"))}</span>`).join('')}</div></div>`}
+/* ================= 首页「今天」：把所有账本今天要注意的事放在一起，点一下跳过去 ================= */
+function todayCard(){const ids=S.order.filter(id=>S.trips[id]),rows=[],d=today();
+  const row=(id,tab,fs,icon,text,sub,cls='')=>`<div class="mrow tdrow" data-act="goTo" data-id="${id}" data-t="${tab}" data-fs="${fs||''}"><span class="pc-ic" style="width:32px;height:32px">${ic(icon,16)}</span><div class="n">${text}${sub?`<div class="mut small">${sub}</div>`:''}</div><span class="${cls||'mut'}">›</span></div>`;
+  const multi=ids.filter(id=>LIFE(S.trips[id])||BIZ(S.trips[id])).length>1,nm=t=>multi?` <span class="mut small">· ${esc(t.name)}</span>`:'';
+  for(const id of ids){const t=S.trips[id];
+    if(LIFE(t)){const sp=live(t).filter(e=>e.type!=='payment'&&!e.income&&e.date===d).reduce((a,e)=>a+baseTotal(e,t),0),b=budOf(t);
+      const left=b&&b.total?b.total-monTot(t,thisMonth()):null;
+      rows.push(row(id,'list','','receipt',`${T("今天花了 {0}",fB(sp,t))}${nm(t)}`,left==null?T("这个月 {0}",fB(monTot(t,thisMonth()),t)):left<0?T("这个月预算超支 {0}",fB(-left,t)):T("这个月预算还剩 {0} · 每天大约 {1}",fB(left,t),fB(Math.floor(left/Math.max(1,daysInMon(thisMonth())-+d.slice(8)+1)),t)),left!=null&&left<0?'neg':''));
+      const soon=soonItems(t);if(soon.length){const r=recipeIdeas(t)[0];rows.push(row(id,'fridge','fridge','fridge',`${T("冰箱：{0} 快到期",soon.slice(0,3).map(x=>esc(x.name)).join('、'))}${soon.length>3?T(" 等 {0} 样",soon.length):''}`,r?T("今天可以煮：{0}",esc(r.name)):'','neg'))}
+      for(const x of dueBills(t))rows.push(row(id,'list','','bolt',`${esc(x.name)} · ${fB(x.amt,t)}`,billWhen(x),billDays(x)<0?'neg':''));
+      for(const x of things(t).filter(x=>{const w=wtyDays(x);return w!=null&&w>=0&&w<=30}))rows.push(row(id,'fridge','things','tool',T("{0} 保修剩 {1} 天",esc(x.name),wtyDays(x)),''));
+      for(const g of goals(t).slice(0,2)){const s=goalSaved(t,g);if(s<g.target)rows.push(row(id,'stats','','star',`${esc(g.name)} · ${Math.round(s/g.target*100)}%`,T("还差 {0}",fB(g.target-s,t))))}}
+    if(BIZ(t)){const inc=live(t).filter(e=>e.income&&e.date===d).reduce((a,e)=>a+baseTotal(e,t),0),c=ctrOf(t),n=Object.values(c.n).reduce((a,v)=>a+v,0);
+      if(inc||n)rows.push(row(id,'list','','store',`${T("今天营业额 {0}",fB(inc,t))}${nm(t)}`,n?T("开档计数：已卖 {0} 份",n):'','pos'))}}
+  if(!rows.length)return'';
+  return `<div class="card today"><h3>${T("今天")} <span class="mut small" style="font-weight:500">· ${new Intl.DateTimeFormat(LOC,{month:'long',day:'numeric',weekday:'short'}).format(new Date())}</span></h3>${rows.slice(0,8).join('')}</div>`}
+Object.assign(ACT,{goTo(el){S.cur=el.dataset.id;view={tab:el.dataset.t||'list',q:'',cat:'',fs:el.dataset.fs||undefined};animNext=true;persist();render();scrollTo(0,0);refreshCurrent();if(!S.me[S.cur])openWho()}});
+/* ================= 订阅检测：从记录里找出每月固定扣钱的东西（Netflix、Spotify、健身房……） ================= */
+const SUBRE=/netflix|spotify|youtube|disney|hotstar|viu|iqiyi|apple\.com|icloud|apple music|apple one|google (?:one|storage|play)|chatgpt|openai|claude|anthropic|microsoft|office 365|xbox|playstation plus|ps plus|nintendo|adobe|canva|notion|dropbox|amazon prime|prime video|astro|unifi tv|gym|fitness|anytime|celebrity fitness|jetts|klcc club|grabunlimited|foodpanda pro|pandapro|shopee vip|lazada vip|tng goplus|subscription|langganan|订阅|会员/i;
+function subscriptions(t){if(!LIFE(t))return[];const ign=new Set(t.subIgnore||[]),billN=bills(t).map(b=>normM(b.name)),gen=genTitles(),by=new Map();
+  for(const e of live(t)){if(e.type==='payment'||e.income)continue;const k=normM(e.title);if(!k||gen.has(k)||ign.has(k))continue;(by.get(k)||by.set(k,[]).get(k)).push(e)}
+  const out=[];
+  for(const[k,es]of by){if(billN.some(b=>b&&(b.includes(k)||k.includes(b))))continue;
+    const months=new Set(es.map(e=>ym(e.date))),amts=es.map(e=>baseTotal(e,t)).sort((a,b)=>a-b),med=amts[Math.floor(amts.length/2)];
+    const steady=amts.filter(a=>Math.abs(a-med)<=Math.max(100,med*.15)).length>=Math.max(2,Math.ceil(es.length*.6));
+    const known=SUBRE.test(es[0].title);
+    if(!(known||(months.size>=2&&steady&&es.length<=months.size+1)))continue;
+    const last=es.map(e=>e.date).sort().at(-1),gap=dayDiff(last,today());
+    out.push({k,name:es.at(-1).title,amt:med,months:months.size,last,day:+last.slice(8),cat:es.at(-1).category,stale:gap>45,known})}
+  return out.sort((a,b)=>b.amt-a.amt)}
+function subsCard(t){const L=subscriptions(t);if(!L.length)return'';const live_=L.filter(s=>!s.stale),m=live_.reduce((a,s)=>a+s.amt,0);
+  return `<div class="card"><h3>${T("订阅和固定扣款")}</h3><p class="mut small" style="margin:0 2px 8px">${T("每个月大约 {0}，一年 {1}。还在用的才留着。",fB(m,t),fB(m*12,t))}</p>
+   ${L.map(s=>`<div class="mrow" style="gap:10px;align-items:flex-start"><span class="pc-ic" style="width:32px;height:32px">${cat(s.cat)[1]}</span><div class="n">${esc(s.name)}<div class="mut small">${T("约 {0} / 月",fB(s.amt,t))} · ${s.months>1?T("扣了 {0} 个月",s.months):T("最近 {0}",s.last.slice(5).replace('-','/'))}${s.stale?` · <span class="neg">${T("45 天没扣，可能已取消")}</span>`:''}</div>
+     <div style="display:flex;gap:6px;margin-top:6px"><button class="btn sm" data-act="subBill" data-k="${esc(s.k)}">${T("加成固定账单")}</button><button class="btn sm ghost" data-act="subIgn" data-k="${esc(s.k)}">${T("不是订阅")}</button></div></div><b class="small">${fB(s.amt*12,t)}<span class="mut" style="font-weight:400">${T("/年")}</span></b></div>`).join('')}</div>`}
+Object.assign(ACT,{
+  subBill(el){const t=trip(),s=subscriptions(t).find(x=>x.k===el.dataset.k);if(!s)return;t.bills=t.bills||[];
+    const b={id:uid(),name:s.name.slice(0,40),amt:s.amt,day:s.day,cat:s.cat,payer:null,paid:ym(s.last)};t.bills.push(b);t.metaAt=now();save();render();toast(T("已加成固定账单，每月 {0} 号提醒",s.day))},
+  subIgn(el){const t=trip();t.subIgnore=[...(t.subIgnore||[]),el.dataset.k];t.metaAt=now();save();render();toast(T("好，不再显示"),()=>{t.subIgnore=(t.subIgnore||[]).filter(x=>x!==el.dataset.k);t.metaAt=now();save();render()})},
+});
+/* ================= 摆摊年度报表：每月营业额 / 成本 / 利润，支出按类别，可导出 Excel（CSV）或 PDF（打印） ================= */
+const bizYears=t=>[...new Set(live(t).map(e=>e.date.slice(0,4)))].sort().reverse();
+function yearData(t,y){const E=live(t).filter(e=>e.type!=='payment'&&e.date.startsWith(y)),mon=[];
+  for(let m=1;m<=12;m++){const k=`${y}-${String(m).padStart(2,'0')}`,s=bizSum(t,E.filter(e=>e.date.startsWith(k))),days=new Set(E.filter(e=>e.income&&e.date.startsWith(k)).map(e=>e.date)).size;mon.push({k,m,...s,days})}
+  const tot=bizSum(t,E),byCat={},inCat={};for(const e of E){if(e.capital)continue;const o=e.income?inCat:byCat;o[e.category]=(o[e.category]||0)+baseTotal(e,t)}
+  const cap=E.filter(e=>e.capital).map(e=>({date:e.date,title:e.title,amt:baseTotal(e,t),prior:!!e.prior}));
+  return{y,mon,tot,days:new Set(E.filter(e=>e.income).map(e=>e.date)).size,byCat,inCat,cap,n:E.length}}
+let yrY=null;
+function openYear(y){const t=trip(),Y=bizYears(t);yrY=y||yrY&&Y.includes(yrY)&&yrY||Y[0]||String(new Date().getFullYear());const d=yearData(t,yrY);
+  const tr=(a,b,c,dd,cls='')=>`<tr class="${cls}"><td>${a}</td><td>${b}</td><td>${c}</td><td>${dd}</td></tr>`;
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("{0} 年度报表",yrY)}</b><span style="width:44px"></span></div>
+  <div class="sheet-body">${Y.length>1?`<div class="seg" style="margin-bottom:10px">${Y.map(v=>`<button class="${v===yrY?'on':''}" data-act="yrSet" data-y="${v}">${v}</button>`).join('')}</div>`:''}
+   <div class="card" style="margin:0"><div class="grid2"><div><span class="mut small">${T("营业额")}</span><br><b class="pos" style="font-size:18px">${fB(d.tot.inc,t)}</b></div><div><span class="mut small">${T("成本")}</span><br><b style="font-size:18px">${fB(d.tot.cost,t)}</b></div></div>
+    <div style="margin-top:10px"><span class="mut small">${T("利润")}</span><br><b class="${d.tot.profit<0?'neg':''}" style="font-size:24px">${fB(d.tot.profit,t)}</b> <span class="mut small">${T("· 开档 {0} 天",d.days)}</span></div></div>
+   <table class="yrtab"><thead><tr><th>${T("月份")}</th><th>${T("营业额")}</th><th>${T("成本")}</th><th>${T("利润")}</th></tr></thead><tbody>
+    ${d.mon.filter(r=>r.inc||r.cost).map(r=>tr(MON(r.m),plain(r.inc,t.base),plain(r.cost,t.base),plain(r.profit,t.base),r.profit<0?'neg':'')).join('')||`<tr><td colspan="4" class="mut">${T("这一年还没有记录")}</td></tr>`}
+    ${tr(`<b>${T("合计")}</b>`,`<b>${plain(d.tot.inc,t.base)}</b>`,`<b>${plain(d.tot.cost,t.base)}</b>`,`<b>${plain(d.tot.profit,t.base)}</b>`)}</tbody></table>
+   ${Object.keys(d.byCat).length?`<div class="mut small" style="margin:14px 2px 4px">${T("成本按类别")}</div><table class="yrtab">${Object.entries(d.byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<tr><td>${cat(c)[1]} ${cat(c)[2]}</td><td style="text-align:right">${plain(v,t.base)}</td></tr>`).join('')}</table>`:''}
+   ${d.cap.length?`<div class="mut small" style="margin:14px 2px 4px">${T("本金 / 设备（不算成本）")}</div><table class="yrtab">${d.cap.map(c=>`<tr><td>${c.date} ${esc(c.title)}</td><td style="text-align:right">${plain(c.amt,t.base)}</td></tr>`).join('')}</table>`:''}
+   <div class="grid2" style="margin-top:14px"><button class="btn primary" data-act="yrCsv">⬇︎ Excel</button><button class="btn primary" data-act="yrPdf">⬇︎ PDF</button></div>
+   <p class="mut small" style="margin:8px 2px 0">${T("报税（LHDN）或申请贷款时可以直接用。PDF：按下去后选「存储到文件」或「打印 → 存成 PDF」。")}</p></div>`)}
+function yearCSV(t,d){const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,L=[],P=v=>plain(v,t.base);
+  L.push([T("{0} 年度报表",d.y),t.name].map(q).join(','),'',[T("月份"),T("开档天数"),T("营业额"),T("成本"),T("利润")].map(q).join(','));
+  for(const r of d.mon)L.push([r.k,r.days,P(r.inc),P(r.cost),P(r.profit)].map(q).join(','));
+  L.push([T("合计"),d.days,P(d.tot.inc),P(d.tot.cost),P(d.tot.profit)].map(q).join(','),'',[T("收入按类别"),t.base].map(q).join(','));
+  for(const[c,v]of Object.entries(d.inCat))L.push([cat(c)[2],P(v)].map(q).join(','));
+  L.push('',[T("成本按类别"),t.base].map(q).join(','));for(const[c,v]of Object.entries(d.byCat).sort((a,b)=>b[1]-a[1]))L.push([cat(c)[2],P(v)].map(q).join(','));
+  if(d.cap.length){L.push('',[T("本金 / 设备（不算成本）")].map(q).join(','));for(const c of d.cap)L.push([c.date,c.title,P(c.amt)].map(q).join(','))}
+  L.push('',[T("日期"),T("项目"),T("类别"),T("收入"),T("支出"),T("备注")].map(q).join(','));
+  for(const e of live(t).filter(e=>e.type!=='payment'&&e.date.startsWith(d.y)).sort((a,b)=>a.date.localeCompare(b.date))){const v=P(baseTotal(e,t));L.push([e.date,e.title,(e.capital?T("本金·"):'')+cat(e.category)[2],e.income?v:'',e.income?'':v,e.note||''].map(q).join(','))}
+  return '﻿'+L.join('\n')}
+Object.assign(ACT,{
+  yearRpt(){openYear()},
+  yrSet(el){openYear(el.dataset.y)},
+  yrCsv(){const t=trip();download(`${t.name}-${yrY}.csv`,yearCSV(t,yearData(t,yrY)),'text/csv;charset=utf-8')},
+  yrPdf(){const t=trip(),d=yearData(t,yrY),P=v=>fB(v,t);let pa=$('#printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
+    pa.innerHTML=`<h1>${esc(t.name)} · ${T("{0} 年度报表",d.y)}</h1><p>${T("营业额")} ${P(d.tot.inc)} · ${T("成本")} ${P(d.tot.cost)} · <b>${T("利润")} ${P(d.tot.profit)}</b> · ${T("开档 {0} 天",d.days)}</p>
+     <table><tr><th>${T("月份")}</th><th>${T("开档天数")}</th><th>${T("营业额")}</th><th>${T("成本")}</th><th>${T("利润")}</th></tr>${d.mon.map(r=>`<tr><td>${r.k}</td><td>${r.days||''}</td><td>${plain(r.inc,t.base)}</td><td>${plain(r.cost,t.base)}</td><td>${plain(r.profit,t.base)}</td></tr>`).join('')}
+     <tr class="tot"><td>${T("合计")}</td><td>${d.days}</td><td>${plain(d.tot.inc,t.base)}</td><td>${plain(d.tot.cost,t.base)}</td><td>${plain(d.tot.profit,t.base)}</td></tr></table>
+     <h2>${T("成本按类别")}</h2><table>${Object.entries(d.byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<tr><td>${cat(c)[2]}</td><td>${plain(v,t.base)}</td></tr>`).join('')}</table>
+     ${d.cap.length?`<h2>${T("本金 / 设备（不算成本）")}</h2><table>${d.cap.map(c=>`<tr><td>${c.date}</td><td>${esc(c.title)}</td><td>${plain(c.amt,t.base)}</td></tr>`).join('')}</table>`:''}
+     <p class="ft">${T("金额单位：{0}。由合账生成于 {1}。",t.base,today())}</p>`;
+    const old=document.title;document.title=`${t.name}-${d.y}`;setTimeout(()=>{window.print();document.title=old},50)},
+});
+/* ================= WhatsApp 记账：在 WhatsApp 发「午餐 12」就记进这个账本 ================= */
+let waSt={},waTm=0;
+function waCard(t){if(!LIFE(t)&&!BIZ(t))return'';const me=S.me[t.id],st=waSt[t.id];
+  const head=`<h3>${T("WhatsApp 记账")}</h3><p class="mut small" style="margin:0 2px 10px">${BIZ(t)?T("在 WhatsApp 发「面粉 30」就记成支出，发「+ 营业额 350」就记成收入，不用打开 App。"):T("在 WhatsApp 发「午餐 12」就记下来，一条信息可以写好几行。不用打开 App。")}</p>`;
+  if(!t.cloud||!sb)return `<div class="card">${head}<p class="mut small">${T("要先开启云端同步才能用。")}</p></div>`;
+  if(!me)return `<div class="card">${head}<p class="mut small">${T("👋 先在上面选一下你是谁")}</p></div>`;
+  if(!st){waStat(t);return `<div class="card">${head}<p class="mut small">…</p></div>`}
+  if(!st.ready)return `<div class="card">${head}<p class="mut small">${T("WhatsApp 号码还没设定好，设定完成后这里就可以连接。")}</p></div>`;
+  const num=(st.number||'').replace(/\D/g,'');
+  return `<div class="card">${head}
+   ${st.linked?`<p class="small pos" style="margin:0 2px 10px">${T("✓ 已连接 {0} 个号码，记在 {1} 名下",st.linked,esc(mname(t,me)))}</p>`:''}
+   ${st.code?`<div style="text-align:center;margin:4px 0 10px"><div class="mut small">${T("在 WhatsApp 发这个给 {0}（15 分钟内有效）",esc(st.number||T("记账号码")))}</div><b style="font-size:26px;letter-spacing:3px">link ${st.code}</b></div>
+     ${num?`<a class="btn primary block" href="https://wa.me/${num}?text=${encodeURIComponent('link '+st.code)}" target="_blank" rel="noopener">${T("打开 WhatsApp 发送")}</a>`:''}
+     <p class="mut small" style="margin:8px 2px 0">${T("发完之后回「帮助」可以看用法；回「删除」撤销上一笔。")}</p>`
+    :`<button class="btn ${st.linked?'':'primary'} block" data-act="waLink">${st.linked?T("再连接一个号码"):T("连接 WhatsApp（记在 {0} 名下）",esc(mname(t,me)))}</button>`}
+   ${st.linked?`<button class="btn sm ghost" data-act="waOff" style="margin-top:8px;color:var(--neg)">${T("取消连接")}</button>`:''}</div>`}
+async function waStat(t){try{waSt[t.id]=await api('wastat',{trip_id:t.id,token:await ensureToken(t.id),member:S.me[t.id]})}catch(e){waSt[t.id]={ready:false}}if(view.tab==='set'&&S.cur===t.id)render()}
+Object.assign(ACT,{
+  async waLink(){const t=trip(),me=S.me[t.id];if(!me)return;
+    const out=bizTemplate(false),inc=BIZ(t)?bizTemplate(true):null;
+    try{const j=await api('walink',{trip_id:t.id,token:await ensureToken(t.id),member:me,tpl:{payer:me,currency:t.base,split:out.split,splitIn:inc?inc.split:null,biz:BIZ(t),name:t.name}});
+      waSt[t.id]=j;render();clearTimeout(waTm);waTm=setTimeout(()=>{const s=waSt[t.id];if(s){delete s.code;waStat(t)}},15*60e3)}
+    catch(e){authFail(t.id,e);toast(T("没连成：")+(e.message||''))}},
+  async waOff(){const t=trip();if(!confirm(T("取消后，你的 WhatsApp 发来的信息不会再记进这个账本。继续？")))return;
+    try{await api('waoff',{trip_id:t.id,token:await ensureToken(t.id),member:S.me[t.id]})}catch(e){authFail(t.id,e);return toast(T("没取消成：")+(e.message||''))}
+    waSt[t.id]=null;render();toast(T("已取消连接"))},
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const t=S.cur&&S.trips[S.cur];if(t&&waSt[t.id]?.code)waStat(t)});
 // 统计页：钱花在哪里（按商家）
 function merchCard(t,ex){const by=new Map();
   const gen=genTitles();

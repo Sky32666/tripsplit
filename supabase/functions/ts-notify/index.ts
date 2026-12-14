@@ -110,13 +110,157 @@ async function hook(req: Request, url: URL) {
   return json({ ok: true, amount: amt / 100, today: total / 100, count: n });
 }
 
+// ---------- WhatsApp 记账：家人在 WhatsApp 发「午餐 12」给记账号码，就记进连接好的账本 ----------
+// Meta WhatsApp Cloud API 的 webhook：GET 是验证，POST 是收到的信息。
+// 要的 secrets：WA_VERIFY（验证用的随机字）、WA_TOKEN（发回复用）、WA_APP_SECRET（检查信息真的是 Meta 发来的）、WA_NUMBER（显示给用户的号码）
+const WA_VER = Deno.env.get("WA_VER") ?? "v23.0";
+const waLang = (s: string) => /[一-鿿]/.test(s) ? "zh" : /\b(makan|minyak|beli|bayar|semalam|padam|tolong|kedai|barang|tambang)\b/i.test(s) ? "ms" : "en";
+const WT: Record<string, Record<string, string>> = {
+  zh: { help: "发「项目 金额」就会记下来，例如：\n午餐 12\ngrab 15.50\n昨天 菜市场 38\n一条信息可以写好几行。\n\n回「删除」撤销上一笔。", linked: "✅ 已连接「{0}」。现在发「午餐 12」试试看。", badcode: "这个连接码不对或已经过期。请在 App 的设置里重新按「连接 WhatsApp」。", notlinked: "还没连接账本。在合账 App → 账本 → 设置 → WhatsApp 记账，按「连接」，再把连接码发过来。", saved: "✓ 记好了", today: "今天一共 {0}", undo: "↩︎ 已删除：{0}", nothing: "没有可以删除的。", noamt: "看不懂金额 🙏 例如：午餐 12", income: "收入", yest: "昨天" },
+  en: { help: "Send \"item amount\" to record it, e.g.\nlunch 12\ngrab 15.50\nyesterday groceries 38\nYou can put several lines in one message.\n\nReply \"undo\" to remove the last one.", linked: "✅ Linked to \"{0}\". Try sending \"lunch 12\".", badcode: "That link code is wrong or expired. Tap \"Connect WhatsApp\" in the app settings again.", notlinked: "Not linked yet. In the app: book → Settings → WhatsApp, tap Connect and send the code here.", saved: "✓ Saved", today: "Today so far {0}", undo: "↩︎ Removed: {0}", nothing: "Nothing to undo.", noamt: "Couldn't find an amount 🙏 e.g. lunch 12", income: "income", yest: "yesterday" },
+  ms: { help: "Hantar \"barang jumlah\" untuk rekod, cth.\nmakan tengah hari 12\ngrab 15.50\nsemalam pasar 38\nBoleh tulis beberapa baris dalam satu mesej.\n\nBalas \"padam\" untuk buang yang terakhir.", linked: "✅ Disambung ke \"{0}\". Cuba hantar \"makan 12\".", badcode: "Kod sambungan salah atau tamat tempoh. Tekan \"Sambung WhatsApp\" dalam tetapan app sekali lagi.", notlinked: "Belum disambung. Dalam app: buku → Tetapan → WhatsApp, tekan Sambung dan hantar kod ke sini.", saved: "✓ Disimpan", today: "Jumlah hari ini {0}", undo: "↩︎ Dipadam: {0}", nothing: "Tiada untuk dipadam.", noamt: "Tak jumpa jumlah 🙏 cth. makan 12", income: "pendapatan", yest: "semalam" },
+};
+const wf = (s: string, ...a: unknown[]) => s.replace(/\{(\d)\}/g, (_, i) => String(a[+i] ?? ""));
+// 简单猜类别（和 App 里的类别名一样）
+const WCAT: [RegExp, string][] = [
+  [/早餐|午餐|晚餐|宵夜|吃|饭|面|咖啡|kopi|teh|makan|nasi|mee|roti|lunch|dinner|breakfast|supper|food|coffee|mamak|kfc|mcd|mcdonald|starbucks|restoran|restaurant/i, "food"],
+  [/菜市|超市|买菜|groceries|grocery|pasar|lotus|tesco|aeon|jaya grocer|giant|mydin|99 ?speedmart|village grocer|nsk/i, "grocery"],
+  [/油|petrol|minyak|grab|taxi|lrt|mrt|parking|停车|tol|toll|bas|bus|train|tambang|e-?hailing|car wash/i, "transport"],
+  [/水费|电费|网|tnb|air selangor|unifi|maxis|celcom|digi|umobile|astro|bil|bill|rent|房租|sewa|wifi|indah water|cukai/i, "bills"],
+  [/药|医|诊所|clinic|klinik|hospital|pharmacy|farmasi|guardian|watsons|doctor|doktor|dentist/i, "health"],
+  [/电影|movie|wayang|netflix|spotify|game|karaoke|ktv|gym|holiday|cuti/i, "fun"],
+  [/孩子|学费|补习|tuition|school|sekolah|diaper|lampin|susu bayi|奶粉|toys?|玩具/i, "kids"],
+  [/红包|礼物|gift|hadiah|angpau|ang pao|duit raya/i, "gift"],
+  [/饮料|奶茶|bubble tea|tealive|chagee|drink|minuman|bir|beer/i, "drink"],
+  [/shopee|lazada|衣服|鞋|baju|kasut|uniqlo|ikea|mr ?diy|shopping|beli/i, "shop"],
+];
+const BCAT: [RegExp, string][] = [[/租|rent|sewa|tapak|摊位/i, "rent"], [/包装|袋|盒|杯|pack|bekas|plastik|cawan/i, "pack"], [/油|petrol|minyak|grab|parking|停车|transport/i, "transport"], [/人工|工钱|gaji|wage|salary/i, "wage"], [/广告|ads|iklan|宣传/i, "ads"], [/设备|equip|alat|machine|mesin/i, "equip"]];
+const BIN = /^\+|收入|营业额|收到|卖了|sales|jualan|jual|terima|income/i;
+async function waSend(phoneId: string, to: string, body: string) {
+  const tok = Deno.env.get("WA_TOKEN");
+  if (!tok || !phoneId) return;
+  try {
+    const r = await fetch(`https://graph.facebook.com/${WA_VER}/${phoneId}/messages`, { method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: body.slice(0, 1500) } }) });
+    if (!r.ok) console.error("wa send", r.status, (await r.text()).slice(0, 300));
+  } catch (e) { console.error("wa send", (e as Error).message); }
+}
+async function hmacHex(key: string, msg: string) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return [...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const mytDay = (off = 0) => new Date(now() + 8 * 3600e3 + off * 86400e3).toISOString().slice(0, 10);
+type WaLink = { phone_hash: string; trip_id: string; member: string; tpl: { payer: string; currency: string; split: unknown; splitIn?: unknown; biz?: boolean; name?: string }; last_ids: string[] | null };
+// 一行 → { title, amt, date, income }
+function waParse(line: string, biz: boolean) {
+  let s = line.replace(/\s+/g, " ").trim(), date = mytDay(), income = false;
+  const y = /^(昨天|昨日|yesterday|semalam)\s*|\s*(昨天|yesterday|semalam)$/i;
+  if (y.test(s)) { date = mytDay(-1); s = s.replace(y, " ").trim(); }
+  const all = [...s.matchAll(/(?<![\w.,])(?:rm\s*)?(\d{1,6}(?:[.,]\d{1,2})?)(?:\s*(?:rm|块|元|ringgit|令吉))?(?![\w.,])/gi)];
+  const m = all.at(-1);
+  if (!m) return null;
+  const amt = Math.round(parseFloat(m[1].replace(",", ".")) * 100);
+  if (!(amt > 0) || amt > 1e8) return null;
+  let title = (s.slice(0, m.index) + " " + s.slice((m.index ?? 0) + m[0].length)).replace(/\brm\b/ig, "").replace(/\s+/g, " ").trim();
+  if (biz && BIN.test(title)) { income = true; title = title.replace(/^\+\s*/, "").trim(); }
+  title = title.replace(/^[-–:：,，]+|[-–:：,，]+$/g, "").trim().slice(0, 60);
+  let category = "other";
+  if (biz) category = income ? "sales" : (BCAT.find(([r]) => r.test(title))?.[1] ?? "stock");
+  else category = WCAT.find(([r]) => r.test(title))?.[1] ?? "other";
+  return { title, amt, date, income, category };
+}
+async function wa(req: Request, url: URL) {
+  if (req.method === "GET") {
+    const v = Deno.env.get("WA_VERIFY");
+    if (v && url.searchParams.get("hub.mode") === "subscribe" && same(url.searchParams.get("hub.verify_token") ?? "", v)) return new Response(url.searchParams.get("hub.challenge") ?? "", { status: 200 });
+    return new Response("forbidden", { status: 403 });
+  }
+  const raw = await req.text();
+  const secret = Deno.env.get("WA_APP_SECRET");
+  if (!secret) return json({ error: "not configured" }, 503);
+  const sig = (req.headers.get("x-hub-signature-256") ?? "").replace(/^sha256=/, "");
+  if (!same(sig, await hmacHex(secret, raw))) return json({ error: "bad signature" }, 401);
+  let body: any = {};
+  try { body = JSON.parse(raw); } catch { return json({ ok: true }); }
+  for (const en of body.entry ?? []) for (const ch of en.changes ?? []) {
+    const v = ch.value ?? {}, phoneId = String(v.metadata?.phone_number_id ?? "");
+    for (const msg of v.messages ?? []) {
+      if (msg.type !== "text") continue;
+      const from = String(msg.from ?? ""), text = clip(msg.text?.body, 1000).trim();
+      if (!/^\d{6,16}$/.test(from) || !text) continue;
+      try { await waHandle(phoneId, from, text, String(msg.id ?? "")); } catch (e) { console.error("wa", (e as Error).message); }
+    }
+  }
+  return json({ ok: true }); // 一定要回 200，不然 Meta 会一直重发
+}
+async function waHandle(phoneId: string, from: string, text: string, msgId: string) {
+  const L = WT[waLang(text)], ph = await sha("wa|" + from);
+  const lk = text.match(/^(?:link|连接|sambung)\s*([A-Za-z0-9]{6})$/i);
+  if (lk) {
+    const code = lk[1].toUpperCase();
+    const { data: c } = await sb.from("ts_wa_codes").select("*").eq("code", code).maybeSingle();
+    if (!c || c.expires < now()) return waSend(phoneId, from, L.badcode);
+    await sb.from("ts_wa_codes").delete().eq("code", code);
+    await sb.from("ts_wa").upsert({ phone_hash: ph, trip_id: c.trip_id, member: c.member, tpl: c.tpl, last_ids: [], created: now() });
+    return waSend(phoneId, from, wf(L.linked, c.tpl?.name ?? "") + "\n\n" + L.help);
+  }
+  const { data: link } = await sb.from("ts_wa").select("*").eq("phone_hash", ph).maybeSingle() as { data: WaLink | null };
+  if (!link) return waSend(phoneId, from, L.notlinked);
+  if (!(await room(link.trip_id))) { await sb.from("ts_wa").delete().eq("phone_hash", ph); return waSend(phoneId, from, L.notlinked); }
+  if (/^(帮助|help|tolong|\?|？|hi|hello|你好)$/i.test(text)) return waSend(phoneId, from, L.help);
+  if (/^(删除|撤销|取消|undo|delete|padam|batal)$/i.test(text)) {
+    const ids = link.last_ids ?? [];
+    if (!ids.length) return waSend(phoneId, from, L.nothing);
+    const { data: rows } = await sb.from("ts_rows").select("id,data").in("id", ids).eq("trip_id", link.trip_id);
+    const names: string[] = [];
+    for (const r of rows ?? []) {
+      const d = r.data as Record<string, unknown>;
+      if (d.deleted) continue;
+      names.push(`${d.title} ${(Number(d.amount) / 100).toFixed(2)}`);
+      await sb.from("ts_rows").update({ data: { ...d, deleted: true, updatedAt: now() }, updated_at: now() }).eq("id", r.id);
+    }
+    await sb.from("ts_wa").update({ last_ids: [] }).eq("phone_hash", ph);
+    return waSend(phoneId, from, names.length ? wf(L.undo, names.join("、")) : L.nothing);
+  }
+  const tpl = link.tpl, biz = !!tpl.biz, lines = text.split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 20);
+  const got = lines.map((l) => waParse(l, biz));
+  if (!got.some(Boolean)) return waSend(phoneId, from, L.noamt);
+  const ids: string[] = [], out: string[] = [];
+  for (let i = 0; i < got.length; i++) {
+    const g = got[i];
+    if (!g) { out.push(`✗ ${lines[i]}`); continue; }
+    const id = "wa" + (await sha(link.trip_id + "|" + msgId + "|" + i)).slice(0, 22); // Meta 重发同一条信息不会记两次
+    const data = {
+      id, type: "expense", title: g.title || (g.income ? L.income : "WhatsApp"), amount: g.amt, currency: tpl.currency, rate: 1,
+      split: g.income && tpl.splitIn ? tpl.splitIn : tpl.split, payers: { [link.member]: g.amt }, category: g.category, date: g.date,
+      ...(g.income ? { income: true } : {}), note: "WhatsApp", by: link.member, createdBy: link.member, createdAt: now(), updatedAt: now(), src: "wa",
+    };
+    const { data: old } = await sb.from("ts_rows").select("trip_id").eq("id", id).maybeSingle();
+    if (old && old.trip_id !== link.trip_id) continue;
+    if (!old) { const { error } = await sb.from("ts_rows").insert({ id, trip_id: link.trip_id, kind: "expense", data, updated_at: now() }); if (error) { console.error("wa insert", error.message); continue; } }
+    ids.push(id);
+    out.push(`${g.income ? "+" : ""}${g.title || "—"} ${tpl.currency} ${(g.amt / 100).toFixed(2)}${g.date !== mytDay() ? ` (${L.yest})` : ""}`);
+  }
+  await sb.from("ts_wa").update({ last_ids: ids }).eq("phone_hash", ph);
+  // 今天一共花了多少（同币种、非收入）
+  const { data: today } = await sb.from("ts_rows").select("data").eq("trip_id", link.trip_id).eq("kind", "expense").eq("data->>date", mytDay());
+  let tot = 0;
+  for (const r of today ?? []) { const d = r.data as Record<string, unknown>; if (!d.deleted && !d.income && d.type !== "payment" && !d.capital && d.currency === tpl.currency) tot += Number(d.amount) || 0; }
+  await waSend(phoneId, from, `${L.saved}\n${out.join("\n")}${biz ? "" : "\n" + wf(L.today, `${tpl.currency} ${(tot / 100).toFixed(2)}`)}`);
+  // 通知账本里的其他人
+  if (ids.length) {
+    const { data: subs } = await sb.from("ts_push").select("*").eq("trip_id", link.trip_id).neq("member", link.member);
+    for (const s of (subs ?? []) as Sub[]) await send(s, { title: clip(tpl.name || "合账", 80), body: clip("WhatsApp: " + out.filter((x) => !x.startsWith("✗")).join(" · "), 160), url: `?trip=${link.trip_id}`, tag: "wa-" + link.trip_id });
+  }
+}
+
 const rateCache = new Map<string, { at: number; v: unknown }>();
 const KINDS = new Set(["trip", "member", "expense", "item"]);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const reqUrl = new URL(req.url);
+  if (reqUrl.searchParams.get("op") === "wa") return wa(req, reqUrl);
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (reqUrl.searchParams.get("op") === "hook") return hook(req, reqUrl);
   const body = await req.json().catch(() => ({}));
   const op = String(body.op ?? "");
@@ -190,6 +334,27 @@ Deno.serve(async (req) => {
     const key = newToken().slice(0, 24);
     await sb.from("ts_rooms").update({ hook_hash: await sha(key), hook_tpl: { payer: tpl.payer, currency: tpl.currency, split: tpl.split, title: clip(tpl.title || "TNG {1}", 60), wallet: clip(tpl.wallet || "TNG", 20) } }).eq("trip_id", r.trip_id);
     return json({ key });
+  }
+
+  // ---------- WhatsApp 记账：拿一个 15 分钟有效的连接码 / 取消连接 / 看有几个号码连着 ----------
+  if (op === "walink" || op === "waoff" || op === "wastat") {
+    const r = await authed(body.trip_id, body.token);
+    if (!r) return json({ error: "unauthorized" }, 401);
+    const member = String(body.member ?? "");
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(member)) return json({ error: "bad request" }, 400);
+    const ready = !!(Deno.env.get("WA_TOKEN") && Deno.env.get("WA_APP_SECRET")), number = Deno.env.get("WA_NUMBER") ?? "";
+    if (op === "waoff") { await sb.from("ts_wa").delete().eq("trip_id", r.trip_id).eq("member", member); return json({ ok: true }); }
+    const { count } = await sb.from("ts_wa").select("phone_hash", { count: "exact", head: true }).eq("trip_id", r.trip_id).eq("member", member);
+    if (op === "wastat") return json({ ready, number, linked: count ?? 0 });
+    const tpl = body.tpl ?? {};
+    if (typeof tpl.payer !== "string" || !/^[A-Z]{3}$/.test(String(tpl.currency)) || typeof tpl.split !== "object" || JSON.stringify(tpl).length > 4000) return json({ error: "bad request" }, 400);
+    const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", b = crypto.getRandomValues(new Uint8Array(6));
+    const code = [...b].map((x) => A[x % A.length]).join("");
+    await sb.from("ts_wa_codes").delete().lt("expires", now());
+    const { error } = await sb.from("ts_wa_codes").insert({ code, trip_id: r.trip_id, member, expires: now() + 15 * 60e3,
+      tpl: { payer: member, currency: tpl.currency, split: tpl.split, splitIn: tpl.splitIn ?? null, biz: !!tpl.biz, name: clip(tpl.name, 40) } });
+    if (error) return json({ error: "db" }, 500);
+    return json({ code, ready, number, linked: count ?? 0 });
   }
 
   if (op === "pull") {

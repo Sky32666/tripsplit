@@ -1,0 +1,20 @@
+-- WhatsApp 记账：号码（只存 hash）→ 账本 + 成员；连接码 15 分钟有效
+create table if not exists ts_wa (
+  phone_hash text primary key,
+  trip_id text not null,
+  member text not null,
+  tpl jsonb not null,
+  last_ids text[] default '{}',
+  created bigint
+);
+create index if not exists ts_wa_trip on ts_wa(trip_id, member);
+create table if not exists ts_wa_codes (
+  code text primary key,
+  trip_id text not null,
+  member text not null,
+  tpl jsonb not null,
+  expires bigint not null
+);
+alter table ts_wa enable row level security;
+alter table ts_wa_codes enable row level security;
+revoke all on ts_wa, ts_wa_codes from anon, authenticated;
