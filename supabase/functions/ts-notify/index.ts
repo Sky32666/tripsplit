@@ -222,7 +222,38 @@ Deno.serve(async (req) => {
         if (await send(s, { title: l.t(g.today.length + g.tomorrow.length), body: clip(parts.join(l.mid), 160), url: `?trip=${trip}&tab=fridge`, tag: "fridge-" + trip })) sent++;
       }
     }
-    return json({ trips: by.size, sent });
+    // 固定账单：今天 / 明天要付、这个月还没付的
+    const m0 = d0.slice(0, 7);
+    const nextM = (m: string) => { let [y, mo] = m.split("-").map(Number); mo++; if (mo > 12) { mo = 1; y++; } return `${y}-${String(mo).padStart(2, "0")}`; };
+    const dim = (m: string) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
+    const { data: trips } = await sb.from("ts_rows").select("trip_id,data").eq("kind", "trip").not("data->bills", "is", null);
+    const BL: Record<string, { t: (n: number) => string; a: string; b: string; sep: string; mid: string }> = {
+      zh: { t: (n) => `${n} 个账单快要付`, a: "今天：", b: "明天：", sep: "、", mid: "；" },
+      en: { t: (n) => `${n} bill${n > 1 ? "s" : ""} due`, a: "Today: ", b: "Tomorrow: ", sep: ", ", mid: " · " },
+      ms: { t: (n) => `${n} bil perlu dibayar`, a: "Hari ini: ", b: "Esok: ", sep: ", ", mid: " · " },
+    };
+    let billTrips = 0;
+    for (const r of (trips ?? []) as { trip_id: string; data: Record<string, unknown> }[]) {
+      const list = Array.isArray(r.data.bills) ? r.data.bills as Record<string, unknown>[] : [];
+      const g = { today: [] as string[], tomorrow: [] as string[] };
+      for (const x of list) {
+        if (x.deleted || !x.day) continue;
+        const paid = String(x.paid ?? "");
+        const m = paid && paid >= m0 ? nextM(paid) : m0;
+        const due = `${m}-${String(Math.min(Number(x.day), dim(m))).padStart(2, "0")}`;
+        if (due === d0) g.today.push(clip(x.name, 30)); else if (due === d1) g.tomorrow.push(clip(x.name, 30));
+      }
+      const n = g.today.length + g.tomorrow.length;
+      if (!n) continue;
+      billTrips++;
+      const { data: subs } = await sb.from("ts_push").select("*").eq("trip_id", r.trip_id);
+      for (const s of (subs ?? []) as Sub[]) {
+        const l = BL[String((s.sub as Record<string, unknown>)?.lang ?? "zh")] ?? BL.zh;
+        const parts = [g.today.length ? l.a + g.today.slice(0, 6).join(l.sep) : "", g.tomorrow.length ? l.b + g.tomorrow.slice(0, 6).join(l.sep) : ""].filter(Boolean);
+        if (await send(s, { title: l.t(n), body: clip(parts.join(l.mid), 160), url: `?trip=${r.trip_id}&tab=list`, tag: "bill-" + r.trip_id })) sent++;
+      }
+    }
+    return json({ trips: by.size, billTrips, sent });
   }
 
   // 测试：只发给这一台手机（推送地址本身就是这台手机独有的）
