@@ -140,7 +140,7 @@ async function waSend(phoneId: string, to: string, body: string) {
   const tok = Deno.env.get("WA_TOKEN");
   if (!tok || !phoneId) return;
   try {
-    const r = await fetch(`https://graph.facebook.com/${WA_VER}/${phoneId}/messages`, { method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: body.slice(0, 1500) } }) });
+    const r = await fetch(`https://graph.facebook.com/${WA_VER}/${phoneId}/messages`, { method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", ...(/^\d{6,16}$/.test(to) ? { to } : { recipient: to }), type: "text", text: { body: body.slice(0, 1500) } }) });
     if (!r.ok) console.error("wa send", r.status, (await r.text()).slice(0, 300));
   } catch (e) { console.error("wa send", (e as Error).message); }
 }
@@ -178,15 +178,19 @@ async function wa(req: Request, url: URL) {
   const secret = Deno.env.get("WA_APP_SECRET");
   if (!secret) return json({ error: "not configured" }, 503);
   const sig = (req.headers.get("x-hub-signature-256") ?? "").replace(/^sha256=/, "");
-  if (!same(sig, await hmacHex(secret, raw))) return json({ error: "bad signature" }, 401);
+  const sigOk = same(sig, await hmacHex(secret, raw));
+  console.log("wa webhook", raw.length, "sig", sigOk ? "ok" : (sig ? "bad" : "missing"));
+  if (!sigOk) return json({ error: "bad signature" }, 401);
   let body: any = {};
   try { body = JSON.parse(raw); } catch { return json({ ok: true }); }
   for (const en of body.entry ?? []) for (const ch of en.changes ?? []) {
     const v = ch.value ?? {}, phoneId = String(v.metadata?.phone_number_id ?? "");
     for (const msg of v.messages ?? []) {
+      console.log("wa msg type", msg.type);
       if (msg.type !== "text") continue;
-      const from = String(msg.from ?? ""), text = clip(msg.text?.body, 1000).trim();
-      if (!/^\d{6,16}$/.test(from) || !text) continue;
+      // 新版（v27+）可能没有电话号码，只有 from_user_id（business-scoped user ID）
+      const from = String(msg.from ?? msg.from_user_id ?? ""), text = clip(msg.text?.body, 1000).trim();
+      if (!/^[A-Za-z0-9._:-]{3,80}$/.test(from) || !text) { console.log("wa skip sender"); continue; }
       try { await waHandle(phoneId, from, text, String(msg.id ?? "")); } catch (e) { console.error("wa", (e as Error).message); }
     }
   }
@@ -194,6 +198,7 @@ async function wa(req: Request, url: URL) {
 }
 async function waHandle(phoneId: string, from: string, text: string, msgId: string) {
   const L = WT[waLang(text)], ph = await sha("wa|" + from);
+  console.log("wa handle", /^(?:link|连接|sambung)\s*[A-Za-z0-9]{6}$/i.test(text) ? "link" : "other", text.length);
   const lk = text.match(/^(?:link|连接|sambung)\s*([A-Za-z0-9]{6})$/i);
   if (lk) {
     const code = lk[1].toUpperCase();
