@@ -939,7 +939,17 @@ en:{
 "已导入 {0} 笔": "Imported {0}",
 "{0} 导入了 {1} 笔电子钱包记录": "{0} imported {1} e-wallet transactions",
 "花最多的地方": "Where you spend most",
-"最常去：{0}，{1} 次，一共 {2}": "Most visited: {0}, {1} times, {2} in total"
+"最常去：{0}，{1} 次，一共 {2}": "Most visited: {0}, {1} times, {2} in total",
+"📷 拍账单自动填": "📷 Snap the bill to fill in",
+"认出是 {0} 的账单": "Looks like a {0} bill",
+"，到期日 {0}": ", due {0}",
+"保存后，固定账单「{0}」会标记这个月已付。": "After saving, the fixed bill \"{0}\" will be marked as paid.",
+"同时加成固定账单（每月 {0} 号提醒）": "Also add as a fixed bill (reminder on day {0})",
+"认出 {0} 样吃的，已经填进「放进冰箱」，保存后自动放进冰箱。": "Found {0} food items. They're filled in under \"Put in fridge\" and will go into the fridge when you save.",
+"已加成固定账单": "Added as a fixed bill",
+"🔍 正在识别账单…": "🔍 Reading the bill…",
+"没认出是哪一家的账单，请手动填写": "Couldn't tell which company this bill is from. Please fill it in.",
+"✓ 已填好：{0}": "✓ Filled in: {0}"
 },
 ms:{
 "账本": "buku",
@@ -1879,5 +1889,15 @@ ms:{
 "已导入 {0} 笔": "{0} diimport",
 "{0} 导入了 {1} 笔电子钱包记录": "{0} mengimport {1} transaksi e-dompet",
 "花最多的地方": "Tempat paling banyak berbelanja",
-"最常去：{0}，{1} 次，一共 {2}": "Paling kerap: {0}, {1} kali, jumlah {2}"
+"最常去：{0}，{1} 次，一共 {2}": "Paling kerap: {0}, {1} kali, jumlah {2}",
+"📷 拍账单自动填": "📷 Ambil gambar bil untuk isi",
+"认出是 {0} 的账单": "Ini bil {0}",
+"，到期日 {0}": ", tarikh akhir {0}",
+"保存后，固定账单「{0}」会标记这个月已付。": "Selepas simpan, bil tetap \"{0}\" akan ditanda sudah bayar.",
+"同时加成固定账单（每月 {0} 号提醒）": "Tambah juga sebagai bil tetap (peringatan pada {0} haribulan)",
+"认出 {0} 样吃的，已经填进「放进冰箱」，保存后自动放进冰箱。": "{0} barang makanan dijumpai. Ia sudah diisi di \"Masuk peti sejuk\" dan akan dimasukkan bila anda simpan.",
+"已加成固定账单": "Ditambah sebagai bil tetap",
+"🔍 正在识别账单…": "🔍 Membaca bil…",
+"没认出是哪一家的账单，请手动填写": "Tidak dapat kenal pasti syarikat bil ini. Sila isi sendiri.",
+"✓ 已填好：{0}": "✓ Diisi: {0}"
 }};

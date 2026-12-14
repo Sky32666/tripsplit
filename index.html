@@ -324,7 +324,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=8"></script>
+<script src="i18n.js?v=9"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1080,7 +1080,7 @@ function download(name,content,type){const a=document.createElement('a');a.href=
 async function imgToCanvas(file,max,gray){
   const url=URL.createObjectURL(file),img=new Image();
   try{await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url})}finally{setTimeout(()=>URL.revokeObjectURL(url),0)}
-  const s=Math.min(1,max/Math.max(img.width,img.height)),cv=document.createElement('canvas');
+  const s=Math.min(gray?2:1,max/Math.max(img.width,img.height)),cv=document.createElement('canvas');
   cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);const g=cv.getContext('2d');
   if(gray)g.filter='grayscale(1) contrast(1.35)';g.drawImage(img,0,0,cv.width,cv.height);return cv;
 }
@@ -1103,10 +1103,10 @@ function parseReceipt(text){
   const DT=/20\d{2}\s*[\/\-.年]|\b\d{1,2}:\d{2}\b|\d{1,2}[\/\-.]\d{1,2}[\/\-.]20\d{2}/;
   const raw=text.split(/\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
   const PRICE=/(?:^|[\s:：])[-−]?\s*(?:[¥￥$€£₩฿]|RM|NT\$|HK\$|S\$)?\s*((?:\d{1,3}(?:[,，]\d{3})+|\d+)(?:[.．]\d{1,2})?)\s*(?:円|元|원|บาท)?[\s*※#TＴ外内軽]*$/;
-  const TOTAL=/合\s*[計计]|总\s*[计額额]|總\s*[計額]|应\s*付|應\s*付|[實实]\s*付|实\s*收|お?会\s*計|お買上|ご請求|total|amount\s*due|grand|balance\s*due|합\s*계|총\s*액|결제\s*금액|ยอดรวม/i;
-  const SUB=/小\s*[計计]|subtotal|sub-total|sub total/i;
-  const SKIP=/找零|找[赎贖]|お釣|釣銭|預り|预收|[现現]金|cash|change|card|visa|master|カード|クレジット|信用卡|支付[宝寶]|微信|alipay|wechat|points?|ポイント|tel|電話|电话|单号|單號|[发發]票|receipt|レシート|領収|[会會]员|member|数量|數量|qty|no\.|#\d|invoice|abn|gst\s*incl|免税|お預|担当|收银|收銀|cashier|table|桌|人数|人數|guest|item\s*count|点数|點數/i;
-  const TAX=/消費税|税|tax|vat|gst|服务费|服務費|service|サービス料|tip|gratuity|小费|小費|봉사료/i;
+  const TOTAL=/jumlah\s*(?:besar|bayaran|perlu\s*dibayar|keseluruhan|bersih)|net\s*total|nett\s*total|total\s*\(?rm\)?|amount\s*payable|total\s*payable|total\s*incl|合\s*[計计]|总\s*[计額额]|總\s*[計額]|应\s*付|應\s*付|[實实]\s*付|实\s*收|お?会\s*計|お買上|ご請求|total|amount\s*due|grand|balance\s*due|합\s*계|총\s*액|결제\s*금액|ยอดรวม/i;
+  const SUB=/jumlah\s*kecil|sub\s*jumlah|小\s*[計计]|subtotal|sub-total|sub total/i;
+  const SKIP=/tunai|\bbaki\b|\bkad\b|debit|kredit|e-?wallet|touch\s*n\s*go|\btng\b|grabpay|boost|duitnow|reg\.?\s*no|\bssm\b|invois|kaunter|counter|terminal|tel\s*:|找零|找[赎贖]|お釣|釣銭|預り|预收|[现現]金|cash|change|card|visa|master|カード|クレジット|信用卡|支付[宝寶]|微信|alipay|wechat|points?|ポイント|tel|電話|电话|单号|單號|[发發]票|receipt|レシート|領収|[会會]员|member|数量|數量|qty|no\.|#\d|invoice|abn|gst\s*incl|免税|お預|担当|收银|收銀|cashier|table|桌|人数|人數|guest|item\s*count|点数|點數/i;
+  const TAX=/\bsst\b|service\s*charge|svc\s*chg|caj\s*perkhidmatan|rounding|pelarasan|bundar|消費税|税|tax|vat|gst|服务费|服務費|service|サービス料|tip|gratuity|小费|小費|봉사료/i;
   const INCL=/内|內|incl|含|included/i;
   const val=l=>{const m=l.match(PRICE);if(!m)return null;const v=parseFloat(m[1].replace(/[,，]/g,'').replace('．','.'));return isFinite(v)?{v,idx:m.index}:null};
   const L=raw.map(l=>{const p=val(l);return{l,p:p?p.v:null,name:p?l.slice(0,p.idx).replace(/[:：\s.。·•*]+$/,'').trim():l}});
@@ -1129,10 +1129,10 @@ function parseReceipt(text){
   else if(m=text.match(/令和\s*(\d{1,2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})/))date=[String(2018+ +m[1]),m[2],m[3]];
   if(date&&(+date[1]<1||+date[1]>12||+date[2]<1||+date[2]>31))date=null;
   const dateStr=date?`${date[0]}-${String(date[1]).padStart(2,'0')}-${String(date[2]).padStart(2,'0')}`:null;
-  const merchant=((L.slice(0,5).find(x=>x.p==null&&!SKIP.test(x.l)&&!TOTAL.test(x.l)&&!DT.test(x.l)&&/[a-z\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]{2,}/i.test(x.l)&&x.l.length<=30)||{}).l||'').replace(/^[\s\-—–_~·•*.。,，:：|]+/,'').trim()||null;
+  const merchant=((L.slice(0,5).find(x=>x.p==null&&!SKIP.test(x.l)&&!TOTAL.test(x.l)&&!DT.test(x.l)&&/[a-z\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]{2,}/i.test(x.l)&&x.l.length<=30)||{}).l||'').replace(/^[\s\-—–_~·•*.。,，:：|]+/,'').replace(/\s*\(?\b\d{5,}[-\s]?[a-z]?\)?\s*$/i,'').replace(/\s+sdn\.?\s*bhd\.?$/i,'').trim()||null;
   let currency=null;
   if(/円|税込|合計|お会計|消費税/.test(text))currency='JPY';else if(/₩|원|합계/.test(text))currency='KRW';else if(/฿|บาท/.test(text))currency='THB';
-  else if(/NT\$/.test(text))currency='TWD';else if(/HK\$/.test(text))currency='HKD';else if(/S\$/.test(text))currency='SGD';else if(/\bRM\s?\d/.test(text))currency='MYR';
+  else if(/NT\$/.test(text))currency='TWD';else if(/HK\$/.test(text))currency='HKD';else if(/S\$/.test(text))currency='SGD';else if(/\bRM\s?\d|\bRM\b|ringgit|\bMYR\b|\bSST\b|sdn\.?\s*bhd/i.test(text))currency='MYR';
   else if(/€/.test(text))currency='EUR';else if(/£/.test(text))currency='GBP';else if(/元|合计|应付|实付/.test(text))currency=null;
   return{merchant,total,date:dateStr,currency,items:itemsOK?items:[],allItems:items,extra};
 }
@@ -1149,7 +1149,7 @@ async function scanReceipt(file,lang){
   if(r.total!=null)ed.amountStr=String(+r.total.toFixed(digits(ed.currency)));
   if(r.merchant&&!ed.title.trim())ed.title=r.merchant;
   if(r.date)ed.date=r.date;
-  ed.scan={status:'done',lang,r,text};
+  ed.scan={status:'done',lang,r,text};ed.scan.x=scanExtras(t,r,text);
   if(ed.mode==='items'&&r.items.length)applyScanItems();
   renderEditor();buzz(15);
   toast(r.total!=null?`${T("✓ 已识别 {0}，请核对",fmt(toMinor(r.total,ed.currency),ed.currency))}`:T("没认出总金额，请手动输入"));
@@ -1185,7 +1185,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=40;
+const APP_VER=41;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1369,7 +1369,7 @@ function scanBox(){
   const r=s.r,got=[r.merchant&&T("商家"),r.total!=null&&T("金额"),r.date&&T("日期")].filter(Boolean);
   return `<div class="scanbox">${got.length?`${T("✓ 已自动填写：{0}，请核对",got.join(' / '))}`:T("没识别出有用的信息，请手动填写")}
     ${r.items.length&&ed.mode!=='items'?`<div style="margin-top:8px"><button class="btn sm primary" style="color:#fff" data-act="scanItems">${T("🧾 识别到 {0} 个品项，按品项分摊",r.items.length)}</button></div>`:''}
-    ${retry}<details style="margin-top:6px"><summary class="mut small">${T("查看识别到的文字")}</summary><pre class="mut small" style="white-space:pre-wrap;max-height:160px;overflow:auto">${esc(s.text)}</pre></details></div>`;
+    ${scanExtraBox()}${retry}<details style="margin-top:6px"><summary class="mut small">${T("查看识别到的文字")}</summary><pre class="mut small" style="white-space:pre-wrap;max-height:160px;overflow:auto">${esc(s.text)}</pre></details></div>`;
 }
 function involvedInEd(id){return ed&&(ed.equal.includes(id)||ed.payer===id||id in ed.payers||ed.items.some(it=>it.people.includes(id))||num(ed.exact[id])||num(ed.percent[id]))}
 function edCompute(){
@@ -1431,7 +1431,7 @@ function edSave(){
   const wasNew=ed.isNew;
   if(wasNew){e.createdBy=S.me[t.id]||null;t.expenses.push(e)}
   t.rates=t.rates||{};if(calc.currency!==t.base&&t.rates[calc.currency]!==calc.rate){t.rates[calc.currency]=calc.rate;t.metaAt=now()}t.lastCurrency=calc.currency;
-  const fz=wasNew?stockFromEdit(t,e):0;if(wasNew&&ed.fromBill)billPaid(t,ed.fromBill);
+  const fz=wasNew?stockFromEdit(t,e):0;if(wasNew&&ed.fromBill)billPaid(t,ed.fromBill,ed.billDue&&ed.billDue.slice(0,7));
   save();closeSheet();render();const bmsg=bsnap?budgetCheck(t,bsnap):'';toast(bmsg||(fz?T("已保存，{0} 样放进冰箱",fz):T("已保存 ✓")));
   pushExpense(t,e,wasNew?T("记了一笔"):T("修改了"));
 }
@@ -2109,6 +2109,7 @@ function openBill(id){const t=trip(),b=id?bills(t).find(x=>x.id===id):null;
 function renderBill(){const t=trip(),M=activeM(t);
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${bl.id?T("固定账单"):T("新的固定账单")}</b><button class="go" data-act="billSave">${T("保存")}</button></div>
   <div class="sheet-body">
+   <label class="btn block" style="margin-bottom:12px">${T("📷 拍账单自动填")}<input type="file" accept="image/*" capture="environment" id="bill-scan" hidden></label>
    <label class="fld"><span>${T("名字")}</span><input data-bl="name" value="${esc(bl.name)}" placeholder="${T("例如：TNB 电费、房租、Unifi")}" maxlength="40"></label>
    <label class="fld"><span>${T("每个月大概多少（{0}）",t.base)}</span><input data-bl="amt" inputmode="decimal" value="${esc(bl.amt)}" placeholder="0.00"></label>
    <label class="fld"><span>${T("每个月几号要付")}</span><input data-bl="day" type="number" min="1" max="31" inputmode="numeric" value="${esc(bl.day)}"></label>
@@ -2116,7 +2117,7 @@ function renderBill(){const t=trip(),M=activeM(t);
    ${M.length>1?`<div class="fld"><span>${T("通常谁付")}</span><div class="chips" style="flex-wrap:wrap"><button class="chip ${!bl.payer?'on':''}" data-act="billWho" data-m="">${T("不一定")}</button>${M.map(m=>`<button class="chip ${bl.payer===m.id?'on':''}" data-act="billWho" data-m="${m.id}">${esc(m.name)}</button>`).join('')}</div></div>`:''}
    ${bl.id?`<button class="btn block" data-act="billDel" style="margin-top:14px;color:var(--neg)">${T("删除这个账单")}</button>`:''}
   </div>`)}
-function billPaid(t,id){const b=(t.bills||[]).find(x=>x.id===id);if(!b)return;b.paid=billMon(b);t.metaAt=now()}
+function billPaid(t,id,m){const b=(t.bills||[]).find(x=>x.id===id);if(!b)return;const c=billMon(b);b.paid=m&&m>c&&m<=nextMon(nextMon(c))?m:c;t.metaAt=now()}
 Object.assign(ACT,{
   billEdit(el){openBill(el.dataset.id||null)},
   billCat(el){bl.cat=el.dataset.c;renderBill()},
@@ -2240,6 +2241,51 @@ function merchCard(t,ex){const by=new Map();
   if(L.length<2)return'';
   return `<div class="card"><h3>${T("花最多的地方")}</h3>${top.map(g=>`<div class="budrow" style="margin-top:10px"><div class="budh"><span>${cat(g.cat)[1]}${esc(g.name)}<span class="mut small">${g.n>1?' × '+g.n:''}</span></span><span>${fB(g.sum,t)} <span class="mut small">${Math.round(g.sum/tot*100)}%</span></span></div><div class="bbar2"><i style="width:${g.sum/top[0].sum*100}%"></i></div></div>`).join('')}
    ${often&&often.n>=3?`<p class="mut small" style="margin:12px 2px 0">${T("最常去：{0}，{1} 次，一共 {2}",esc(often.name),often.n,fB(often.sum,t))}</p>`:''}</div>`}
+/* ================= 收据识别加强：品项写进备注、买菜收据 → 冰箱、水电网账单 → 固定账单 ================= */
+const UTIL=[[/tenaga nasional|\btnb\b|mytnb/i,'TNB'],[/air selangor|syabas|pengurusan air selangor/i,'Air Selangor'],[/indah water|\biwk\b/i,'Indah Water'],
+ [/ranhill saj|\bsaj\b/i,'Ranhill SAJ'],[/air johor|pba|perbadanan bekalan air|sab(?:ah)? water|jabatan air/i,'Air'],[/unifi|telekom malaysia|\btm\b.*(?:bill|bil)/i,'Unifi'],
+ [/maxis|hotlink/i,'Maxis'],[/celcomdigi|celcom|\bdigi\b/i,'CelcomDigi'],[/u\s*mobile/i,'U Mobile'],[/\byes\b.*(?:4g|5g|bill)/i,'Yes'],[/astro/i,'Astro'],[/time dotcom|time fibre|\btime\b.*(?:bill|internet)/i,'TIME'],
+ [/gas malaysia/i,'Gas Malaysia'],[/cukai pintu|cukai taksiran|assessment/i,'Cukai pintu'],[/maintenance|penyelenggaraan|management corporation|\bjmb\b|\bmc\b fee/i,'Maintenance']];
+function parseUtility(text){const t=normText(text),hit=UTIL.find(([re])=>re.test(t));if(!hit)return null;
+  const L=t.split(/\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean),money=l=>{const m=l.match(/(?:RM\s*)?((?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})\b/i);return m?parseFloat(m[1].replace(/,/g,'')):null};
+  const AMT=/jumlah\s*(?:perlu|harus|yang perlu)\s*dibayar|amaun\s*(?:perlu|yang perlu)\s*dibayar|jumlah\s*(?:bil|tunggakan dan semasa)|total\s*(?:amount\s*)?(?:due|payable)|amount\s*(?:due|payable|to pay)|total\s*(?:bill|charges)|caj\s*semasa|current\s*charges|jumlah\s*besar/i;
+  const DUE=/tarikh\s*(?:akhir|perlu\s*bayar|bayar|tamat|matang)|bayar\s*sebelum|sila\s*bayar\s*sebelum|due\s*date|pay(?:ment)?\s*(?:by|due|before)|last\s*day/i;
+  let amount=null,due=null;
+  for(let i=0;i<L.length;i++){if(amount==null&&AMT.test(L[i]))amount=money(L[i].replace(AMT,''))??(L[i+1]?money(L[i+1]):null);
+    if(!due&&DUE.test(L[i]))due=wDate(L[i].replace(DUE,''))||(L[i+1]?wDate(L[i+1]):null)}
+  return{name:hit[1],amount,due}}
+const isFood=n=>SHELF.some(([r])=>r.test(n))||Object.values(ING).some(r=>r.test(n))||/veg|fruit|ayam|ikan|daging|sayur|buah|mee|noodle|rice|beras|nasi|kopi|teh|tea|coffee|juice|jus|minuman|drink|snack|biskut|biscuit|cereal|oat|sosej|sausage|nugget|ham\b|bacon|cream|krim|ais|ice|frozen|beku|yogurt|kimchi|sayur/i.test(n);
+const cleanItem=n=>n.replace(/^\d{4,}\s*/,'').replace(/\b\d+(?:\.\d+)?\s*(?:kg|g|gm|ml|l|ltr|pcs|pc|s|biji|pkt|x\d+)\b\.?/ig,'').replace(/\s*[x×*@]\s*\d+.*$/i,'').replace(/\s{2,}/g,' ').trim().slice(0,30);
+// 识别完之后：日常账本里按收据类型多做一点
+function scanExtras(t,r,text){const out={};
+  if(r.allItems&&r.allItems.length&&!ed.note.trim())ed.note=r.allItems.map(it=>`${it.name} ${it.amount.toFixed(2)}`).join(' · ').slice(0,500);
+  if(!LIFE(t)||!ed.isNew)return out;
+  const u=parseUtility(text);
+  if(u){out.util=u;ed.billDue=u.due||null;ed.category=LIFE_CATS.some(c=>c[0]==='bills')?'bills':ed.category;ed.title=u.name;if(u.amount)ed.amountStr=String(u.amount);
+    const b=bills(t).find(x=>normM(x.name).includes(normM(u.name))||normM(u.name).includes(normM(x.name)));
+    if(b){out.bill=b.id;ed.fromBill=b.id;ed.title=b.name;ed.category=b.cat||ed.category}return out}
+  const food=(r.allItems||[]).filter(it=>isFood(it.name)).map(it=>cleanItem(it.name)).filter(Boolean);
+  const groc=MERCH.find(([re,c])=>c==='grocery'&&re.test(r.merchant||''));
+  if(groc||food.length>=2){ed.category='grocery';if(food.length&&!(ed.fridge||'').trim())ed.fridge=[...new Set(food)].join(', ');out.fridge=food.length}
+  return out}
+function scanExtraBox(){const x=ed&&ed.scan&&ed.scan.x;if(!x)return'';const t=trip();
+  if(x.util){const u=x.util,b=x.bill&&bills(t).find(z=>z.id===x.bill);
+    return `<div class="banner small" style="margin-top:8px">${T("认出是 {0} 的账单",esc(u.name))}${u.due?T("，到期日 {0}",u.due):''}。
+      ${b?T("保存后，固定账单「{0}」会标记这个月已付。",esc(b.name)):u.due?`<button class="btn sm" style="margin-top:6px" data-act="scanMkBill">${T("同时加成固定账单（每月 {0} 号提醒）",+u.due.slice(8))}</button>`:''}</div>`}
+  if(x.fridge)return `<div class="banner small" style="margin-top:8px">${T("认出 {0} 样吃的，已经填进「放进冰箱」，保存后自动放进冰箱。",x.fridge)}</div>`;
+  return''}
+Object.assign(ACT,{
+  scanMkBill(){const t=trip(),x=ed.scan&&ed.scan.x;if(!x||!x.util||!x.util.due)return;const u=x.util;
+    t.bills=t.bills||[];const b={id:uid(),name:u.name,amt:toMinor(ed.amountStr||u.amount||0,t.base),day:+u.due.slice(8),cat:'bills',payer:null};
+    t.bills.push(b);t.metaAt=now();ed.fromBill=b.id;x.bill=b.id;renderEditor();toast(T("已加成固定账单"))},
+});
+// 固定账单编辑页：拍账单自动填
+async function scanBillPhoto(file){if(!bl)return;toast(T("🔍 正在识别账单…"));let u=null;
+  try{u=parseUtility(await ocr(file,'eng'))}catch(e){return toast(T("识别失败（需要联网下载识别模型），请手动填写"))}
+  if(!bl)return;if(!u)return toast(T("没认出是哪一家的账单，请手动填写"));
+  if(!bl.name.trim())bl.name=u.name;if(u.amount)bl.amt=String(u.amount);if(u.due)bl.day=String(+u.due.slice(8));bl.cat='bills';renderBill();
+  toast(T("✓ 已填好：{0}",[u.name,u.amount&&('RM '+u.amount.toFixed(2)),u.due&&T("每月 {0} 号",+u.due.slice(8))].filter(Boolean).join(' · ')))}
+document.addEventListener('change',ev=>{const el=ev.target;if(el.id==='bill-scan'&&el.files[0]){const f=el.files[0];el.value='';scanBillPhoto(f)}});
 document.addEventListener('input',ev=>{const el=ev.target;
   if(el.id==='st-amt'&&stS){stS.typed=true;updStSrc()}
   if(ed&&el.dataset.f&&el.tagName!=='SELECT'){setPath(ed,el.dataset.f,el.value);if(el.dataset.f==='rate'){ed.rateSrc=T("✏️ 手动填写的汇率");updRateSrc()}edPreview()}

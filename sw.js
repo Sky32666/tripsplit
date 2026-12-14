@@ -1,5 +1,5 @@
 // 合账 · service worker：离线缓存 + 锁屏推送
-const C='lvzhang-v40';
+const C='lvzhang-v41';
 const FILES=['./','index.html','config.js','i18n.js','manifest.webmanifest','icon.svg','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
