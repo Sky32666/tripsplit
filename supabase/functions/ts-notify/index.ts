@@ -336,6 +336,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const reqUrl = new URL(req.url);
   if (reqUrl.searchParams.get("op") === "wa") return wa(req, reqUrl);
+  // 联系人卡片：手机存了之后，WhatsApp 里显示「合账 hezhang」而不是 +1 555…
+  if (reqUrl.searchParams.get("op") === "vcf") {
+    const num = (Deno.env.get("WA_NUMBER") ?? "").replace(/[^\d+]/g, "");
+    if (!num) return new Response("not ready", { status: 404 });
+    const v = ["BEGIN:VCARD", "VERSION:3.0", "N:hezhang;合账;;;", "FN:合账 hezhang", "ORG:合账", `TEL;TYPE=CELL:${num.startsWith("+") ? num : "+" + num}`, "NOTE:WhatsApp 记账：发「帮助」看用法", "END:VCARD", ""].join("\r\n");
+    return new Response(v, { headers: { "content-type": "text/vcard; charset=utf-8", "content-disposition": 'attachment; filename="hezhang.vcf"', "access-control-allow-origin": "*", "cache-control": "public, max-age=3600" } });
+  }
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (reqUrl.searchParams.get("op") === "hook") return hook(req, reqUrl);
   const body = await req.json().catch(() => ({}));

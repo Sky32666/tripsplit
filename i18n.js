@@ -1190,7 +1190,8 @@ en:{
 "没认出金额，请手动填写": "Couldn't read the amount, please type it",
 "已复制，可以贴到群组": "Copied, paste it in the group",
 "复制不了，请用 WhatsApp 按钮": "Couldn't copy, use the WhatsApp button",
-"吃饭临时分一下，拍账单就好，不用开账本": "Split a meal now: snap the bill, no book needed"
+"吃饭临时分一下，拍账单就好，不用开账本": "Split a meal now: snap the bill, no book needed",
+"📇 存进通讯录（显示成「合账 hezhang」）": "📇 Save to contacts (shows as \"合账 hezhang\")"
 },
 ms:{
 "账本": "buku",
@@ -2381,5 +2382,6 @@ ms:{
 "没认出金额，请手动填写": "Tak dapat baca jumlah, sila taip",
 "已复制，可以贴到群组": "Disalin, tampal dalam group",
 "复制不了，请用 WhatsApp 按钮": "Tak boleh salin, guna butang WhatsApp",
-"吃饭临时分一下，拍账单就好，不用开账本": "Bahagi makan sekarang: ambil gambar bil, tak perlu buku"
+"吃饭临时分一下，拍账单就好，不用开账本": "Bahagi makan sekarang: ambil gambar bil, tak perlu buku",
+"📇 存进通讯录（显示成「合账 hezhang」）": "📇 Simpan ke kenalan (papar sebagai \"合账 hezhang\")"
 }};
