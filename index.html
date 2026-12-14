@@ -304,6 +304,9 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .fsum .btn{display:flex;align-items:center;gap:6px}
 .recipe{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
 .recipe:first-of-type{border-top:0}.recipe .ico{width:36px;height:36px;border-radius:10px;background:var(--soft);color:var(--pri);display:grid;place-items:center;flex:none}
+.shoprow .chk{width:24px;height:24px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--mut) 50%,transparent);display:grid;place-items:center;flex:none;color:#fff}
+.shoprow.got .chk{background:var(--pri);border-color:var(--pri)}.shoprow.got .t{text-decoration:line-through;color:var(--mut)}
+.xbtn{border:0;background:none;color:var(--mut);font-size:15px;padding:6px 4px;flex:none}
 .recipe .mid{flex:1;min-width:0}.recipe .t{font-weight:600}.recipe .s{font-size:12.5px;color:var(--mut)}
 
 </style>
@@ -314,7 +317,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=4"></script>
+<script src="i18n.js?v=5"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -354,7 +357,7 @@ const LIFE_CATS=[['food','🍜',T("餐饮")],['grocery','🥬',T("买菜 / 超�
 Object.assign(CATCOL,{home:'#8b5cf6',bills:'#0ea5e9',daily:'#a3a3a3',health:'#ef4444',kids:'#f472b6',gift:'#dc2626',capital:'#2f5d6b',sales:'#16a34a',order:'#0d9488',otherin:'#65a30d',stock:'#f97316',rent:'#8b5cf6',pack:'#eab308',equip:'#3b82f6',wage:'#ec4899',ads:'#14b8a6',fee:'#a16207'});
 const cat=k=>k==='capital'?CAP_CAT:(S.cur&&LIFE(S.trips[S.cur])&&LIFE_CATS.find(c=>c[0]===k))||CATS.find(c=>c[0]===k)||LIFE_CATS.find(c=>c[0]===k)||BIZ_IN.find(c=>c[0]===k)||BIZ_OUT.find(c=>c[0]===k)||CATS[CATS.length-1];
 const BIZ=t=>!!t&&t.mode==='biz';
-const ICONS={"back": "M15 6l-6 6 6 6", "plus": "M12 5v14M5 12h14", "bell": "M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1", "users": "M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85", "clock": "M12 7v5l3 3M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0", "alert": "M12 9v4M12 17h.01M10.24 3.96 2.39 18a2 2 0 0 0 1.75 3h15.72a2 2 0 0 0 1.75-3L13.76 3.96a2 2 0 0 0-3.52 0z", "offline": "M12 18h.01M9.17 15.17a4 4 0 0 1 5.66 0M6.34 12.34a8 8 0 0 1 4.1-2.2M3.5 9.5a12 12 0 0 1 3.7-2.5M3 3l18 18M14.6 10.2a8 8 0 0 1 3.06 2.14M17.5 6.9a12 12 0 0 1 3 2.6", "receipt": "M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2-3 2M9 7h6M9 11h6M13 15h2", "swap": "M21 7H3m18 0-4-4m4 4-4 4M3 17h18M3 17l4-4m-4 4 4 4", "chart": "M4 20h16M7 16v-6M12 16V5M17 16v-4", "sliders": "M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1M12 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0", "food": "M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 21V3c-2.5 1.5-3 4-3 7s1 4 3 4", "car": "M3 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 17H3v-6l2-5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0H9M3 11h15M12 11V6", "bed": "M5 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0M22 17v-3H2M2 8v9M12 14h10v-2a3 3 0 0 0-3-3h-7v5z", "ticket": "M15 5v2M15 11v2M15 17v2M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7a2 2 0 0 1 2-2", "bag": "M6.33 8h11.34a2 2 0 0 1 2 2.15l-.8 8.85A2 2 0 0 1 16.88 21H7.12a2 2 0 0 1-2-1.99l-.8-8.86A2 2 0 0 1 6.33 8zM9 11V6a3 3 0 0 1 6 0v5", "star": "M12 17.75l-6.17 3.24 1.18-6.87-5-4.86 6.9-1L12 2l3.08 6.26 6.9 1-5 4.86 1.18 6.87z", "cart": "M4 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 17H6V3H4M6 5l14 1-1 7H6", "cup": "M8 8h8l-1 13H9L8 8zM6 8h12M12 8l2-5M9.5 14h5", "tag": "M7.5 7.5h.01M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.41 0l5.59-5.59a2.41 2.41 0 0 0 0-3.41L12.59 3.59A2 2 0 0 0 11.17 3H6a3 3 0 0 0-3 3z", "home": "M5 12H3l9-9 9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6", "bolt": "M13 3v7h6l-8 11v-7H5l8-11", "box": "M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3M12 12l8-4.5M12 12v9M12 12L4 7.5", "pill": "M4.5 12.5l8-8a4.95 4.95 0 0 1 7 7l-8 8a4.95 4.95 0 0 1-7-7M8.5 8.5l7 7", "heart": "M19.5 12.57 12 20l-7.5-7.43A5 5 0 1 1 12 6.01a5 5 0 1 1 7.5 6.57", "gift": "M3 8h18v4H3zM12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C9 3 12 5 12 8c0-3 3-5 4.5-5a2.5 2.5 0 0 1 0 5", "coins": "M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3zM9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4M3 6c0 1.07 1.14 2.06 3 2.6s4.14.54 6 0 3-1.53 3-2.6-1.14-2.06-3-2.6-4.14-.54-6 0S3 4.93 3 6zM3 6v10c0 .89.77 1.45 2 2M3 11c0 .89.77 1.45 2 2", "pluscircle": "M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M9 12h6M12 9v6", "store": "M3 21h18M3 7v1a3 3 0 0 0 6 0V7m0 1a3 3 0 0 0 6 0V7m0 1a3 3 0 0 0 6 0V7H3l2-4h14l2 4M5 21V10.85M19 21V10.85M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4", "tool": "M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8L7 10", "user": "M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2", "megaphone": "M18 8a3 3 0 0 1 0 6M10 8v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-5M12 8l4.6-3.8A.9.9 0 0 1 18 5v12a.9.9 0 0 1-1.4.8L12 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h8", "card": "M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 10h18M7 15h.01M11 15h2", "briefcase": "M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 12v.01M3 13a20 20 0 0 0 18 0", "plane": "M16 10h4a2 2 0 0 1 0 4h-4l-4 7H9l2-7H7l-2 2H2l2-4-2-4h3l2 2h4L9 3h3z", "key": "M10 9a5 5 0 1 0 10 0 5 5 0 1 0-10 0M11.5 12.5 4 20M6 18l2 2M8.5 15.5l2 2", "transfer": "M7 10h14l-4-4M17 14H3l4 4", "fridge": "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM5 10h14M8 6v1.5M8 13v3", "snow": "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M10 4.5l2 1.5 2-1.5M10 19.5l2-1.5 2 1.5", "chef": "M12 3a4 4 0 0 1 3.8 2.8A3.5 3.5 0 0 1 17 12.7V20H7v-7.3A3.5 3.5 0 0 1 8.2 5.8 4 4 0 0 1 12 3zM7 16h10"};
+const ICONS={"back": "M15 6l-6 6 6 6", "plus": "M12 5v14M5 12h14", "bell": "M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1", "users": "M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85", "clock": "M12 7v5l3 3M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0", "alert": "M12 9v4M12 17h.01M10.24 3.96 2.39 18a2 2 0 0 0 1.75 3h15.72a2 2 0 0 0 1.75-3L13.76 3.96a2 2 0 0 0-3.52 0z", "offline": "M12 18h.01M9.17 15.17a4 4 0 0 1 5.66 0M6.34 12.34a8 8 0 0 1 4.1-2.2M3.5 9.5a12 12 0 0 1 3.7-2.5M3 3l18 18M14.6 10.2a8 8 0 0 1 3.06 2.14M17.5 6.9a12 12 0 0 1 3 2.6", "receipt": "M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2-3 2M9 7h6M9 11h6M13 15h2", "swap": "M21 7H3m18 0-4-4m4 4-4 4M3 17h18M3 17l4-4m-4 4 4 4", "chart": "M4 20h16M7 16v-6M12 16V5M17 16v-4", "sliders": "M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1M12 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0", "food": "M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 21V3c-2.5 1.5-3 4-3 7s1 4 3 4", "car": "M3 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 17H3v-6l2-5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0H9M3 11h15M12 11V6", "bed": "M5 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0M22 17v-3H2M2 8v9M12 14h10v-2a3 3 0 0 0-3-3h-7v5z", "ticket": "M15 5v2M15 11v2M15 17v2M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7a2 2 0 0 1 2-2", "bag": "M6.33 8h11.34a2 2 0 0 1 2 2.15l-.8 8.85A2 2 0 0 1 16.88 21H7.12a2 2 0 0 1-2-1.99l-.8-8.86A2 2 0 0 1 6.33 8zM9 11V6a3 3 0 0 1 6 0v5", "star": "M12 17.75l-6.17 3.24 1.18-6.87-5-4.86 6.9-1L12 2l3.08 6.26 6.9 1-5 4.86 1.18 6.87z", "cart": "M4 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 17H6V3H4M6 5l14 1-1 7H6", "cup": "M8 8h8l-1 13H9L8 8zM6 8h12M12 8l2-5M9.5 14h5", "tag": "M7.5 7.5h.01M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.41 0l5.59-5.59a2.41 2.41 0 0 0 0-3.41L12.59 3.59A2 2 0 0 0 11.17 3H6a3 3 0 0 0-3 3z", "home": "M5 12H3l9-9 9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6", "bolt": "M13 3v7h6l-8 11v-7H5l8-11", "box": "M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3M12 12l8-4.5M12 12v9M12 12L4 7.5", "pill": "M4.5 12.5l8-8a4.95 4.95 0 0 1 7 7l-8 8a4.95 4.95 0 0 1-7-7M8.5 8.5l7 7", "heart": "M19.5 12.57 12 20l-7.5-7.43A5 5 0 1 1 12 6.01a5 5 0 1 1 7.5 6.57", "gift": "M3 8h18v4H3zM12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C9 3 12 5 12 8c0-3 3-5 4.5-5a2.5 2.5 0 0 1 0 5", "coins": "M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3zM9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4M3 6c0 1.07 1.14 2.06 3 2.6s4.14.54 6 0 3-1.53 3-2.6-1.14-2.06-3-2.6-4.14-.54-6 0S3 4.93 3 6zM3 6v10c0 .89.77 1.45 2 2M3 11c0 .89.77 1.45 2 2", "pluscircle": "M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M9 12h6M12 9v6", "store": "M3 21h18M3 7v1a3 3 0 0 0 6 0V7m0 1a3 3 0 0 0 6 0V7m0 1a3 3 0 0 0 6 0V7H3l2-4h14l2 4M5 21V10.85M19 21V10.85M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4", "tool": "M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8L7 10", "user": "M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2", "megaphone": "M18 8a3 3 0 0 1 0 6M10 8v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-5M12 8l4.6-3.8A.9.9 0 0 1 18 5v12a.9.9 0 0 1-1.4.8L12 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h8", "card": "M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 10h18M7 15h.01M11 15h2", "briefcase": "M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 12v.01M3 13a20 20 0 0 0 18 0", "plane": "M16 10h4a2 2 0 0 1 0 4h-4l-4 7H9l2-7H7l-2 2H2l2-4-2-4h3l2 2h4L9 3h3z", "key": "M10 9a5 5 0 1 0 10 0 5 5 0 1 0-10 0M11.5 12.5 4 20M6 18l2 2M8.5 15.5l2 2", "transfer": "M7 10h14l-4-4M17 14H3l4 4", "fridge": "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM5 10h14M8 6v1.5M8 13v3", "snow": "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M10 4.5l2 1.5 2-1.5M10 19.5l2-1.5 2 1.5", "check": "M5 12l5 5L20 7", "chef": "M12 3a4 4 0 0 1 3.8 2.8A3.5 3.5 0 0 1 17 12.7V20H7v-7.3A3.5 3.5 0 0 1 8.2 5.8 4 4 0 0 1 12 3zM7 16h10"};
 const ic=(n,sz)=>`<svg class="ic" ${sz?`style="width:${sz}px;height:${sz}px" `:''}viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[n]||ICONS.tag}"/></svg>`;
 const CATIC={food:'food',transport:'car',stay:'bed',ticket:'ticket',shop:'bag',fun:'star',grocery:'cart',drink:'cup',other:'tag',home:'home',bills:'bolt',daily:'box',health:'pill',kids:'heart',gift:'gift',sales:'coins',order:'box',otherin:'pluscircle',stock:'box',rent:'store',pack:'bag',equip:'tool',wage:'user',ads:'megaphone',fee:'card',capital:'briefcase'};
 for(const L of [CATS,BIZ_IN,BIZ_OUT,LIFE_CATS,[CAP_CAT]])for(const c of L)c[1]=ic(CATIC[c[0]]||'tag');
@@ -793,7 +796,7 @@ function _tripView(t){
   if(me&&life&&solo)meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}</span><b>${td?`${T("今天花了")} `+fB(td,t):T("今天还没花钱 👍")}</b></div>`;
   else if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${T("{0}{1}（我）",av(t,me),esc(mname(t,me)))}</span><b>${biz?(()=>{const h=funds(t).held[me]||0;return h<0?`${T("你自己垫了")} `+fB(-h,t):`${T("你手上资金")} `+fB(h,t)})():b>0?`${T("别人欠你")} `+fB(b,t)+' 💰':b<0?`${T("你欠别人")} `+fB(-b,t):T("已结清 ✓")}</b></div>`}
   const who=(t.cloud&&t.authErr?`<div class="banner" data-act="reauth" style="cursor:pointer">${T("🔒 需要")}<b>${T("重新输入房间密码")}</b>${T("才能继续同步（可能有人改了密码）›")}</div>`:'')+(me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>${T("先选一下你是谁")}</b>${T("，才能记账和还钱 ›")}</div>`);
-  const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeView}[view.tab==='fridge'&&!life?'list':view.tab](t);
+  const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
   const un=unreadCount(t);
   const nav=biz?[['list','receipt',T("流水")],['bal','swap',T("分账")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]]:life?[['list','receipt',T("账单")],['fridge','fridge',T("冰箱")],null,...(solo?[]:[['bal','swap',T("结余")]]),['stats','chart',T("统计")],['set','sliders',T("设置")]]:[['list','receipt',T("账单")],['bal','swap',T("结余")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]];
   return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
@@ -1171,7 +1174,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=36;
+const APP_VER=37;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1417,7 +1420,7 @@ function edSave(){
   const wasNew=ed.isNew;
   if(wasNew){e.createdBy=S.me[t.id]||null;t.expenses.push(e)}
   t.rates=t.rates||{};if(calc.currency!==t.base&&t.rates[calc.currency]!==calc.rate){t.rates[calc.currency]=calc.rate;t.metaAt=now()}t.lastCurrency=calc.currency;
-  const fz=wasNew&&LIFE(t)&&ed.category==='grocery'?addItems(t,splitNames(ed.fridge),{exId:e.id}).length:0;
+  const fz=wasNew?stockFromEdit(t,e):0;
   save();closeSheet();render();toast(fz?T("已保存，{0} 样放进冰箱",fz):T("已保存 ✓"));
   pushExpense(t,e,wasNew?T("记了一笔"):T("修改了"));
 }
@@ -1953,6 +1956,7 @@ function itemSheet(focus){const t=trip(),x=fe;
    <div class="grid2"><label class="fld"><span>${T("数量（可选）")}</span><input data-ff="qty" value="${esc(x.qty)}" placeholder="${T("例如：6 粒 / 1L")}"></label>
     <label class="fld"><span>${T("价钱（可选，{0}）",t.base)}</span><input data-ff="price" inputmode="decimal" value="${esc(x.price)}" placeholder="0.00"></label></div>
    ${x.isNew?'':`<div class="grid2" style="margin-top:14px"><button class="btn block" data-act="itemDone" data-v="used">${T("吃完 / 用完")}</button><button class="btn block" data-act="itemDone" data-v="tossed">${T("坏了，丢掉")}</button></div>
+   <button class="btn block" data-act="itemAgain">${T("用完了，加进购物清单")}</button>
    <button class="btn danger block" data-act="itemDel">${T("删除（记错了）")}</button>`}
   </div>`;
   if(focus&&x.isNew)setTimeout(()=>$('#fe-name')?.focus(),300)}
@@ -1982,6 +1986,52 @@ Object.assign(ACT,{
 document.addEventListener('input',ev=>{const el=ev.target;if(!fe||!el.dataset.ff)return;fe[el.dataset.ff]=el.value;
   if(el.dataset.ff==='exp')fe.autoExp=false;
   if(el.dataset.ff==='name'&&fe.autoExp){const t=trip();fe.exp=/[,，、]/.test(el.value)?'':el.value?addDays(today(),shelfDays(el.value,fe.loc)):'';const d=$('#sheet input[data-ff=exp]');if(d)d.value=fe.exp}});
+/* ================= 共用购物清单：和冰箱同一份数据（status: list 要买 / got 已放进购物车 / bought 买了但没放冰箱） ================= */
+const shopItems=t=>items(t).filter(x=>x.status==='list'||x.status==='got');
+const norm=s=>String(s||'').trim().toLowerCase();
+function frequentNames(t){const on=new Set(shopItems(t).map(x=>norm(x.name))),cnt=new Map(),disp=new Map();
+  for(const x of items(t)){const k=norm(x.name);if(!k||on.has(k))continue;cnt.set(k,(cnt.get(k)||0)+1);if(!disp.has(k))disp.set(k,x.name)}
+  return[...cnt].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k])=>disp.get(k))}
+function addToList(t,names){t.items=t.items||[];const on=new Set(shopItems(t).map(x=>norm(x.name))),me=S.me[t.id]||null;let n=0;
+  for(const raw of names){const name=raw.trim().slice(0,60);if(!name||on.has(norm(name)))continue;on.add(norm(name));
+    t.items.push({id:uid(),name,qty:'',status:'list',added:today(),by:me,updatedAt:now()});n++}
+  return n}
+// 买到的东西进冰箱：名字和到期日按常识估
+function stockItem(t,x,exId){Object.assign(x,{status:'in',loc:x.loc||'fridge',exp:addDays(today(),shelfDays(x.name,x.loc||'fridge')),added:today(),updatedAt:now()});if(exId)x.exId=exId}
+function shopView(t){
+  const L=shopItems(t),want=L.filter(x=>x.status==='list'),got=L.filter(x=>x.status==='got'),fq=frequentNames(t);
+  const row=x=>`<div class="row shoprow ${x.status==='got'?'got':''}" data-act="shopTog" data-id="${x.id}"><span class="chk">${x.status==='got'?ic('check',16):''}</span><div class="mid"><div class="t">${esc(x.name)}</div>${x.by?`<div class="s">${T("{0} 加的",esc(mname(t,x.by)))}</div>`:''}</div><button class="xbtn" data-act="shopDel" data-id="${x.id}" aria-label="${T("删除")}">✕</button></div>`;
+  return `<div class="card"><div class="mem" style="padding:0"><input id="shop-in" placeholder="${T("要买什么？例如：牛奶, 洗衣液")}" autocomplete="off" enterkeyhint="done"><button class="btn sm primary" data-act="shopAdd">${T("添加")}</button></div>
+    ${fq.length?`<div class="mut small" style="margin:12px 2px 6px">${T("常买")}</div><div class="chips" style="flex-wrap:wrap">${fq.map(n=>`<button class="chip" data-act="shopQuick" data-n="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>`:''}</div>
+  ${want.length?`<div class="dayh"><span><b>${T("要买")}</b></span><span>${want.length}</span></div><div class="list">${want.map(row).join('')}</div>`:''}
+  ${got.length?`<div class="dayh"><span><b>${T("已放进购物车")}</b></span><span>${got.length}</span></div><div class="list">${got.map(row).join('')}</div>
+    <button class="btn primary block big" data-act="shopPay">${T("买好了，记一笔")}</button>
+    <button class="btn block" data-act="shopStock">${T("不记账，直接放进冰箱")}</button>`:''}
+  ${!L.length?`<div class="empty"><p>${T("购物清单是空的")}<br><span class="small">${T("家里每个人都可以加。在店里勾一下，买好了一键记账，买的东西自动放进冰箱。")}</span></p></div>`:''}`;
+}
+Object.assign(ACT,{
+  fsub(el){view.fs=el.dataset.v;render()},
+  shopAdd(){const t=trip(),inp=$('#shop-in'),n=addToList(t,splitNames(inp&&inp.value));if(!n)return inp&&inp.focus();save();render();setTimeout(()=>$('#shop-in')?.focus(),50);buzz(5)},
+  shopQuick(el){const t=trip();if(addToList(t,[el.dataset.n])){save();render();buzz(5)}},
+  shopTog(el){const t=trip(),x=(t.items||[]).find(i=>i.id===el.dataset.id);if(!x)return;x.status=x.status==='got'?'list':'got';x.updatedAt=now();save();render();buzz(5)},
+  shopDel(el){const t=trip(),x=(t.items||[]).find(i=>i.id===el.dataset.id);if(!x)return;Object.assign(x,{deleted:true,updatedAt:now()});save();render();
+    toast(T("已删除"),()=>{x.deleted=false;x.updatedAt=now();save();render()})},
+  shopPay(){const t=trip(),got=shopItems(t).filter(x=>x.status==='got');if(!got.length)return;
+    openEditor(null);Object.assign(ed,{category:'grocery',title:T("买菜"),fridge:got.map(x=>x.name).join(', '),fromList:got.map(x=>x.id)});renderEditor()},
+  shopStock(){const t=trip(),got=shopItems(t).filter(x=>x.status==='got');got.forEach(x=>stockItem(t,x));save();view.fs='fridge';render();toast(T("已放进冰箱：{0} 样",got.length))},
+  itemAgain(){const t=trip(),it=t.items.find(i=>i.id===fe.id);if(!it)return;Object.assign(it,{status:'used',doneAt:today(),doneBy:S.me[t.id]||null,updatedAt:now()});
+    addToList(t,[it.name]);save();closeSheet();render();toast(T("「{0}」已加进购物清单",it.name))},
+});
+// 记账保存时：清单里勾了的东西 → 进冰箱（名字还在「放进冰箱」栏里的）或标记已买；栏里另外写的也放进冰箱
+function stockFromEdit(t,e){if(!LIFE(t))return 0;const names=splitNames(ed.fridge);let n=0;
+  for(const id of ed.fromList||[]){const x=(t.items||[]).find(i=>i.id===id);if(!x||x.status!=='got')continue;
+    const k=names.findIndex(nm=>norm(nm)===norm(x.name));
+    if(k>=0&&ed.category==='grocery'){stockItem(t,x,e.id);names.splice(k,1);n++}else Object.assign(x,{status:'bought',updatedAt:now()})}
+  if(ed.category==='grocery')n+=addItems(t,names,{exId:e.id}).length;
+  if(ed.fromList)view.fs='fridge';return n}
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='shop-in'){ev.preventDefault();ACT.shopAdd()}});
+function fridgeTab(t){const fs=view.fs==='list'?'list':'fridge',n=inStock(t).length,m=shopItems(t).filter(x=>x.status==='list').length;
+  return `<div class="seg" style="margin:4px 0 6px"><button class="${fs==='fridge'?'on':''}" data-act="fsub" data-v="fridge">${T("冰箱")} · ${n}</button><button class="${fs==='list'?'on':''}" data-act="fsub" data-v="list">${T("购物清单")}${m?' · '+m:''}</button></div>`+(fs==='list'?shopView(t):fridgeView(t))}
 document.addEventListener('input',ev=>{const el=ev.target;
   if(el.id==='st-amt'&&stS){stS.typed=true;updStSrc()}
   if(ed&&el.dataset.f&&el.tagName!=='SELECT'){setPath(ed,el.dataset.f,el.value);if(el.dataset.f==='rate'){ed.rateSrc=T("✏️ 手动填写的汇率");updRateSrc()}edPreview()}
