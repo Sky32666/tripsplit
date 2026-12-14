@@ -307,6 +307,9 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .shoprow .chk{width:24px;height:24px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--mut) 50%,transparent);display:grid;place-items:center;flex:none;color:#fff}
 .shoprow.got .chk{background:var(--pri);border-color:var(--pri)}.shoprow.got .t{text-decoration:line-through;color:var(--mut)}
 .xbtn{border:0;background:none;color:var(--mut);font-size:15px;padding:6px 4px;flex:none}
+.bbar2{height:8px;border-radius:5px;background:var(--chip);overflow:hidden;margin-top:8px}.bbar2 i{display:block;height:100%;border-radius:5px;background:var(--pri)}
+.bbar2 i.amber{background:#d08a1e}.bbar2 i.red{background:#c2453b}
+.budrow{margin-top:14px}.budh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}.budh span:first-child{display:inline-flex;align-items:center;gap:6px}.budh .ic{width:16px;height:16px;color:var(--mut)}
 .recipe .mid{flex:1;min-width:0}.recipe .t{font-weight:600}.recipe .s{font-size:12.5px;color:var(--mut)}
 
 </style>
@@ -317,7 +320,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=5"></script>
+<script src="i18n.js?v=6"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -471,7 +474,7 @@ const cloudOn=!devNoCloud&&!!(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&
 let sb=null;try{if(cloudOn)sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey)}catch(e){console.warn(e)}
 let syncState='ok',flushTimer=null,flushing=false,chan=null,chanKey='';
 function rowsOf(t){
-  const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,products:t.products||[],createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
+  const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,products:t.products||[],budgets:t.budgets||null,createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
   t.members.forEach(m=>rows.push({id:m.id,trip_id:t.id,kind:'member',data:m,updated_at:m.updatedAt||0}));
   t.expenses.forEach(e=>rows.push({id:e.id,trip_id:t.id,kind:'expense',data:e,updated_at:e.updatedAt||0}));
   (t.items||[]).forEach(x=>rows.push({id:x.id,trip_id:t.id,kind:'item',data:x,updated_at:x.updatedAt||0}));
@@ -810,7 +813,7 @@ function _tripView(t){
    <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">${T("营业额 {0} · 成本 {1}{2}{3}",fB(bs.inc,t),fB(bs.cost,t),bs.cap?` ${T("· 投资 {0}",fB(bs.cap,t))}`:'',bs.prior?` ${T("· 之前赚的 {0}",fB(bs.prior,t))}`:'')}</span></div>${bs.cap||bs.cost?`<div class="small" style="opacity:.92;margin-top:4px">${payback(t,bs)}</div>`:''}`
    :life?`<div class="lbl">${T("这个月{0}花了",solo?'':T("一起"))}</div>
    <div class="big" data-v="${vB(mt,t)}" data-c="${vcOf(t)}">${fB(mt,t)}</div>
-   <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${solo?'':avStack(t)}<span class="small" style="opacity:.92">${T("上个月 {0}{1}{2}",fB(monTot(t,prevMon(thisMonth())),t),solo?'':` ${T("· {0} 人",n)}`,!solo||!td?'':'')}</span></div>`
+   <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${solo?'':avStack(t)}<span class="small" style="opacity:.92">${T("上个月 {0}{1}{2}",fB(monTot(t,prevMon(thisMonth())),t),solo?'':` ${T("· {0} 人",n)}`,!solo||!td?'':'')}</span></div>${budgetLine(t)}`
    :`<div class="lbl">${T("大家一起花了")}</div>
    <div class="big" data-v="${vB(total,t)}" data-c="${vcOf(t)}">${fB(total,t)}</div>
    <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">${T("{0} 人 · 人均 {1}",n,fB(Math.round(total/n),t))}</span></div>`}
@@ -1005,10 +1008,10 @@ function _statsView(t){
   let ex=allEx,monCard='',mon='';
   if(life&&allEx.length){const ms=[...new Set([thisMonth(),...allEx.map(e=>ym(e.date))])].sort();mon=view.mon&&ms.includes(view.mon)?view.mon:thisMonth();ex=allEx.filter(e=>ym(e.date)===mon);
     const show=ms.slice(-12),tots=show.map(m=>monTot(t,m)),mx=Math.max(1,...tots),pv=monTot(t,prevMon(mon)),cur=monTot(t,mon);
-    monCard=`<div class="card"><h3>${T("每月花费")} <span class="mut small" style="font-weight:500">${T("· 点一下看那个月")}</span></h3><div class="days">${show.map((m,i)=>`<div data-act="statMon" data-m="${m}" style="cursor:pointer;${m===mon?'':'opacity:.55'}"><span style="margin-bottom:2px">${Math.round(fromMinor(vB(tots[i],t),vcOf(t)))}</span><i style="height:${tots[i]/mx*100}%"></i><span>${MONS(+m.slice(5))}</span></div>`).join('')}</div>
+    monCard=budgetCard(t,mon)+`<div class="card"><h3>${T("每月花费")} <span class="mut small" style="font-weight:500">${T("· 点一下看那个月")}</span></h3><div class="days">${show.map((m,i)=>`<div data-act="statMon" data-m="${m}" style="cursor:pointer;${m===mon?'':'opacity:.55'}"><span style="margin-bottom:2px">${Math.round(fromMinor(vB(tots[i],t),vcOf(t)))}</span><i style="height:${tots[i]/mx*100}%"></i><span>${MONS(+m.slice(5))}</span></div>`).join('')}</div>
     ${pv?`<p class="mut small" style="margin:6px 2px 0">${mon===thisMonth()?T("这个月到今天，比上个月整月"):T("{0}比上个月",MON(+mon.slice(5)))}${cur>pv?`${T("多花了")} <b class="neg">${fB(cur-pv,t)}</b>（+${Math.round((cur-pv)/pv*100)}%）`:cur<pv?`${T("少花了")} <b class="pos">${fB(pv-cur,t)}</b>（−${Math.round((pv-cur)/pv*100)}%）`:T("花得一样")}</p>`:''}</div>`;
     if(!ex.length)return monCard+`<div class="empty"><div class="e">📊</div><p>${T("{0}还没有记录",MON(+mon.slice(5)))}</p></div>`}
-  if(!ex.length)return `<div class="empty"><div class="e">📊</div><p>${T("记几笔账之后这里会出现图表")}</p></div>`;
+  if(!ex.length)return `${life?budgetCard(t,thisMonth()):''}<div class="empty"><div class="e">📊</div><p>${T("记几笔账之后这里会出现图表")}</p></div>`;
   const byCat={},byDay={},cons={},paid={};let total=0;
   for(const e of ex){const{T,paid:p,owed:o}=baseSplit(e,t);total+=T;byCat[e.category]=(byCat[e.category]||0)+T;byDay[e.date]=(byDay[e.date]||0)+T;
     for(const k in o)cons[k]=(cons[k]||0)+o[k];for(const k in p)paid[k]=(paid[k]||0)+p[k]}
@@ -1047,6 +1050,7 @@ function setView(t){
   <div class="card"><h3>${T("👥 成员")}</h3>${me?`<button class="btn block" data-act="avatar" style="margin-top:0">${T("{0} 换我的头像",av(t,me))}</button>`:''}${ms}
    <div class="mem"><input id="newMember" placeholder="${T("添加成员名字")}"><button class="btn sm primary" data-act="addMember">${T("添加")}</button></div></div>
   ${BIZ(t)&&activeM(t).length>1?`<div class="card"><h3>${T("🤝 股份（怎么分利润）")}</h3><div class="mut small" style="margin:-4px 0 8px">${T("填份数，例如 2 : 1 就是一个拿 2/3、一个拿 1/3。收入和支出默认按这个分；改了股份，之前按股份分的也会一起更新。")}</div>${Object.keys(capOf(t)).length?`<button class="btn sm" data-act="sharesByCap" style="margin:0 0 6px">${T("💼 按每人投资比例设")}</button>`:''}${activeM(t).map(m=>{const tot=activeM(t).reduce((a,x)=>a+shareOf(t,x.id),0)||1;return `<div class="mrow">${av(t,m.id)}<div class="n">${esc(m.name)}</div><input data-ts="share" data-id="${m.id}" inputmode="decimal" value="${shareOf(t,m.id)}" style="width:70px"><span class="u">${T("份 · {0}%",Math.round(shareOf(t,m.id)/tot*100))}</span></div>`}).join('')}</div>`:''}
+  ${LIFE(t)?`<div class="card"><h3>${T("每月预算")}</h3><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mut small">${budOf(t)&&t.budgets.total?T("每个月 {0}",fB(t.budgets.total,t)):T("还没设")}</span><button class="btn sm" data-act="budEdit">${budOf(t)?T("修改"):T("设预算")}</button></div></div>`:''}
   <div class="card"><h3>${T("🔔 通知")}</h3><div id="push-box"><div class="mut small">${T("检查中…")}</div></div></div>
   <div class="card"><h3>${T("🎨 我的主题色")}</h3><div class="mut small" style="margin:-4px 0 8px">${T("只改你自己手机上的颜色")}</div><div class="themes">${themesHTML(S.prefs.theme||'mountain','setTheme')}</div></div>
   <div class="card"><button class="btn block" data-act="exportCSV" style="margin:0">${T("📄 下载账单（Excel）")}</button></div>
@@ -1174,7 +1178,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=37;
+const APP_VER=38;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1409,7 +1413,7 @@ function edPreview(){
 function setPath(o,p,v){const ks=p.split('.');let x=o;for(let i=0;i<ks.length-1;i++)x=x[ks[i]];x[ks[ks.length-1]]=v}
 function edSave(){
   const{e:calc,err}=edCompute();if(err.length){toast(err[0]);return}
-  const t=trip();
+  const t=trip();const bsnap=budgetSnap(t);
   if(!ed.isNew){const ex=t.expenses.find(x=>x.id===ed.id);if(ex&&!canEdit(t,ex))return toast(lockMsg(t,ex))}
   const e=ed.isNew?{id:uid(),createdAt:now()}:t.expenses.find(x=>x.id===ed.id);
   for(const k of['payers','split','from','to','income','capital'])delete e[k];
@@ -1421,7 +1425,7 @@ function edSave(){
   if(wasNew){e.createdBy=S.me[t.id]||null;t.expenses.push(e)}
   t.rates=t.rates||{};if(calc.currency!==t.base&&t.rates[calc.currency]!==calc.rate){t.rates[calc.currency]=calc.rate;t.metaAt=now()}t.lastCurrency=calc.currency;
   const fz=wasNew?stockFromEdit(t,e):0;
-  save();closeSheet();render();toast(fz?T("已保存，{0} 样放进冰箱",fz):T("已保存 ✓"));
+  save();closeSheet();render();const bmsg=bsnap?budgetCheck(t,bsnap):'';toast(bmsg||(fz?T("已保存，{0} 样放进冰箱",fz):T("已保存 ✓")));
   pushExpense(t,e,wasNew?T("记了一笔"):T("修改了"));
 }
 
@@ -2032,6 +2036,49 @@ function stockFromEdit(t,e){if(!LIFE(t))return 0;const names=splitNames(ed.fridg
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='shop-in'){ev.preventDefault();ACT.shopAdd()}});
 function fridgeTab(t){const fs=view.fs==='list'?'list':'fridge',n=inStock(t).length,m=shopItems(t).filter(x=>x.status==='list').length;
   return `<div class="seg" style="margin:4px 0 6px"><button class="${fs==='fridge'?'on':''}" data-act="fsub" data-v="fridge">${T("冰箱")} · ${n}</button><button class="${fs==='list'?'on':''}" data-act="fsub" data-v="list">${T("购物清单")}${m?' · '+m:''}</button></div>`+(fs==='list'?shopView(t):fridgeView(t))}
+/* ================= 每月预算（日常账本）：总预算 + 可选的分类预算；花到 80% / 100% 提醒 ================= */
+const budOf=t=>t.budgets&&(t.budgets.total||Object.values(t.budgets.cats||{}).some(Boolean))?t.budgets:null;
+const catMonTot=(t,m,c)=>live(t).filter(e=>e.type!=='payment'&&!e.income&&!e.capital&&ym(e.date)===m&&e.category===c).reduce((a,e)=>a+baseTotal(e,t),0);
+const daysInMon=m=>new Date(+m.slice(0,4),+m.slice(5),0).getDate();
+const budLvl=(spent,lim)=>!lim?'':spent>lim?'red':spent>=lim*.8?'amber':'';
+function budBar(spent,lim){const p=Math.min(100,lim?spent/lim*100:0),l=budLvl(spent,lim);return `<div class="bbar2"><i class="${l}" style="width:${p}%"></i></div>`}
+function budgetCard(t,mon){const b=budOf(t);
+  if(!b)return `<div class="card"><h3>${T("每月预算")}</h3><p class="mut small" style="margin:0 2px 10px">${T("给这个月定个上限，花到 80% 和超支时会提醒大家。")}</p><button class="btn block" data-act="budEdit">${T("设预算")}</button></div>`;
+  const spent=monTot(t,mon),cur=mon===thisMonth(),left=b.total-spent,dLeft=cur?daysInMon(mon)-+today().slice(8)+1:0;
+  const cats=Object.entries(b.cats||{}).filter(([,v])=>v>0).map(([k,v])=>[k,v,catMonTot(t,mon,k)]).sort((x,y)=>y[2]/y[1]-x[2]/x[1]);
+  return `<div class="card"><h3 style="display:flex;justify-content:space-between;align-items:center">${T("{0}预算",MON(+mon.slice(5)))}<button class="btn sm" data-act="budEdit">${T("修改")}</button></h3>
+   ${b.total?`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b class="${left<0?'neg':''}" style="font-size:22px;white-space:nowrap">${left<0?T("超支 {0}",fB(-left,t)):T("还剩 {0}",fB(left,t))}</b><span class="mut small" style="white-space:nowrap">${fB(spent,t)} / ${fB(b.total,t)}</span></div>${budBar(spent,b.total)}
+   ${cur&&left>0&&dLeft>0?`<p class="mut small" style="margin:8px 2px 0">${T("这个月还有 {0} 天，平均每天可以花 {1}",dLeft,fB(Math.floor(left/dLeft),t))}</p>`:''}`:''}
+   ${cats.map(([k,v,s])=>`<div class="budrow"><div class="budh"><span>${cat(k)[1]}${cat(k)[2]}</span><span class="${s>v?'neg':''}">${fB(s,t)} / ${fB(v,t)}</span></div>${budBar(s,v)}</div>`).join('')}</div>`}
+function budgetLine(t){const b=budOf(t);if(!b||!b.total)return'';const left=b.total-monTot(t,thisMonth());
+  return `<div class="small" style="opacity:.9;margin-top:4px">${left<0?T("预算超支 {0}",fB(-left,t)):T("预算还剩 {0}",fB(left,t))}</div>`}
+let bd=null;
+function openBudget(){const t=trip(),b=t.budgets||{},s=v=>v?plain(v,t.base):'';
+  bd={total:s(b.total),cats:Object.fromEntries(LIFE_CATS.map(([k])=>[k,s((b.cats||{})[k])]))};
+  const pm=prevMon(thisMonth());
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${T("每月预算")}</b><button class="go" data-act="budSave">${T("保存")}</button></div>
+  <div class="sheet-body">
+   <label class="fld"><span>${T("每个月一共（{0}）",t.base)}</span><input data-bf="total" inputmode="decimal" value="${esc(bd.total)}" placeholder="${T("上个月花了 {0}",plain(monTot(t,pm),t.base))}"></label>
+   <div class="mut small" style="margin:16px 2px 4px">${T("分类预算（可选，只填想控制的）")}</div>
+   ${LIFE_CATS.map(([k,i,n])=>{const last=catMonTot(t,pm,k);return `<div class="mrow"><span class="pc-ic" style="width:32px;height:32px">${i}</span><div class="n">${n}${last?`<div class="mut small">${T("上个月 {0}",fB(last,t))}</div>`:''}</div><input data-bf="cats.${k}" inputmode="decimal" placeholder="—" value="${esc(bd.cats[k])}"><span class="u">${t.base}</span></div>`}).join('')}
+   <p class="mut small" style="margin-top:12px">${T("预算是整个账本一起的：所有人这个月的花费都算进去。")}</p>
+  </div>`)}
+Object.assign(ACT,{
+  budEdit(){openBudget()},
+  budSave(){const t=trip(),m=v=>v&&num(v)>0?toMinor(v,t.base):0;
+    const cats=Object.fromEntries(Object.entries(bd.cats).map(([k,v])=>[k,m(v)]).filter(([,v])=>v>0));
+    t.budgets={total:m(bd.total),cats};t.metaAt=now();save();closeSheet();render();toast(T("预算已保存"))},
+});
+document.addEventListener('input',ev=>{const el=ev.target;if(bd&&el.dataset.bf)setPath(bd,el.dataset.bf,el.value)});
+// 记账后：这一笔让总预算 / 分类预算跨过 80% 或 100%，就提醒自己（toast）和其他人（推送）
+function budgetCheck(t,before){const b=budOf(t);if(!b||!LIFE(t))return'';const m=thisMonth(),msgs=[];
+  const chk=(name,pre,post,lim)=>{if(!lim)return;if(pre<=lim&&post>lim)msgs.push(T("{0}超支了：{1} / {2}",name,fB(post,t),fB(lim,t)));
+    else if(pre<lim*.8&&post>=lim*.8)msgs.push(T("{0}已经用了 {1}%",name,Math.round(post/lim*100)))};
+  chk(T("本月预算"),before.total,monTot(t,m),b.total);
+  for(const[k,v]of Object.entries(b.cats||{}))chk(cat(k)[2]+T("预算"),before.cats[k]||0,catMonTot(t,m,k),v);
+  if(msgs.length&&activeM(t).length>1)pushTo(t,activeM(t).map(x=>x.id),T("{0} · 预算提醒",t.name),msgs.join('；'),`?trip=${t.id}&tab=stats`,'budget-'+t.id);
+  return msgs[0]||''}
+const budgetSnap=t=>{const m=thisMonth(),b=budOf(t);return b?{total:monTot(t,m),cats:Object.fromEntries(Object.keys(b.cats||{}).map(k=>[k,catMonTot(t,m,k)]))}:null};
 document.addEventListener('input',ev=>{const el=ev.target;
   if(el.id==='st-amt'&&stS){stS.typed=true;updStSrc()}
   if(ed&&el.dataset.f&&el.tagName!=='SELECT'){setPath(ed,el.dataset.f,el.value);if(el.dataset.f==='rate'){ed.rateSrc=T("✏️ 手动填写的汇率");updRateSrc()}edPreview()}
