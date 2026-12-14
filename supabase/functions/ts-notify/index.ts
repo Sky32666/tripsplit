@@ -550,6 +550,41 @@ Deno.serve(async (req) => {
   }
 
   // ---------- 每天早上（定时任务调用）：冰箱里今天 / 明天到期的东西，推送给这个房间的人 ----------
+  // 每 15 分钟：到时间吃药了
+  if (op === "meds") {
+    const key = Deno.env.get("CRON_KEY") ?? "";
+    if (!key || !same(String(body.key ?? ""), key)) return json({ error: "unauthorized" }, 401);
+    const only = typeof body.only === "string" && ID.test(body.only) ? body.only : null;
+    const myt = new Date(now() + 8 * 3600e3), d0 = myt.toISOString().slice(0, 10), mins = myt.getUTCHours() * 60 + myt.getUTCMinutes(), slot = mins - (mins % 15);
+    let q = sb.from("ts_rows").select("trip_id,data").eq("kind", "item").eq("data->>status", "med");
+    if (only) q = q.eq("trip_id", only);
+    const { data: rows } = await q;
+    const ML: Record<string, (who: string, n: string, tm: string, dose: string) => [string, string]> = {
+      zh: (w, n, tm, d) => [`💊 ${tm} 吃药了`, `${w}：${n}${d ? "，" + d : ""}`], en: (w, n, tm, d) => [`💊 ${tm} medicine time`, `${w}: ${n}${d ? ", " + d : ""}`], ms: (w, n, tm, d) => [`💊 ${tm} masa makan ubat`, `${w}: ${n}${d ? ", " + d : ""}`] };
+    let sent = 0;
+    const kidName = new Map<string, string>(), memName = new Map<string, string>();
+    for (const r of (rows ?? []) as { trip_id: string; data: Record<string, unknown> }[]) {
+      const x = r.data; if (x.deleted || (x.until && String(x.until) < d0)) continue;
+      const due = ((x.times ?? []) as string[]).filter((tm) => { const [h, m] = tm.split(":").map(Number); const v = h * 60 + m; return v >= slot && v < slot + 15; });
+      if (!due.length) continue;
+      const tm = due[0], log = (x.log ?? {}) as Record<string, unknown>;
+      if (log[`${d0} ${tm}`]) continue; // 已经按了吃了
+      const who = String(x.who ?? "");
+      if (!kidName.has(r.trip_id + who) && !memName.has(r.trip_id + who)) {
+        const { data: k } = await sb.from("ts_rows").select("kind,data").eq("trip_id", r.trip_id).eq("id", who).maybeSingle();
+        const nm = k ? String((k.data as Record<string, unknown>).name ?? "") : ""; (k?.kind === "item" ? kidName : memName).set(r.trip_id + who, nm);
+      }
+      const wname = kidName.get(r.trip_id + who) || memName.get(r.trip_id + who) || "";
+      const to = Array.isArray(x.notify) && x.notify.length ? x.notify as string[] : [who];
+      const { data: subs } = await sb.from("ts_push").select("*").eq("trip_id", r.trip_id);
+      for (const s of (subs ?? []) as Sub[]) {
+        if (!to.includes(s.member)) continue;
+        const [tt, bb] = (ML[String((s.sub as Record<string, unknown>)?.lang ?? "zh")] ?? ML.zh)(clip(wname, 20), clip(x.name, 40), tm, clip(x.dose, 40));
+        if (await send(s, { title: tt, body: bb, url: `?trip=${r.trip_id}&tab=fridge&fs=fam`, tag: `med-${String(x.id)}-${tm}` })) sent++;
+      }
+    }
+    return json({ ok: true, slot, sent });
+  }
   // 每晚 9:30（马来西亚）：摆摊账本今天还没记营业额，问一句
   if (op === "closing") {
     const key = Deno.env.get("CRON_KEY") ?? "";
@@ -655,8 +690,9 @@ Deno.serve(async (req) => {
         if (await send(s, { title: l.t(n), body: clip(parts.join(l.mid), 160), url: `?trip=${r.trip_id}&tab=list`, tag: "bill-" + r.trip_id })) sent++;
       }
     }
+    const VAXM: [string, number, string][] = [["bcg", 0, "BCG"], ["hb1", 0, "Hep B 1"], ["hb2", 1, "Hep B 2"], ["hx1", 2, "六合一 1"], ["hx2", 3, "六合一 2"], ["pcv1", 4, "PCV 1"], ["hx3", 5, "六合一 3"], ["pcv2", 6, "PCV 2"], ["mmr1", 9, "MMR 1"], ["mmr2", 12, "MMR 2"], ["pcv3", 15, "PCV booster"], ["dtap", 18, "DTaP-IPV-Hib booster"], ["std1", 84, "MR + DT"], ["hpv", 156, "HPV"], ["tt", 180, "Tetanus booster"]];
     // 家庭日历、家务轮值、车子：每天早上提醒
-    let fq = sb.from("ts_rows").select("trip_id,data").eq("kind", "item").in("data->>status", ["ev", "chore", "car", "debt", "goal"]);
+    let fq = sb.from("ts_rows").select("trip_id,data").eq("kind", "item").in("data->>status", ["ev", "chore", "car", "debt", "goal", "kid"]);
     if (only) fq = fq.eq("trip_id", only);
     const { data: frows } = await fq;
     const dd = (a: string, b: string) => Math.round((Date.parse(a + "T00:00Z") - Date.parse(b + "T00:00Z")) / 864e5);
@@ -697,6 +733,14 @@ Deno.serve(async (req) => {
         if (k !== 3 && k !== 0) continue;
         const amt = Number(x.pay) > 0 ? ` RM${(Number(x.pay) / 100).toFixed(2)}` : "";
         tab = "stats"; msg = (l) => "💳 " + (l === FL.en ? `${k ? `Due in ${k} days` : "Due today"}: ${name}${amt}` : l === FL.ms ? `${k ? `Tamat dalam ${k} hari` : "Hari ini"}: ${name}${amt}` : `${k ? `${k} 天后要还` : "今天要还"}：${name}${amt}`); }
+      else if (x.status === "kid") { const b = String(x.birth ?? ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(b)) continue;
+        const skip = new Set((x.vaxSkip ?? []) as string[]), done = (x.vax ?? {}) as Record<string, string>, vd = (x.vaxDate ?? {}) as Record<string, string>;
+        const addM = (d: string, m: number) => { const [y, mo, da] = d.split("-").map(Number); return ymd(y, mo - 1 + m, da); };
+        const list = VAXM.filter(([c]) => !skip.has(c) && !done[c]).map(([c, m, n]) => ({ n, due: vd[c] || addM(b, m) }));
+        for (const v of ((x.vaxCustom ?? []) as Record<string, unknown>[])) if (!v.done && v.date) list.push({ n: String(v.name), due: String(v.date) });
+        const hit = list.filter((v) => [7, 0].includes(dd(v.due, d0)));
+        if (!hit.length) continue; tab = "fam";
+        msg = (l) => "💉 " + hit.map((v) => { const k = dd(v.due, d0); return l === FL.en ? `${name}: ${v.n} ${k ? `in ${k} days` : "today"}` : l === FL.ms ? `${name}: ${v.n} ${k ? `dalam ${k} hari` : "hari ini"}` : `${name}：${v.n}${k ? ` ${k} 天后` : " 今天"}要打`; }).join("；"); }
       else if (x.status === "goal") { if (!d0.endsWith("-01") || !(Number(x.monthly) > 0)) continue;
         const amt = `RM${(Number(x.monthly) / 100).toFixed(2)}`; tab = "stats";
         msg = (l) => "🏦 " + (l === FL.en ? `New month: put ${amt} into "${name}"` : l === FL.ms ? `Bulan baru: simpan ${amt} untuk "${name}"` : `新的一个月：记得存 ${amt} 进「${name}」`); }

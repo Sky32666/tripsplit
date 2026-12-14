@@ -356,7 +356,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=24"></script>
+<script src="i18n.js?v=25"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1224,7 +1224,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=56;
+const APP_VER=57;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2091,8 +2091,8 @@ function stockFromEdit(t,e){if(!LIFE(t))return 0;const names=splitNames(ed.fridg
   if(ed.category==='grocery')n+=addItems(t,names,{exId:e.id}).length;
   if(ed.fromList)view.fs='fridge';return n}
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='shop-in'){ev.preventDefault();ACT.shopAdd()}});
-function fridgeTab(t){const fs=['list','things','cal','car'].includes(view.fs)?view.fs:'fridge',n=inStock(t).length,m=shopItems(t).filter(x=>x.status==='list').length;
-  return `<div class="seg" style="margin:4px 0 6px"><button class="${fs==='fridge'?'on':''}" data-act="fsub" data-v="fridge">${T("冰箱")} · ${n}</button><button class="${fs==='list'?'on':''}" data-act="fsub" data-v="list">${T("购物清单")}${m?' · '+m:''}</button><button class="${fs==='things'?'on':''}" data-act="fsub" data-v="things">${T("物品")}</button><button class="${fs==='cal'?'on':''}" data-act="fsub" data-v="cal">${T("日历")}${(n=>n?' · '+n:'')(upcoming(t,7).length)}</button><button class="${fs==='car'?'on':''}" data-act="fsub" data-v="car">${T("车子")}</button></div>`+(fs==='list'?shopView(t):fs==='things'?thingsView(t):fs==='cal'?calView(t):fs==='car'?carView(t):fridgeView(t))}
+function fridgeTab(t){const fs=['list','things','cal','car','fam'].includes(view.fs)?view.fs:'fridge',n=inStock(t).length,m=shopItems(t).filter(x=>x.status==='list').length;
+  return `<div class="seg" style="margin:4px 0 6px"><button class="${fs==='fridge'?'on':''}" data-act="fsub" data-v="fridge">${T("冰箱")} · ${n}</button><button class="${fs==='list'?'on':''}" data-act="fsub" data-v="list">${T("购物清单")}${m?' · '+m:''}</button><button class="${fs==='things'?'on':''}" data-act="fsub" data-v="things">${T("物品")}</button><button class="${fs==='cal'?'on':''}" data-act="fsub" data-v="cal">${T("日历")}${(n=>n?' · '+n:'')(upcoming(t,7).length)}</button><button class="${fs==='fam'?'on':''}" data-act="fsub" data-v="fam">${T("家人")}</button><button class="${fs==='car'?'on':''}" data-act="fsub" data-v="car">${T("车子")}</button></div>`+(fs==='list'?shopView(t):fs==='things'?thingsView(t):fs==='cal'?calView(t):fs==='car'?carView(t):fs==='fam'?famView(t):fridgeView(t))}
 /* ================= 每月预算（日常账本）：总预算 + 可选的分类预算；花到 80% / 100% 提醒 ================= */
 const budOf=t=>t.budgets&&(t.budgets.total||Object.values(t.budgets.cats||{}).some(Boolean))?t.budgets:null;
 const catMonTot=(t,m,c)=>live(t).filter(e=>e.type!=='payment'&&!e.income&&!e.capital&&ym(e.date)===m&&e.category===c).reduce((a,e)=>a+baseTotal(e,t),0);
@@ -2565,6 +2565,8 @@ function todayCard(){const ids=S.order.filter(id=>S.trips[id]),rows=[],d=today()
       const soon=soonItems(t);if(soon.length){const r=recipeIdeas(t)[0];rows.push(row(id,'fridge','fridge','fridge',`${T("冰箱：{0} 快到期",soon.slice(0,3).map(x=>esc(x.name)).join('、'))}${soon.length>3?T(" 等 {0} 样",soon.length):''}`,r?T("今天可以煮：{0}",esc(r.name)):'','neg'))}
       for(const x of dueBills(t))rows.push(row(id,'list','','bolt',`${esc(x.name)} · ${fB(x.amt,t)}`,billWhen(x),billDays(x)<0?'neg':''));
       for(const x of things(t).filter(x=>{const w=wtyDays(x);return w!=null&&w>=0&&w<=30}))rows.push(row(id,'fridge','things','tool',T("{0} 保修剩 {1} 天",esc(x.name),wtyDays(x)),''));
+      {const nowT=new Date().toTimeString().slice(0,5),late=medToday(t).filter(m=>!m.done&&m.tm<=nowT);if(late.length)rows.push(row(id,'fridge','fam','pill',`💊 ${T("还没吃药：{0}",late.slice(0,2).map(m=>esc(pname(t,m.x.who))+' '+esc(m.x.name)).join('、'))}`,late.map(m=>m.tm).slice(0,3).join(' · '),'neg'))}
+      for(const k of kids(t)){const v=nextVax(k);if(v&&v.due<=addDays(today(),7))rows.push(row(id,'fridge','fam','heart',`💉 ${esc(k.name)}：${esc(v.n)}`,v.due<today()?T("该打了"):whenTxt(v.due),'neg'))}
       for(const x of debts(t)){const n=debtDays(x);if(n!=null&&n<=3)rows.push(row(id,'stats','','card',`${debtIc(x)} ${esc(x.name)}${x.pay?' · '+fB(x.pay,t):''}`,n<0?T("过了 {0} 天还没还",-n):n===0?T("今天要还"):T("{0} 天后要还",n),'neg'))}
       for(const u of upcoming(t,7).filter(u=>u.type==='car'||u.n<=3))rows.push(row(id,'fridge','cal','clock',`${u.ic} ${esc(u.name)}${u.sub?' · '+u.sub:''}`,whenTxt(u.d),u.n<=1?'neg':''));
       {const me=S.me[id];for(const x of chores(t))if(choreWho(x)===me&&!choreDone(x))rows.push(row(id,'fridge','cal','check',`${x.icon||'🧹'} ${T("今天轮到你：{0}",esc(x.name))}`,''))}
@@ -3022,6 +3024,107 @@ Object.assign(ACT,{
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
   goalMonthly(el){const t=trip(),g=goals(t).find(x=>x.id===el.dataset.id);if(!g||!g.monthly)return;openDep(g.id);setTimeout(()=>{const i=$('[data-dp=amt]');if(i){i.value=plain(g.monthly-goalMonthDone(t,g),t.base);dp.amt=i.value}},300)},
 });
+/* ================= 家人：吃药、孩子（疫苗、花费、零用钱）、看病记录 ================= */
+const meds=t=>items(t).filter(x=>x.status==='med'&&(!x.until||x.until>=today()));
+const kids=t=>items(t).filter(x=>x.status==='kid');
+const visits=t=>items(t).filter(x=>x.status==='visit');
+// 家人 = 账本成员 + 孩子（孩子不一定有手机）
+const famPeople=t=>[...activeM(t).map(m=>({id:m.id,name:m.name})),...kids(t).map(k=>({id:k.id,name:k.name,kid:true}))];
+const pname=(t,id)=>{const k=kids(t).find(x=>x.id===id);return k?k.name:mname(t,id)};
+// 马来西亚国家免疫计划（参考用，以诊所黄卡为准；可以改日期或删掉）
+const VAX=[['bcg',0,T("BCG 卡介苗")],['hb1',0,T("乙肝 第 1 剂")],['hb2',1,T("乙肝 第 2 剂")],['hx1',2,T("六合一 第 1 剂")],['hx2',3,T("六合一 第 2 剂")],['pcv1',4,T("肺炎球菌 第 1 剂")],
+  ['hx3',5,T("六合一 第 3 剂")],['pcv2',6,T("肺炎球菌 第 2 剂")],['mmr1',9,T("MMR 第 1 剂")],['mmr2',12,T("MMR 第 2 剂")],['pcv3',15,T("肺炎球菌 加强剂")],['dtap',18,T("DTaP-IPV-Hib 加强剂")],
+  ['std1',84,T("一年级：MR + DT 加强剂")],['hpv',156,T("中一：HPV")],['tt',180,T("中三：破伤风加强剂")]];
+const addMon=(d,m)=>{const x=new Date(d+'T00:00'),day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+m);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return ymdOf(x)};
+function kidVax(k){const skip=new Set(k.vaxSkip||[]);return [...VAX.filter(v=>!skip.has(v[0])).map(([c,m,n])=>({c,n,due:(k.vaxDate||{})[c]||addMon(k.birth,m),done:(k.vax||{})[c]||null})),
+  ...(k.vaxCustom||[]).map((v,i)=>({c:'x'+i,n:v.name,due:v.date,done:v.done||null}))].sort((a,b)=>a.due.localeCompare(b.due))}
+const nextVax=k=>kidVax(k).find(v=>!v.done)||null;
+function kidAge(b){if(!b)return'';const a=new Date(b+'T00:00'),n=new Date(today()+'T00:00');let m=(n.getFullYear()-a.getFullYear())*12+n.getMonth()-a.getMonth();if(n.getDate()<a.getDate())m--;
+  return m<0?'':m<24?T("{0} 个月",m):T("{0} 岁",Math.floor(m/12))}
+const kidRe=k=>new RegExp(k.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');
+function kidSpend(t,k,pfx){let v=0;const re=kidRe(k),only=kids(t).length===1;
+  for(const e of live(t))if(e.type!=='payment'&&!e.income&&(e.date||'').startsWith(pfx)&&(re.test(e.title)||re.test(e.note||'')||(only&&e.category==='kids')))v+=baseTotal(e,t);return v}
+/* ---- 吃药 ---- */
+const medKey=(d,tm)=>d+' '+tm;
+function medToday(t){const out=[];for(const x of meds(t))for(const tm of (x.times||[]).slice().sort())out.push({x,tm,done:!!(x.log&&x.log[medKey(today(),tm)])});return out.sort((a,b)=>a.tm.localeCompare(b.tm))}
+function openMed(id){const t=trip(),x=id&&items(t).find(i=>i.id===id&&i.status==='med'),P=famPeople(t);
+  openForm({title:x?T("编辑"):T("加一种药"),v:x?{...x,times:(x.times||[]).join(' ')}:{name:'',who:S.me[t.id]||'',dose:'',times:'08:00 20:00',until:'',notify:[]},
+    fields:[{k:'who',type:'seg',label:T("谁吃"),opts:P.map(p=>[p.id,p.name])},
+      {k:'name',label:T("什么药"),ph:T("例如：降血压药、维他命 C")},{k:'dose',label:T("吃多少（可以不填）"),ph:T("例如：1 粒，饭后")},
+      {k:'times',label:T("几点吃（用空格隔开）"),ph:'08:00 13:00 20:00'},
+      {k:'until',type:'date',label:T("吃到哪天（长期吃就不用填）")},
+      {k:'notify',type:'people',label:T("提醒谁（手机会响）"),hint:T("不选就提醒吃药的那个人；小孩或老人没手机的话，选负责照顾的人")}],
+    check:v=>!String(v.name||'').trim()?T("写一下什么药"):!v.who?T("选一下谁吃"):!parseTimes(v.times).length?T("时间写成 08:00 这样"):'',
+    save:v=>upsertItem(t,x&&x.id,{status:'med',name:String(v.name).trim().slice(0,40),who:v.who,dose:String(v.dose||'').slice(0,40),times:parseTimes(v.times),until:v.until||'',notify:v.notify||[],log:x?x.log||{}:{}}),
+    del:x?()=>delItem(t,x.id):null})}
+function parseTimes(s){return [...new Set(String(s||'').split(/[\s,，、]+/).map(z=>{const m=z.match(/^(\d{1,2})(?:[:：.](\d{2}))?$/);if(!m||+m[1]>23||+(m[2]||0)>59)return null;return `${m[1].padStart(2,'0')}:${m[2]||'00'}`}).filter(Boolean))].sort().slice(0,6)}
+/* ---- 孩子 ---- */
+function openKid(id){const t=trip(),x=id&&kids(t).find(i=>i.id===id);
+  openForm({title:x?T("编辑"):T("加孩子"),v:x?{...x,allow:x.allow?plain(x.allow,t.base):''}:{name:'',birth:'',allow:'',every:'week'},
+    fields:[{k:'name',label:T("名字"),ph:T("例如：小明")},{k:'birth',type:'date',label:T("生日")},
+      {k:'allow',type:'number',label:T("零用钱（可以不填）"),ph:'0.00'},{k:'every',type:'seg',label:T("多久给一次"),opts:[['week',T("每星期")],['month',T("每月")]]}],
+    check:v=>!String(v.name||'').trim()?T("写一下名字"):!v.birth?T("选一下生日（算疫苗时间用）"):'',
+    save:v=>{const k=upsertItem(t,x&&x.id,{status:'kid',name:String(v.name).trim().slice(0,20),birth:v.birth,allow:toMinor(v.allow,t.base)||0,every:v.every,vax:x?x.vax||{}:{},vaxDate:x?x.vaxDate||{}:{},vaxSkip:x?x.vaxSkip||[]:[],vaxCustom:x?x.vaxCustom||[]:[]});
+      // 生日顺便放进日历
+      if(!x&&!evs(t).some(e=>e.kind==='bday'&&e.kid===k.id))upsertItem(t,null,{status:'ev',kind:'bday',name:T("{0} 生日",k.name),date:k.birth,year:+k.birth.slice(0,4),rep:'yearly',remind:1,who:[],kid:k.id})},
+    del:x?()=>delItem(t,x.id):null})}
+// 旧的疫苗（孩子出生前就已经过了的）一次全部标成打过
+function openVax(id){const t=trip(),k=kids(t).find(i=>i.id===id);if(!k)return;const L=kidVax(k);
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("{0} 的疫苗",esc(k.name))}</b><span style="width:44px"></span></div>
+  <div class="sheet-body" style="flex:none"><p class="mut small" style="margin:0 2px 10px">${T("参考马来西亚国家免疫计划，日期以诊所的黄卡为准。点日期可以改，不打的可以删掉。")}</p>
+   ${L.some(v=>!v.done&&v.due<today())?`<button class="btn block" data-act="vaxPast" data-id="${k.id}">✓ ${T("以前的都打过了")}</button>`:''}
+   <div class="list">${L.map(v=>`<div class="row"><div class="ico" style="font-size:18px">${v.done?'✅':v.due<=addDays(today(),7)?'💉':'⏳'}</div><div class="mid"><div class="t">${esc(v.n)}</div><div class="s ${!v.done&&v.due<today()?'neg':''}">${v.done?T("打了 · {0}",v.done):`<input type="date" data-vaxd="${v.c}" data-kid="${k.id}" value="${v.due}" style="font-size:14px;padding:2px 4px">`}</div></div>
+     ${v.done?`<button class="btn sm" data-act="vaxUndo" data-id="${k.id}" data-c="${v.c}">${T("撤销")}</button>`:`<button class="btn sm primary" data-act="vaxDone" data-id="${k.id}" data-c="${v.c}" style="color:#fff">${T("打了")}</button><button class="xbtn" data-act="vaxSkip" data-id="${k.id}" data-c="${v.c}" style="margin-left:4px">×</button>`}</div>`).join('')}</div>
+   <button class="btn block" data-act="vaxAdd" data-id="${k.id}" style="margin-top:10px">＋ ${T("加其他疫苗（自费的，例如流感、水痘）")}</button></div>`)}
+/* ---- 看病记录 ---- */
+function openVisit(id,preset){const t=trip(),x=id&&visits(t).find(i=>i.id===id),P=famPeople(t);
+  openForm({title:x?T("编辑"):T("记一次看病"),v:x?{...x,cost:x.cost?plain(x.cost,t.base):''}:{who:S.me[t.id]||'',date:today(),clinic:'',reason:'',cost:'',note:'',follow:'',rec:'1',...(preset||{})},
+    fields:[{k:'who',type:'seg',label:T("谁看病"),opts:P.map(p=>[p.id,p.name])},{k:'date',type:'date',label:T("日期")},
+      {k:'reason',label:T("什么问题"),ph:T("例如：发烧、牙痛、体检")},{k:'clinic',label:T("哪里看"),ph:T("例如：Klinik Dr. Lim、KPJ")},
+      {k:'cost',type:'number',label:T("花了多少（可以不填）"),ph:'0.00'},{k:'note',label:T("医生说 / 开了什么药"),ph:T("例如：3 天抗生素，多喝水")},
+      {k:'follow',type:'date',label:T("复诊日期（会放进日历提醒）")},
+      ...(x?[]:[{k:'rec',type:'seg',label:T("费用也记进花费吗？"),opts:[['1',T("要")],['0',T("不用（保险付的）")]],show:v=>+v.cost>0}])],
+    check:v=>!v.who?T("选一下谁"):!String(v.reason||'').trim()?T("写一下什么问题"):'',
+    save:v=>{const c=toMinor(v.cost,t.base),who=pname(t,v.who);const vx=upsertItem(t,x&&x.id,{status:'visit',who:v.who,date:v.date||today(),reason:String(v.reason).trim().slice(0,40),clinic:String(v.clinic||'').slice(0,40),cost:c,note:String(v.note||'').slice(0,120),follow:v.follow||''});
+      if(v.follow&&!evs(t).some(e=>e.visit===vx.id))upsertItem(t,null,{status:'ev',kind:'doc',name:`${who} ${T("复诊")} · ${vx.reason}`,date:v.follow,rep:'none',remind:1,who:activeM(t).some(m=>m.id===v.who)?[v.who]:[],visit:vx.id});
+      if(!x&&c>0&&v.rec==='1'&&S.me[t.id]){const tp=bizTemplate(false),me=S.me[t.id],e={id:uid(),createdAt:now(),...JSON.parse(JSON.stringify(tp)),amount:c,payers:{[me]:c},title:`${T("看病")} · ${who} · ${vx.reason}`,category:'health',date:vx.date,note:vx.clinic,updatedAt:now(),by:me,createdBy:me,src:'visit'};t.expenses.push(e);flashIds.add(e.id)}},
+    del:x?()=>delItem(t,x.id):null})}
+/* ---- 家人页 ---- */
+function famView(t){const md=medToday(t),K=kids(t),V=visits(t).sort((a,b)=>b.date.localeCompare(a.date)),nowT=new Date().toTimeString().slice(0,5);
+  return `<div class="card"><div style="display:flex;align-items:center;justify-content:space-between"><h3 style="margin:0">💊 ${T("今天要吃的药")}</h3><button class="btn sm" data-act="medEdit">＋ ${T("加药")}</button></div>
+    ${md.length?`<div class="list" style="margin-top:10px">${md.map(({x,tm,done})=>`<div class="row"><div class="ico" style="font-size:13px;font-weight:800">${tm}</div><div class="mid" data-act="medEdit" data-id="${x.id}" style="cursor:pointer"><div class="t">${esc(pname(t,x.who))} · ${esc(x.name)}</div><div class="s ${!done&&tm<nowT?'neg':''}">${esc(x.dose||'')}${!done&&tm<nowT?(x.dose?' · ':'')+T("还没吃"):''}</div></div>${done?`<button class="btn sm" data-act="medTake" data-id="${x.id}" data-tm="${tm}"><span class="pos">✓ ${T("吃了")}</span></button>`:`<button class="btn sm primary" data-act="medTake" data-id="${x.id}" data-tm="${tm}" style="color:#fff">${T("吃了")}</button>`}</div>`).join('')}</div>`
+      :`<p class="mut small" style="margin:10px 2px 0">${T("爷爷的降血压药、孩子的维他命……到时间会提醒，吃了按一下。")}</p>`}</div>
+   <div class="dayh"><span><b>👶 ${T("孩子")}</b></span><button class="btn sm" data-act="kidEdit">＋ ${T("加孩子")}</button></div>
+   ${K.length?K.map(k=>{const nv=nextVax(k),m=kidSpend(t,k,thisMonth()),y=kidSpend(t,k,today().slice(0,4)),given=(k.allowLog||[]).filter(a=>a.d.startsWith(today().slice(0,4))).reduce((a,b)=>a+b.a,0);
+     return `<div class="card"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:28px">🧒</span><div style="flex:1"><h3 style="margin:0">${esc(k.name)}</h3><div class="mut small">${kidAge(k.birth)}</div></div><button class="btn sm" data-act="kidEdit" data-id="${k.id}">${T("编辑")}</button></div>
+      <div class="mrow" data-act="vaxOpen" data-id="${k.id}" style="cursor:pointer;margin-top:8px"><span class="n">💉 ${nv?esc(nv.n):T("疫苗都打完了")}</span>${nv?`<span class="${nv.due<today()?'neg':nv.due<=addDays(today(),14)?'neg':'mut'}">${nv.due<today()?T("该打了"):whenTxt(nv.due)} ›</span>`:'<span class="pos">✓</span>'}</div>
+      <div class="stat4" style="margin-top:8px"><div><span class="mut small">${T("这个月花在 TA 身上")}</span><b>${fB(m,t)}</b></div><div><span class="mut small">${T("今年")}</span><b>${fB(y,t)}</b></div></div>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1" data-act="kidSpend" data-id="${k.id}">🎒 ${T("记学费 / 补习")}</button>${k.allow?`<button class="btn primary" style="flex:1" data-act="kidAllow" data-id="${k.id}">💰 ${T("给零用钱 {0}",fB(k.allow,t))}</button>`:''}</div>
+      ${k.allow&&given?`<div class="mut small" style="margin-top:6px">${T("今年给了零用钱 {0}",fB(given,t))}</div>`:''}</div>`}).join('')
+     :`<div class="card"><p class="mut small" style="margin:0">${T("加了孩子，就会按生日算好疫苗时间、提前提醒，也看得到学费、补习、零用钱花了多少。")}</p></div>`}
+   <div class="dayh"><span><b>🩺 ${T("看病记录")}</b></span><button class="btn sm" data-act="visitEdit">＋ ${T("记一次")}</button></div>
+   ${V.length?`<div class="list">${V.slice(0,20).map(x=>`<div class="row" data-act="visitEdit" data-id="${x.id}"><div class="ico" style="font-size:18px">🩺</div><div class="mid"><div class="t">${esc(pname(t,x.who))} · ${esc(x.reason)}</div><div class="s">${x.date}${x.clinic?' · '+esc(x.clinic):''}${x.note?' · '+esc(x.note):''}</div></div>${x.cost?`<b>${fB(x.cost,t)}</b>`:''}</div>`).join('')}</div>`
+     :`<div class="card"><p class="mut small" style="margin:0">${T("谁什么时候看了什么病、医生怎么说、花了多少，下次看医生翻出来就知道。")}</p></div>`}`}
+Object.assign(ACT,{
+  medEdit(el){openMed(el.dataset.id)},
+  medTake(el){const t=trip(),x=items(t).find(i=>i.id===el.dataset.id);if(!x)return;x.log=x.log||{};const k=medKey(today(),el.dataset.tm);if(x.log[k])delete x.log[k];else x.log[k]=S.me[t.id]||1;
+    const ks=Object.keys(x.log).sort();if(ks.length>120)for(const z of ks.slice(0,ks.length-120))delete x.log[z];x.updatedAt=now();save();render();buzz(8)},
+  kidEdit(el){openKid(el.dataset.id)},
+  vaxOpen(el){openVax(el.dataset.id)},
+  vaxDone(el){const t=trip(),k=kids(t).find(i=>i.id===el.dataset.id);if(!k)return;const c=el.dataset.c;
+    if(c[0]==='x'){const v=k.vaxCustom[+c.slice(1)];if(v)v.done=today()}else{k.vax={...(k.vax||{}),[c]:today()}}k.updatedAt=now();save();openVax(k.id);render()},
+  vaxUndo(el){const t=trip(),k=kids(t).find(i=>i.id===el.dataset.id);if(!k)return;const c=el.dataset.c;if(c[0]==='x'){const v=k.vaxCustom[+c.slice(1)];if(v)v.done=null}else{const o={...(k.vax||{})};delete o[c];k.vax=o}k.updatedAt=now();save();openVax(k.id);render()},
+  vaxSkip(el){const t=trip(),k=kids(t).find(i=>i.id===el.dataset.id);if(!k)return;const c=el.dataset.c;if(c[0]==='x')k.vaxCustom.splice(+c.slice(1),1);else k.vaxSkip=[...(k.vaxSkip||[]),c];k.updatedAt=now();save();openVax(k.id);render()},
+  vaxPast(el){const t=trip(),k=kids(t).find(i=>i.id===el.dataset.id);if(!k)return;const o={...(k.vax||{})};for(const v of kidVax(k))if(!v.done&&v.due<today()){if(v.c[0]==='x')k.vaxCustom[+v.c.slice(1)].done=v.due;else o[v.c]=v.due}k.vax=o;k.updatedAt=now();save();openVax(k.id);render()},
+  vaxAdd(el){const t=trip(),k=kids(t).find(i=>i.id===el.dataset.id);if(!k)return;const n=prompt(T("疫苗名字"));if(!n||!n.trim())return;k.vaxCustom=[...(k.vaxCustom||[]),{name:n.trim().slice(0,40),date:today(),done:null}];k.updatedAt=now();save();openVax(k.id)},
+  kidSpend(el){const t=trip(),k=kids(t).find(i=>i.id===el.dataset.id);if(!k)return;if(!S.me[t.id])return toast(T("👋 先在上面选一下你是谁"));openEditor(null);ed.title=`${k.name} · `;ed.category='kids';renderEditor()},
+  kidAllow(el){const t=trip(),k=kids(t).find(i=>i.id===el.dataset.id),me=S.me[t.id];if(!k||!k.allow)return;if(!me)return toast(T("👋 先在上面选一下你是谁"));
+    const tp=bizTemplate(false),a=k.allow,e={id:uid(),createdAt:now(),...JSON.parse(JSON.stringify(tp)),amount:a,payers:{[me]:a},title:`${T("零用钱")} · ${k.name}`,category:'kids',date:today(),note:'',updatedAt:now(),by:me,createdBy:me,src:'allow'};
+    t.expenses.push(e);flashIds.add(e.id);k.allowLog=[...(k.allowLog||[]),{d:today(),a}].slice(-120);k.updatedAt=now();save();render();buzz();toast(T("✓ 给了 {0} 零用钱 {1}",k.name,fB(a,t)))},
+  visitEdit(el){openVisit(el.dataset.id)},
+});
+document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset.vaxd&&el.dataset.kid){const t=trip(),k=kids(t).find(i=>i.id===el.dataset.kid);if(!k||!el.value)return;const c=el.dataset.vaxd;
+  if(c[0]==='x'){const v=k.vaxCustom[+c.slice(1)];if(v)v.date=el.value}else k.vaxDate={...(k.vaxDate||{}),[c]:el.value};k.updatedAt=now();save();openVax(k.id)}});
 /* ================= WhatsApp 记账：在 WhatsApp 发「午餐 12」就记进这个账本 ================= */
 let waSt={},waTm=0;
 function waCard(t){if(!LIFE(t)&&!BIZ(t))return'';const me=S.me[t.id],st=waSt[t.id];
