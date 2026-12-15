@@ -3,6 +3,8 @@
 window.LVZHANG = {
   supabaseUrl: "https://zfjcylsrldnxxawxjvec.supabase.co",
   supabaseKey: "sb_publishable_pcHf3PPdqCr3pvVAgLHulw_Cj-YpQxx",
+  // Google 登录：在 Supabase 开好 Google 登录之后改成 true
+  googleLogin: false,
   // 推送通知的公钥（对应的私钥只放在 Supabase 的 Secrets 里）
   vapidPublicKey: "BATzKm9xTAFpau6jvjnjZA8lgXA7YGORyHVrMpz_d-9wcqHVoFwg401qZptb8Ad0yRTRhp60dv0kiEcQbnmyNgw"
 };

@@ -363,6 +363,12 @@ html.big .catchips .chip svg{width:24px;height:24px}
 .tog.on{background:var(--pri)}.tog.on i{left:21px}
 .wel{min-height:100vh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 18px 28px;max-width:560px;margin:0 auto}
 .wel h1{font-size:28px;margin:18px 0 4px}.wel .lead{color:var(--mut);font-size:16px;margin:0 0 18px}
+.guide{border:2px solid color-mix(in srgb,var(--pri) 35%,var(--line))}.gbar{height:6px;border-radius:3px;background:var(--chip);margin:8px 0 10px;overflow:hidden}.gbar i{display:block;height:100%;background:var(--pri);border-radius:3px}
+.gnext,.gstep{display:flex;align-items:center;gap:10px}.gstep{padding:10px 4px;border-bottom:1px solid var(--line)}.gstep:last-child{border-bottom:0}.gstep.done b{color:var(--mut);text-decoration:line-through}
+.gnum{flex:none;width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}.gstep.done .gnum{background:var(--pos)}
+.vf{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#1d9bf0;color:#fff;font-size:10px;font-weight:900;margin-left:4px;vertical-align:1px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#1f1f1f;border:1px solid #dadce0}
+.qrbox{display:flex;justify-content:center;margin:14px auto 6px}.qrbox svg{width:190px;height:190px;background:#fff;border-radius:12px;padding:6px}
 .welb.pick{border-width:2px}.welb.pick.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card))}.welb .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}.welb.pick.on .ck{background:var(--pri);border-color:var(--pri)}.btsel{margin:-2px 0 12px;padding:0 6px}
 .welb{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 10px;box-shadow:var(--sh);cursor:pointer;color:var(--ink);font:inherit}
 .welb .e{font-size:34px;flex:none;width:48px;text-align:center}.welb b{display:block;font-size:17px}.welb small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px;line-height:1.35}
@@ -379,7 +385,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=32"></script>
+<script src="i18n.js?v=34"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -532,7 +538,7 @@ const CFG=window.LVZHANG||{};
 // 本机开发测试用：localhost 上设了 lvzhang.nocloud 就完全不连云端（不会把测试数据传上去）；正式网站不受影响
 const devNoCloud=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&localStorage.getItem('lvzhang.nocloud')==='1';
 const cloudOn=!devNoCloud&&!!(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&&!/YOUR_/.test(CFG.supabaseUrl));
-let sb=null;try{if(cloudOn)sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey)}catch(e){console.warn(e)}
+let sb=null;try{if(cloudOn)sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{flowType:'pkce',persistSession:true,detectSessionInUrl:true}})}catch(e){console.warn(e)}
 let syncState='ok',flushTimer=null,flushing=false,chan=null,chanKey='';
 function rowsOf(t){
   const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,products:t.products||[],budgets:t.budgets||null,bills:t.bills||[],subIgnore:t.subIgnore||[],createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
@@ -545,7 +551,8 @@ function pendingRows(){const out=[];for(const id in S.trips){const t=S.trips[id]
 function scheduleFlush(){if(!sb)return;clearTimeout(flushTimer);flushTimer=setTimeout(flush,300)}
 /* ---- 服务器接口：数据库已锁上，读写都经过服务器函数，凭「房间钥匙」 ---- */
 async function api(op,body){
-  const r=await fetch(fnUrl(),{method:'POST',headers:fnHeaders(),body:JSON.stringify({op,...body})});
+  const uj=ME_U?await ujwt():null;
+  const r=await fetch(fnUrl(),{method:'POST',headers:fnHeaders(),body:JSON.stringify({op,...body,...(uj?{ujwt:uj}:{})})});
   let j={};try{j=await r.json()}catch{}
   if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.status=r.status;e.body=j;throw e}return j}
 const pwhOf=async t=>S.pw[t.id]&&t.code?hashPw(t.code,S.pw[t.id]):t.pw;
@@ -846,7 +853,7 @@ function homeSideView(){const L=S.order.filter(id=>LIFE(S.trips[id])),id=homeBoo
     vax=kids(t).some(k=>{const v=nextVax(k);return v&&v.due<=addDays(today(),7)}),cs=cars(t),carSoon=upcoming(t,30).some(u=>u.type==='car'),th=things(t).length;
   const tile=(fs,e,name,sub,neg)=>`<div class="htile" data-act="goTo" data-id="${id}" data-t="fridge" data-fs="${fs}"><div class="e">${e}</div><b>${name}</b><small class="${neg?'neg':''}">${sub}</small></div>`;
   const link=[['grocery','🥬',T("买菜")],['health','💊',T("医疗")],['transport','🚗',T("油钱 / 车")],['kids','🧒',T("孩子")],['bills','💡',T("水电网")]].map(([k,e,n])=>[e,n,c(k)]).filter(x=>x[2]>0);
-  return head+`<main class="wrap">${sideSw()}${instBanner()}
+  return head+`<main class="wrap">${sideSw()}${instBanner()}${guideCard(null,'home')}
    ${L.length>1?`<div class="chips" style="margin:-4px 0 12px">${L.map(x=>`<button class="chip ${x===id?'on':''}" data-act="homePick" data-id="${x}">🏠 ${esc(S.trips[x].name)}</button>`).join('')}</div>`:''}
    <div class="hello-card">${greeting(t)}<div class="mut small" style="margin-top:4px">${avStack(t)} ${esc(t.name)}</div></div>
    ${todayCard('home',id)}
@@ -883,7 +890,7 @@ function homeView(){if(!S.order.some(id=>S.trips[id])&&!S.prefs.onboarded)return
       <div class="pc-bal">${bal}</div>${LIFE(t)&&dueBills(t).length?`<div class="small neg" style="margin-top:4px">${T("{0} 个账单快要付",dueBills(t).length)}</div>`:''}</div></div>`}).join('');
   return `<header class="top"><div class="brand">${APP_NAME}<small>${T("钱和家，一起管好")}</small></div><button class="icon bigtog ${S.prefs.big?'on':''}" data-act="toggleBig" aria-label="${T("大字模式")}">Aa</button>${langSwitch()}</header>
   <main class="wrap">
-  ${sideSw()}${instBanner()}
+  ${sideSw()}${instBanner()}${guideCard(null,'money')}
   <div class="hello-card">${greeting()}</div>
   ${todayCard('money')}
   ${cards||`<div class="empty"><img src="icon.svg" alt="" width="64" height="64" style="display:block;margin:0 auto 14px;border-radius:16px"><p>${T("和朋友出去玩，谁付了钱、谁欠谁")}<br>${T("自己或和家人的日常开销，每月花多少")}<br>${T("摆摊、网店、小店：收入、成本、利润、分红")}<br>${T("都交给 {0} 算清楚 🎉",APP_NAME)}</p></div>`}
@@ -908,7 +915,7 @@ function _tripView(t){
   if(me&&life&&solo)meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}</span><b>${td?`${T("今天花了")} `+fB(td,t):T("今天还没花钱 👍")}</b></div>`;
   else if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${T("{0}{1}（我）",av(t,me),esc(mname(t,me)))}</span><b>${biz?(()=>{const h=funds(t).held[me]||0;return h<0?`${T("你自己垫了")} `+fB(-h,t):`${T("你手上资金")} `+fB(h,t)})():b>0?`${T("别人欠你")} `+fB(b,t)+' 💰':b<0?`${T("你欠别人")} `+fB(-b,t):T("已结清 ✓")}</b></div>`}
   const who=(t.cloud&&t.authErr?`<div class="banner" data-act="reauth" style="cursor:pointer">${T("🔒 需要")}<b>${T("重新输入房间密码")}</b>${T("才能继续同步（可能有人改了密码）›")}</div>`:'')+(me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>${T("先选一下你是谁")}</b>${T("，才能记账和还钱 ›")}</div>`);
-  const body={list:t=>tipsCard(t)+withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+(LIFE(t)?`<button class="btn block rptbtn" data-act="yearReview">📈 ${T("年度总结")}</button>`:'')+(BIZ(t)?`<button class="btn block rptbtn" data-act="yearRpt">${ic('receipt',18)} ${T("年度报表 · 报税用")}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
+  const body={list:t=>guideCard(t)+withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+(LIFE(t)?`<button class="btn block rptbtn" data-act="yearReview">📈 ${T("年度总结")}</button>`:'')+(BIZ(t)?`<button class="btn block rptbtn" data-act="yearRpt">${ic('receipt',18)} ${T("年度报表 · 报税用")}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
   const un=unreadCount(t);
   const nav=biz?[['list','receipt',T("流水")],['bal','swap',T("分账")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]]:life?[['list','receipt',T("账单")],...(useOn('home')?[['fridge','home',T("家里")]]:[]),null,...(solo?[]:[['bal','swap',T("结余")]]),['stats','chart',T("统计")],['set','sliders',T("设置")]]:[['list','receipt',T("账单")],['bal','swap',T("结余")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]];
   return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
@@ -1153,7 +1160,7 @@ function _statsView(t){
 function setView(t){
   const me=S.me[t.id],hasEx=live(t).length>0,isOwner=!t.owner||t.owner===me;
   const ms=activeM(t).map(m=>`<div class="mem">${me===m.id?`<button class="avbtn" data-act="avatar" aria-label="${T("换头像")}">${av(t,m.id)}</button>`:av(t,m.id)}<input value="${esc(m.name)}" data-ts="mname" data-id="${m.id}">${me===m.id?`<span class="tag">${T("我")}</span>`:''}<button data-act="delMember" data-id="${m.id}">✕</button></div>`).join('');
-  return `${useCard()}<div class="card"><h3>${T("语言")}</h3><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mut small">${LANGS[LANG]}</span>${langSwitch()}</div></div>
+  return `${acctCard()}${useCard()}<div class="card"><h3>${T("语言")}</h3><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mut small">${LANGS[LANG]}</span>${langSwitch()}</div></div>
   <div class="card"><h3>${T("🔑 房间")}</h3>
    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><div class="mut small">${T("房间码")}</div><div style="font-family:var(--display);font-size:30px;letter-spacing:4px">${esc(t.code||'——')}</div></div><button class="btn primary" data-act="invite">${T("邀请朋友")}</button></div>
    ${isOwner?`<div class="mem" style="margin-top:10px"><input id="newPw" type="text" placeholder="${t.pw?T("改密码（至少 4 位）"):T("设一个密码（至少 4 位）")}" autocomplete="off"><button class="btn sm" data-act="setPw">${T("保存")}</button></div>`:''}
@@ -1294,7 +1301,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=65;
+const APP_VER=67;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1374,23 +1381,26 @@ function openWho(){
   const t=trip();if(!t)return;
   openSheet(`<div class="sheet-head"><span style="width:44px"></span><b>${T("你是谁？👋")}</b><span style="width:44px"></span></div>
   <div class="sheet-body"><p class="mut" style="text-align:center;margin-top:0">${T("「{0}」里的哪一位？",esc(t.name))}</p>
-   <div class="whogrid">${activeM(t).map(m=>{const lock=m.device&&m.device!==DEV;return `<button class="who${lock?' lock':''}" data-act="pickMe" data-id="${m.id}">${av(t,m.id,'lg')}<b>${esc(m.name)}</b>${lock?`<small>${T("🔒 已有人")}</small>`:''}</button>`}).join('')}</div>
-   <div class="mem" style="margin-top:14px"><input id="who-new" placeholder="${T("名单里没有我？输入名字")}"><button class="btn sm primary" data-act="whoAdd">${T("加入")}</button></div></div>`);
+   <div class="whogrid">${activeM(t).map(m=>{const lock=m.device&&m.device!==DEV;return `<button class="who${lock?' lock':''}" data-act="pickMe" data-id="${m.id}">${av(t,m.id,'lg')}<b>${esc(m.name)}${verified(m)}</b>${lock&&!m.uid?`<small>${T("🔒 已有人")}</small>`:''}</button>`}).join('')}</div>
+   <div class="mem" style="margin-top:14px"><input id="who-new" placeholder="${T("名单里没有我？输入名字")}"><button class="btn sm primary" data-act="whoAdd">${T("加入")}</button></div>
+   ${GOK()&&!ME_U&&activeM(t).some(m=>m.uid)?`<button class="btn ghost block gbtn" data-act="login" style="margin-top:10px">${GLOGO} ${T("我的名字有 ✓？用 Google 登录")}</button>`:''}</div>`);
 }
 function claimMe(t,m){const old=S.me[t.id]&&mem(t,S.me[t.id]);if(old&&old.id!==m.id&&old.device===DEV){old.device=null;old.updatedAt=now()}
-  m.device=DEV;m.updatedAt=now();S.me[t.id]=m.id;save();closeSheet();render();pushSyncMe();toast(`${T("👋 欢迎，{0}",m.name)}`)}
+  m.device=DEV;if(ME_U&&t.cloud&&!m.uid)m.uid=ME_U.id;m.updatedAt=now();if(ME_U)setTimeout(acctSync,1500);S.me[t.id]=m.id;save();closeSheet();render();pushSyncMe();toast(`${T("👋 欢迎，{0}",m.name)}`)}
 async function openInvite(){
   const t=trip();if(!t)return;
   if(!t.code&&sb){t.code=await newCode();t.metaAt=now();save()}
-  const pw=S.pw[t.id],link=location.origin+location.pathname+'#join='+t.code;
+  const pw=S.pw[t.id],link=location.origin+location.pathname+'#join='+t.code+(pw?'~'+encodeURIComponent(pw):'');
   const text=`${T("一起来记账！「{0}」\n房间码：{1}{2}\n打开 {3}",t.name,t.code,pw?`${T("\n密码：{0}",pw)}`:'',link)}`;
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("完成")}</button><b>${BIZ(t)?T("邀请伙伴"):T("邀请朋友")}</b><span style="width:44px"></span></div>
   <div class="sheet-body" style="text-align:center">
    <div class="mut small">${T("房间码")}</div><div style="font-family:var(--display);font-size:46px;letter-spacing:8px;line-height:1.2">${esc(t.code||'——')}</div>
    <div class="mut small" style="margin-top:6px">${T("密码")}</div><div style="font-family:var(--display);font-size:26px;letter-spacing:3px">${pw?esc(pw):`<span class="mut small">${T("（问创建{0}的人）",BIZ(t)?T("生意"):T("旅行"))}</span>`}</div>
-   <button class="btn primary block big" data-act="copyText" data-v="${esc(text)}" style="margin-top:18px">${T("📋 复制邀请，发到群里")}</button>
+   ${t.code?`<div id="inv-qr" class="qrbox"></div><div class="mut small">${T("朋友用手机相机扫一下就加入，不用登录")}</div>`:''}
+   <button class="btn primary block big" data-act="copyText" data-v="${esc(text)}" style="margin-top:14px">${T("📋 复制邀请，发到群里")}</button>
    ${navigator.share?`<button class="btn block" data-act="shareText" data-v="${esc(text)}">${T("📤 分享")}</button>`:''}
    <p class="mut small">${T("{0}打开 {1} → 加入 → 输入房间码和密码",BIZ(t)?T("伙伴"):T("朋友"),APP_NAME)}</p></div>`);
+  if(t.code){const q=$('#inv-qr');if(q)drawQr(q,link)}
 }
 
 /* ================= 账单编辑器 ================= */
@@ -1870,11 +1880,12 @@ ${T("之前「按股份」分的收入和支出也会一起按新股份算。")}
   edInc(el){const t=trip();ed.capital=el.dataset.v==='cap';ed.income=el.dataset.v==='1';if(ed.capital){renderEditor();buzz(8);return}if(!catsFor(t,ed.income).some(c=>c[0]===ed.category))ed.category=catsFor(t,ed.income)[0][0];renderEditor();buzz(8)},
   add(){const t=trip();if(!S.me[t.id]){toast(T("👋 先在上面选一下你是谁"));scrollTo({top:0,behavior:'smooth'});return}openEditor(null)},
   avatar(){openAvatar()},
-  invite(){openInvite()},
+  invite(){gset('invite');openInvite()},
   joinSheet(){openJoin()},
   doJoin(){doJoin()},
   who(){openWho()},
   pickMe(el){const t=trip(),m=mem(t,el.dataset.id);if(!m)return;
+    if(m.uid&&(!ME_U||m.uid!==ME_U.id)){toast(ME_U?T("「{0}」已经认证给另一个 Google 账号了",m.name):T("「{0}」已经认证了，是本人的话先在下面用 Google 登录",m.name));return}
     if(m.device&&m.device!==DEV&&!confirm(`${T("「{0}」已经在另一台手机上了。\n只有你本人换了手机才选这个，确定是你吗？",m.name)}`))return;claimMe(t,m)},
   whoAdd(){const t=trip(),n=($('#who-new').value||'').trim();if(!n)return toast(T("输入你的名字"));
     if(activeM(t).some(m=>m.name===n))return toast(T("名单里已经有「")+n+T("」了，直接点它"));
@@ -2361,7 +2372,7 @@ document.addEventListener('change',ev=>{const el=ev.target;
     if(el.id==='wallet-more'&&wi&&wi.status!=='reading'){const old=wi.rows;importWallet(fs).then(()=>{if(wi){wi.rows=[...old,...wi.rows].sort((a,b)=>b.date.localeCompare(a.date));renderWallet()}})}
     else if(el.id==='wallet-in')importWallet(fs)}});
 // 摆摊账本：收到的钱 → 营业额（可以每天合成一笔），付出去的 → 成本。分摊方式用账本平常的设定（edCompute 算）
-function bizTemplate(income){openEditor(null);ed.income=income;ed.amountStr='1';ed.title='x';const c=edCompute().e;closeSheet();ed=null;return c}
+function bizTemplate(income){openEditor(null);ed.income=income;ed.capital=false;ed.prior=false;ed.amountStr='1';ed.title='x';const c=edCompute().e;closeSheet();ed=null;return c}
 function wiSaveBiz(){const t=trip(),me=S.me[t.id],rows=wi.rows.filter(r=>r.on),group=wi.group,wname=[...wi.wallets][0]||'TNG';if(!rows.length||!me)return;wi=null;
   const tin=bizTemplate(true),tout=bizTemplate(false),mk=(tp,a)=>({...JSON.parse(JSON.stringify(tp)),amount:a,payers:Object.fromEntries(Object.keys(tp.payers).map(k=>[k,a]))});
   let n=0;const add=(income,a,title,cat,date,keys,note)=>{const e={id:uid(),createdAt:now(),...mk(income?tin:tout,a),title,category:cat,date,note,updatedAt:now(),by:me,createdBy:me,src:'wallet',txKeys:keys};t.expenses.push(e);flashIds.add(e.id);n++;return e};
@@ -3491,6 +3502,105 @@ Object.assign(ACT,{
 document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset.vaxd&&el.dataset.kid){const t=trip(),k=kids(t).find(i=>i.id===el.dataset.kid);if(!k||!el.value)return;const c=el.dataset.vaxd;
   if(c[0]==='x'){const v=k.vaxCustom[+c.slice(1)];if(v)v.date=el.value}else k.vaxDate={...(k.vaxDate||{}),[c]:el.value};k.updatedAt=now();save();openVax(k.id)}});
 /* ================= 第一次打开：问一句想用来做什么，只帮他开那一样 ================= */
+/* ================= Google 登录（可选）：换手机找回账本 + 名字认证 ================= */
+let ME_U=null;const GOK=()=>!!(sb&&CFG.googleLogin);
+const userOfSess=s=>s&&s.user?{id:s.user.id,email:s.user.email||'',name:(s.user.user_metadata||{}).full_name||(s.user.user_metadata||{}).name||'',pic:(s.user.user_metadata||{}).avatar_url||''}:null;
+async function ujwt(){if(!sb)return null;try{const{data}=await sb.auth.getSession();return data.session?data.session.access_token:null}catch{return null}}
+function authInit(){if(!sb)return;
+  sb.auth.getSession().then(({data})=>{ME_U=userOfSess(data.session);if(ME_U){render();setTimeout(acctSync,2500)}}).catch(()=>{});
+  sb.auth.onAuthStateChange((ev,s)=>{const was=ME_U&&ME_U.id;ME_U=userOfSess(s);
+    if(ev==='SIGNED_IN'&&ME_U&&was!==ME_U.id){if(/[?&]code=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);acctSync(true)}
+    if(ev==='SIGNED_OUT')render()})}
+async function login(){if(!sb)return toast(T("没有连上云端"));
+  try{const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error}
+  catch(e){toast(T("现在不能用 Google 登录：")+(e.message||e))}}
+// 登录后：把这台手机的账本记到账号上；账号上有、这台手机没有的账本拿回来；自己的名字绑上账号
+async function acctSync(loud){if(!sb||!ME_U)return;
+  try{for(const id in S.trips){const t=S.trips[id],m=S.me[id]&&mem(t,S.me[id]);if(t.cloud&&m&&!m.uid){m.uid=ME_U.id;m.updatedAt=now()}}
+    save();
+    const books=Object.values(S.trips).filter(t=>t.cloud&&!t.deleted&&S.tok[t.id]).map(t=>({trip_id:t.id,token:S.tok[t.id]}));
+    if(books.length)await api('acct_add',{books});
+    const mine=(await api('acct_list',{})).books||[];let got=0;
+    for(const b of mine){if(S.trips[b.trip_id]&&!S.trips[b.trip_id].deleted)continue;
+      S.tok[b.trip_id]=b.token;try{if(await pullTrip(b.trip_id)){const t=S.trips[b.trip_id];t.cloud=true;t.authErr=false;const m=activeM(t).find(x=>x.uid===ME_U.id);if(m)S.me[t.id]=m.id;got++}}catch{}}
+    if(got){S.prefs.onboarded=1;if(!S.prefs.use)S.prefs.use=[]}
+    persist();render();if(got)subscribe();
+    if(loud)toast(got?T("✓ 已登录，找回 {0} 个账本",got):T("✓ 已登录 {0}",ME_U.email))}
+  catch(e){if(loud)toast(T("登录了，但同步账本失败：")+(e.message||e))}}
+const verified=m=>m&&m.uid?`<span class="vf" title="${T("已认证")}">✓</span>`:'';
+function acctCard(){if(!GOK())return'';
+  if(ME_U)return `<div class="card"><h3>${T("👤 账户")}</h3><div style="display:flex;align-items:center;gap:12px">${ME_U.pic?`<img src="${esc(ME_U.pic)}" alt="" width="44" height="44" style="border-radius:50%" referrerpolicy="no-referrer">`:`<span class="avatar lg">${esc(Array.from(ME_U.name||ME_U.email||'?')[0])}</span>`}
+    <div style="flex:1;min-width:0"><b>${esc(ME_U.name||ME_U.email)}</b> <span class="vf">✓</span><div class="mut small" style="overflow:hidden;text-overflow:ellipsis">${esc(ME_U.email)}</div></div><button class="btn sm" data-act="logout">${T("退出")}</button></div>
+    <p class="mut small" style="margin:8px 0 0">${T("换手机时用同一个 Google 账号登录，账本会自动回来。")}</p></div>`;
+  return `<div class="card"><h3>${T("👤 账户")}</h3><p class="mut small" style="margin-top:0">${T("用 Google 登录后：换手机也能找回所有账本；你的名字会有 ✓ 认证，别人不能冒充你。")}</p>
+    <button class="btn block gbtn" data-act="login">${GLOGO} ${T("用 Google 登录")}</button>
+    <p class="mut small" style="margin:8px 0 0">${T("只是一起分钱的朋友不用登录，扫二维码就能加入。")}</p></div>`}
+const GLOGO='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 7-10.3 7-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-2.9-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+/* 二维码：朋友用手机相机一扫就加入（房间码和密码都在里面） */
+function loadQrLib(){return window.qrcode?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function drawQr(el,text){try{await loadQrLib();const q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag(5,2)}catch{el.innerHTML=`<p class="mut small">${T("二维码载入失败，请用复制邀请")}</p>`}}
+Object.assign(ACT,{
+  login(){buzz(8);login()},
+  async logout(){if(!confirm(T("退出 Google 账号？这台手机上的账本还在。")))return;try{await sb.auth.signOut()}catch{}ME_U=null;render();toast(T("已退出"))},
+});
+
+/* ================= 新手指南：按用户选的功能，一步一步教，做完自动打勾 ================= */
+const gd=k=>!!(S.prefs.gd||{})[k];
+const gset=k=>{S.prefs.gd={...(S.prefs.gd||{}),[k]:1};persist()};
+const bookOf=m=>S.order.find(id=>S.trips[id]&&!S.trips[id].deleted&&(S.trips[id].mode||'trip')===m);
+function goBook(m,tab,fn,fs){const id=bookOf(m);closeSheet();if(!id)return openNewTrip({dataset:{m}});S.cur=id;view={tab:tab||'list',q:'',cat:'',...(fs?{fs}:{})};render();scrollTo(0,0);if(fn)setTimeout(fn,150)}
+function guideSecs(){const B=m=>{const id=bookOf(m);return id?S.trips[id]:null},life=B('life'),tr=B('trip'),biz=B('biz'),ex=t=>t?live(t).filter(e=>e.type!=='payment'):[];
+  const S0=[];
+  if(useOn('money'))S0.push({k:'money',m:'life',e:'💰',n:T("记账"),steps:[
+    [T("建一个日常账本"),T("自己用，或者和家人一起用"),!!life,()=>goBook('life')],
+    [T("记第一笔花费"),T("按下面的 ＋ 填金额就好，也可以拍收据"),ex(life).length>0,()=>goBook('life','list',()=>ACT.add())],
+    [T("设每个月的预算"),T("快超支时会提醒你"),!!(life&&life.budgets&&life.budgets.total),()=>goBook('life','stats',()=>openBudget())],
+    [T("加一个每月账单"),T("房租、水电、电话费，快到期会提醒"),!!(life&&(life.bills||[]).length),()=>goBook('life','list',()=>openBill(null))]]});
+  if(useOn('home'))S0.push({k:'home',m:'life',e:'🏠',n:T("管家里"),steps:[
+    [T("建一个家"),T("家里的事都放在这里，可以邀请家人一起看"),!!life,()=>goBook('life')],
+    [T("冰箱放一样东西"),T("快过期会提醒，还会告诉你今天可以煮什么"),!!(life&&inStock(life).length),()=>goBook('life','fridge',()=>openItem(null),'fridge')],
+    [T("加购物清单"),T("家人去超市也看得到"),!!(life&&shopItems(life).length),()=>goBook('life','fridge',null,'list')],
+    [T("加一个重要的日子"),T("生日、看医生、交学费，到时提醒"),!!(life&&evs(life).length),()=>goBook('life','fridge',()=>openEv(),'cal')]]});
+  if(useOn('trip'))S0.push({k:'trip',m:'trip',e:'✈️',n:T("和朋友分钱"),steps:[
+    [T("建一个旅行账本"),T("填上一起去的朋友名字"),!!tr,()=>goBook('trip')],
+    [T("邀请朋友加入"),T("把房间码和密码发到群里，大家一起记"),gd('invite')||!!(tr&&tr.members.filter(m=>!m.deleted).length>1&&live(tr).some(e=>e.createdBy&&e.createdBy!==S.me[tr.id])),()=>{gset('invite');goBook('trip','set',()=>ACT.invite())}],
+    [T("记第一笔"),T("按 ＋，选谁付的钱、要分给谁"),ex(tr).length>0,()=>goBook('trip','list',()=>ACT.add())],
+    [T("看谁欠谁"),T("在「结余」看，还了钱按一下记还款"),gd('bal'),()=>{gset('bal');goBook('trip','bal')}]]});
+  if(useOn('biz'))S0.push({k:'biz',m:'biz',e:'🏪',n:T("小生意"),steps:[
+    [T("建一个生意账本"),T("合伙的话把伙伴也加进来"),!!biz,()=>goBook('biz')],
+    [T("加商品和价钱"),T("填材料还会算出每份成本、赚多少"),!!(biz&&(biz.products||[]).length),()=>goBook('biz','stats',()=>ACT.prodEdit({dataset:{}}))],
+    btOn('ctr')?[T("开档用收银"),T("每卖一份点一下，收档按一下就记成营业额"),!!(biz&&ex(biz).some(e=>e.income)),()=>goBook('biz','list',()=>(trip().products||[]).length?openCounter():ACT.add())]
+      :[T("记第一笔营业额"),T("按 ＋ 选「收入」"),!!(biz&&ex(biz).some(e=>e.income)),()=>goBook('biz','list',()=>ACT.add())],
+    [T("记一笔支出"),T("进货、租金、包装，按 ＋ 选「支出」"),!!(biz&&ex(biz).some(e=>!e.income&&e.category!=='capital')),()=>goBook('biz','list',()=>ACT.add())],
+    btOn('stk')&&[T("加库存货品"),T("卖出去自动扣，快没货会提醒"),!!(biz&&stks(biz).length),()=>goBook('biz','list',()=>openStkEdit())],
+    btOn('inv')&&[T("开第一张发票"),T("先填店家资料，开好 WhatsApp 给客人"),!!(biz&&invs(biz).length),()=>goBook('biz','list',()=>openInvList())],
+    btOn('pay')&&[T("加员工、发第一次薪水"),T("KWSP、PERKESO、EIS 自动算"),!!(biz&&slips(biz).length),()=>goBook('biz','list',()=>openStaff())],
+    [T("看这个月赚多少"),T("「统计」看利润、每样东西赚多少"),gd('bstats'),()=>{gset('bstats');goBook('biz','stats')}]].filter(Boolean)});
+  return S0}
+// t：在账本里面只显示跟这个账本有关的；不传就是首页，全部
+function guideCard(t,side){if(S.prefs.onboarded!==1||S.prefs.guideOff)return'';
+  const m=t?(t.mode||'trip'):null,secs=guideSecs().filter(s=>(!m||s.m===m)&&(side!=='home'||s.k==='home')&&(side!=='money'||s.k!=='home'||!useOn('home')||homeOnly()));if(!secs.length)return'';
+  const all=secs.flatMap((s,si)=>s.steps.map((st,i)=>({s,st,i}))),done=all.filter(x=>x.st[2]).length,next=all.find(x=>!x.st[2]);
+  const pct=Math.round(done/all.length*100);
+  if(!next)return `<div class="card guide"><div style="display:flex;justify-content:space-between;align-items:center"><b>${T("🎉 新手指南全部完成！")}</b><button class="xbtn" data-act="gOff" aria-label="${T("关闭")}">×</button></div><p class="mut small" style="margin:4px 0 0">${T("以后想再看，在「设置」里找「新手指南」。")}</p></div>`;
+  return `<div class="card guide"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${T("📖 新手指南")} <span class="mut small" style="font-weight:500">${T("{0}/{1} 完成",done,all.length)}</span></b><button class="xbtn" data-act="gOff" aria-label="${T("关闭")}">×</button></div>
+   <div class="gbar"><i style="width:${pct}%"></i></div>
+   <div class="gnext"><span class="gnum">${next.i+1}</span><div style="flex:1;min-width:0"><b>${next.s.e} ${next.st[0]}</b><div class="mut small">${next.st[1]}</div></div><button class="btn sm primary" data-act="gGo" data-k="${next.s.k}" data-i="${next.i}">${T("去做")}</button></div>
+   <button class="btn ghost sm block" data-act="gOpen" style="margin-top:6px">${T("看全部步骤")}</button></div>`}
+function guideSheet(){const secs=guideSecs();
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("📖 新手指南")}</b><span style="width:44px"></span></div>
+  <div class="sheet-body">${secs.length?secs.map(s=>{const d=s.steps.filter(x=>x[2]).length;return `<h3 style="margin:14px 2px 8px">${s.e} ${s.n} <span class="mut small" style="font-weight:500">${T("{0}/{1} 完成",d,s.steps.length)}</span></h3>
+    ${s.steps.map((st,i)=>`<div class="gstep ${st[2]?'done':''}"><span class="gnum">${st[2]?'✓':i+1}</span><div style="flex:1;min-width:0"><b>${st[0]}</b><div class="mut small">${st[1]}</div></div>${st[2]?'':`<button class="btn sm" data-act="gGo" data-k="${s.k}" data-i="${i}">${T("去做")}</button>`}</div>`).join('')}`}).join('')
+   :`<p class="mut">${T("先在「我要用的功能」选一样。")}</p>`}
+   <button class="btn ghost block" data-act="useOpen" style="margin-top:14px">🧩 ${T("我要用的功能")}</button>
+   ${S.prefs.guideOff?`<button class="btn ghost block" data-act="gOn">${T("在首页显示新手指南")}</button>`:''}</div>`)}
+Object.assign(ACT,{
+  gGo(el){const s=guideSecs().find(x=>x.k===el.dataset.k),st=s&&s.steps[+el.dataset.i];if(st){buzz(8);st[3]()}},
+  gOpen(){guideSheet()},
+  gOff(){S.prefs.guideOff=1;persist();render();toast(T("在「设置」里随时可以再打开新手指南"))},
+  gOn(){S.prefs.guideOff=0;S.prefs.onboarded=1;persist();closeSheet();render()},
+});
+
 let _wsel=null,_wbt=null;
 const wsel=()=>_wsel||(_wsel=new Set(Array.isArray(S.prefs.use)?S.prefs.use:[]));
 const wbt=()=>_wbt||(_wbt=new Set(Array.isArray(S.prefs.bt)?S.prefs.bt:BTOOLS.map(b=>b[0])));
@@ -3499,15 +3609,16 @@ function usePicker(){const sel=wsel(),bt=wbt();
 function useSheet(){openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${T("我要用的功能")}</b><button class="go" data-act="useSave">${T("保存")}</button></div>
   <div class="sheet-body"><p class="mut small" style="margin:0 2px 12px">${T("没选的功能会藏起来，资料不会删掉，随时可以再打开。")}</p>${usePicker()}</div>`)}
 function useCard(){const L=USES.filter(u=>useOn(u[0])).map(u=>u[1]+' '+T(u[2]));
-  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0"><h3 style="margin:0 0 4px">${T("🧩 我要用的功能")}</h3><div class="mut small">${L.join(' · ')}</div></div><button class="btn sm" data-act="useOpen">${T("改")}</button></div></div>`}
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0"><h3 style="margin:0 0 4px">${T("🧩 我要用的功能")}</h3><div class="mut small">${L.join(' · ')}</div></div><button class="btn sm" data-act="useOpen">${T("改")}</button></div><button class="btn ghost sm block" data-act="gOpen" style="margin-top:8px">${T("📖 新手指南")}</button></div>`}
 function welcomeView(){return `<div class="wel"><div style="display:flex;justify-content:space-between;align-items:center"><img src="icon.svg" alt="" width="52" height="52" style="border-radius:14px"><div style="display:flex;gap:6px;align-items:center"><button class="icon bigtog ${S.prefs.big?'on':''}" data-act="toggleBig" aria-label="${T("大字模式")}">Aa</button>${langSwitch()}</div></div>
   <h1>${T("欢迎来到{0} 👋",APP_NAME)}</h1><p class="lead">${T("你想用来做什么？可以选几样，只会打开你要的功能。")}</p>
   ${usePicker()}
   <button class="btn primary block big" data-act="welStart" ${wsel().size?'':'disabled'} style="margin-top:6px;color:#fff">${wsel().size?T("开始用"):T("先选一样")}</button>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" data-act="welGo" data-g="join" style="flex:1">🔑 ${T("我有房间码")}</button><button class="btn sm" data-act="welGo" data-g="qs" style="flex:1">🍽️ ${T("吃饭临时分一下")}</button></div>
+  ${GOK()?`<button class="btn block gbtn" data-act="login" style="margin-top:8px">${GLOGO} ${T("用过了？用 Google 登录找回账本")}</button>`:''}
   <button class="btn ghost" data-act="welGo" data-g="skip" style="margin-top:6px">${T("先随便看看")}</button>
   ${!standalone()&&(isIOS||isAnd)?`<button class="btn ghost" data-act="install" style="margin-top:6px">📲 ${T("先把 {0} 装到手机",APP_NAME)}</button>`:''}
-  <p class="mut small" style="text-align:center;margin-top:auto;padding-top:16px">${T("不用注册，打开就能用。")} · <a href="privacy.html" style="color:inherit">${T("隐私")}</a></p></div>`}
+  <p class="mut small" style="text-align:center;margin-top:auto;padding-top:16px">${GOK()?T("不用注册，打开就能用；登录只是为了换手机找回。"):T("不用注册，打开就能用。")} · <a href="privacy.html" style="color:inherit">${T("隐私")}</a></p></div>`}
 const TIPS={life:[T("按下面的 ＋ 记一笔花费，或者按「扫收据」拍照"),T("最上面切换到 🏠 家：冰箱、日历、家人、车子都在那里"),T("在「设置」可以邀请家人，也可以开 WhatsApp 记账")],
   trip:[T("按 ＋ 记一笔，选谁付的钱、要分给谁"),T("在「设置」把房间码发给朋友，大家一起记"),T("回来后去「结余」，看谁该转多少给谁")],
   biz:[T("先记本金：每个伙伴拿出多少钱"),T("每天收档记营业额，按 🎤 说一句也可以"),T("「统计」看利润，「结余」看怎么分红")]};
@@ -3689,10 +3800,11 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='ne
 
 /* ================= 启动 ================= */
 (async()=>{
+  authInit();
   const h=location.hash;
   if(h.startsWith('#sync=')){history.replaceState(null,'',location.pathname+location.search);render();await doImport(decodeURIComponent(h.slice(6)));}
-  else if(h.startsWith('#join=')){history.replaceState(null,'',location.pathname+location.search);render();const v=decodeURIComponent(h.slice(6));if(/^[A-Z0-9]{6}$/.test(v))openJoin(v);else await joinTrip(v);}
-  else{const q=location.search;if(q)history.replaceState(null,'',location.pathname);if(!openFromUrl(q)){render();refreshCurrent()}}
+  else if(h.startsWith('#join=')){history.replaceState(null,'',location.pathname+location.search);render();const raw=h.slice(6),ti=raw.indexOf('~'),v=decodeURIComponent(ti<0?raw:raw.slice(0,ti)),jp=ti<0?'':decodeURIComponent(raw.slice(ti+1));if(/^[A-Z0-9]{6}$/.test(v)){openJoin(v);if(jp){const pi=$('#jn-pw');if(pi)pi.value=jp;setTimeout(()=>{if($('#jn-pw'))doJoin()},350)}}else await joinTrip(v);}
+  else{const q=location.search;if(q&&!/[?&]code=/.test(q))history.replaceState(null,'',location.pathname);if(!openFromUrl(q)){render();refreshCurrent()}}
   if(sb){let ch=false;for(const t of Object.values(S.trips)){if(!t.cloud){t.cloud=true;ch=true}if(!t.code){t.code=randCode();t.metaAt=now();ch=true}}if(ch)save()}
   flush();pushSyncMe();
   navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',ev=>{if(ev.data&&ev.data.open!=null)openFromUrl(ev.data.open.replace(/^\.?\/?/,''))});

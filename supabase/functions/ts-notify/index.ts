@@ -52,6 +52,13 @@ async function authed(trip_id: unknown, token: unknown) {
   return r && r.token && same(r.token, String(token ?? "")) ? r : null;
 }
 
+// Google 登录的用户：前端把 Supabase 的登录凭证（JWT）放在 body.ujwt，这里向 Supabase 核实是谁
+async function userOf(jwt: unknown): Promise<null | { id: string; email: string }> {
+  if (typeof jwt !== "string" || jwt.length < 20 || jwt.length > 4000) return null;
+  try { const { data, error } = await sb.auth.getUser(jwt); if (error || !data?.user) return null; return { id: data.user.id, email: data.user.email ?? "" }; }
+  catch { return null; }
+}
+
 type Sub = { endpoint: string; trip_id: string; member: string; sub: webpush.PushSubscription };
 async function send(s: Sub, payload: Record<string, unknown>) {
   try {
@@ -490,6 +497,24 @@ Deno.serve(async (req) => {
     return json({ before, fix, reg, phones });
   }
 
+  // ---------- 账号：记住这个 Google 账号有哪些账本（换手机登录就回来） ----------
+  if (op === "acct_add" || op === "acct_list" || op === "acct_del") {
+    const me = await userOf(body.ujwt);
+    if (!me) return json({ error: "login" }, 401);
+    if (op === "acct_list") {
+      const { data } = await sb.from("ts_accounts").select("trip_id,token").eq("uid", me.id).limit(200);
+      const out = [];
+      for (const x of data ?? []) { const r = await authed(x.trip_id, x.token); if (r) out.push({ trip_id: x.trip_id, token: x.token }); }
+      return json({ books: out });
+    }
+    if (op === "acct_del") { await sb.from("ts_accounts").delete().eq("uid", me.id).eq("trip_id", String(body.trip_id ?? "")); return json({ ok: true }); }
+    const list = (Array.isArray(body.books) ? body.books : []).slice(0, 100);
+    let n = 0;
+    for (const b of list) { const r = await authed(b?.trip_id, b?.token); if (!r) continue;
+      await sb.from("ts_accounts").upsert({ uid: me.id, trip_id: r.trip_id, token: r.token, at: now() }); n++; }
+    return json({ ok: true, n });
+  }
+
   if (op === "pull") {
     const r = await authed(body.trip_id, body.token);
     if (!r) return json({ error: "unauthorized" }, 401);
@@ -520,6 +545,18 @@ Deno.serve(async (req) => {
     const { data: clash } = await sb.from("ts_rows").select("id").in("id", rows.map((x: { id: string }) => x.id)).neq("trip_id", r.trip_id);
     const bad = new Set((clash ?? []).map((x: { id: string }) => x.id));
     const ok = rows.filter((x: { id: string }) => !bad.has(x.id));
+    // 认证过的名字（成员绑了 Google 账号 uid）：只有那个账号本人能改绑定；别人上传的成员资料保留原来的 uid
+    const mem = ok.filter((x: { kind: string }) => x.kind === "member");
+    if (mem.length) {
+      const me = await userOf(body.ujwt);
+      const { data: old } = await sb.from("ts_rows").select("id,data").in("id", mem.map((x: { id: string }) => x.id)).eq("trip_id", r.trip_id);
+      const was = new Map((old ?? []).map((x: { id: string; data: Record<string, unknown> }) => [x.id, x.data?.uid ?? null]));
+      for (const x of mem as { id: string; data: Record<string, unknown> }[]) {
+        const prev = was.get(x.id) ?? null, want = x.data.uid ?? null;
+        if (prev && prev !== (me?.id ?? null)) { x.data.uid = prev; continue; }        // 别人的名字：不能抢、不能解绑
+        if (want && want !== me?.id) { if (prev) x.data.uid = prev; else delete x.data.uid; } // 只能绑自己的账号
+      }
+    }
     const { error } = await sb.from("ts_rows").upsert(ok);
     if (error) return json({ error: "db" }, 500);
     return json({ ok: true, n: ok.length });
