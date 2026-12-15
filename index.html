@@ -311,6 +311,15 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .bbar2 i.amber{background:#d08a1e}.bbar2 i.red{background:#c2453b}
 .budrow{margin-top:14px}.budh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}.budh span:first-child{display:inline-flex;align-items:center;gap:6px}.budh .ic{width:16px;height:16px;color:var(--mut)}
 .billdue .mrow+.mrow{border-top:1px solid var(--line)}.billdue .mrow{gap:10px}
+.taxadd{width:40px;height:40px;border-radius:8px;border:1.5px dashed var(--line,#d1d5db);display:grid;place-items:center;flex:none;cursor:pointer;font-size:18px;opacity:.75}
+.rcptbar{margin-top:8px;font-size:13px;font-weight:600;color:var(--pos)}.rcptbar.miss{color:var(--warn,#b45309)}
+.autosw{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:0 0 12px;border:1px solid var(--line,#e5e7eb);border-radius:12px;cursor:pointer}
+.autosw input{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;min-height:0;padding:0;margin:2px 0 0;flex:none;border:0;box-shadow:none}
+.autotag{font-size:12px;font-weight:600;color:var(--pos);white-space:nowrap}
+.wins{background:linear-gradient(135deg,color-mix(in srgb,var(--pos) 9%,var(--card,#fff)),var(--card,#fff))}
+.wins-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.wins-h .x{background:none;border:0;font-size:18px;color:var(--mut,#888);padding:0 4px;min-height:0}
+.win{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:14px;line-height:1.4}.win .wi{width:22px;flex:none;text-align:center}
+.rmiss{min-height:44px;background:repeating-linear-gradient(45deg,#eee 0 8px,#f7f7f7 8px 16px)}
 .subbtns .btn{white-space:nowrap;flex:none}.prrow input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;min-height:0;padding:0;margin:0;border:0;flex:none;box-shadow:none}
 .prrow{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line,#eee);cursor:pointer}.prrow .n{flex:1;min-width:0}.prrow input{width:20px;height:20px;flex:none}.prcol{width:100%;min-width:0}
 .walletbtn{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:11px 14px;margin:-2px 0 12px;cursor:pointer;font-weight:600;font-size:14px}
@@ -412,7 +421,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=42"></script>
+<script src="i18n.js?v=43"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -557,7 +566,8 @@ const plain=(m,c)=>String(+fromMinor(m,c).toFixed(digits(c)));
 /* ================= 存储 ================= */
 let S=load();S.seen=S.seen||{};S.pw=S.pw||{};S.tok=S.tok||{};S.prefs=Object.assign({toast:true,sound:true,vibrate:true},S.prefs||{});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.trips)return Object.assign({order:[],me:{},cur:null,synced:{}},s)}catch{}return{trips:{},order:[],me:{},cur:null,synced:{}}}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast(T("存储空间满了，试试删除部分收据照片"))}}
+function persist(){if(typeof rcptMigrate==='function'&&Object.values(S.trips).some(t=>(t.expenses||[]).some(e=>typeof e.receipt==='string'&&e.receipt.startsWith('data:'))))setTimeout(()=>rcptMigrate(),0);
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast(T("存储空间满了，试试删除部分收据照片"))}}
 function save(){persist();scheduleFlush()}
 
 /* ================= 云端同步（Supabase，和 manmanlai 同一套） ================= */
@@ -570,7 +580,7 @@ let syncState='ok',flushTimer=null,flushing=false,chan=null,chanKey='';
 function rowsOf(t){
   const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,products:t.products||[],payQr:t.payQr||null,budgets:t.budgets||null,bills:t.bills||[],subIgnore:t.subIgnore||[],tax:t.tax||{},createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
   t.members.forEach(m=>rows.push({id:m.id,trip_id:t.id,kind:'member',data:m,updated_at:m.updatedAt||0}));
-  t.expenses.forEach(e=>rows.push({id:e.id,trip_id:t.id,kind:'expense',data:e,updated_at:e.updatedAt||0}));
+  t.expenses.forEach(e=>rows.push({id:e.id,trip_id:t.id,kind:'expense',data:e.receipt&&e.rk?{...e,receipt:undefined}:e,updated_at:e.updatedAt||0}));
   (t.items||[]).forEach(x=>rows.push({id:x.id,trip_id:t.id,kind:'item',data:x,updated_at:x.updatedAt||0}));
   return rows;
 }
@@ -768,6 +778,10 @@ async function pushDiag(){
   if(local&&joined&&server<joined)savePushRows(local).then(()=>{if($('#push-diag'))pushDiag()}).catch(()=>{});
 }
 function openFromUrl(q){const p=new URLSearchParams(q),id=p.get('trip'),tab=p.get('tab');
+  // 长按图标的快捷方式：?do=add / voice / list —— 打开上次用的账本直接做
+  const dz=p.get('do');if(dz&&!id){let t=trip();if(dz==='list'&&!(t&&LIFE(t))){const L=(S.order||Object.keys(S.trips)).map(k=>S.trips[k]).find(x=>x&&LIFE(x));if(L){S.cur=L.id;t=L}}
+    if(!t||!S.me[t.id])return false;view=dz==='list'&&LIFE(t)?{tab:'fridge',q:'',cat:'',fs:'list'}:{tab:'list',q:'',cat:''};persist();render();refreshCurrent();
+    setTimeout(()=>{if(dz==='add')openEditor(null);if(dz==='voice')ACT.voice()},350);return true}
   if(id&&S.trips[id]){S.cur=id;view={tab:tab||'list',q:'',cat:'',fs:p.get('fs')||undefined};animNext=true;persist();render();refreshCurrent();const rm=p.get('report');if(rm&&/^\d{4}-\d{2}$/.test(rm))setTimeout(()=>openReport(rm),300);if(p.get('inbox'))setTimeout(()=>ACT.inboxOpen(),400);if(p.get('stk'))setTimeout(()=>openStock(),400);if(p.get('add')==='inc'&&BIZ(S.trips[id])&&S.me[id])setTimeout(()=>{openEditor(null);ed.income=true;renderEditor()},400);return true}
   if(tab&&trip()){view.tab=tab;render();return true}return false}
 const joinLink=t=>location.origin+location.pathname+'#join='+t.id;
@@ -851,6 +865,7 @@ const DEV=localStorage.getItem('lvzhang.dev')||(()=>{const d=uid()+uid();try{loc
 const _heroPrev={},flashIds=new Set();let animNext=true;
 function render(){
   const t=trip();
+  if(t)try{autoBills(t)}catch{}
   applyTheme(theme(t));applyBig();
   
   $('#app').innerHTML=t?tripView(t):homeView();
@@ -969,7 +984,7 @@ function _tripView(t){
 function inboxOf(t){return items(t).filter(x=>x.status==='inbox'&&x.img)}
 function inboxBar(t){const n=inboxOf(t).length;return n?`<button class="inboxbar" data-act="inboxOpen">📷 <b>${T("WhatsApp 收到 {0} 张账单照片",n)}</b><span>${T("点这里确认")} ›</span></button>`:''}
 function listView(t){
-  return `${inboxBar(t)}${counterBtn(t)}${bizTools(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜账单、备注、人名")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label><button class="scanbtn micq" data-act="voice">${T("🎤 说话")}</button></div>
+  return `${!view.q&&!view.cat?winsCard(t):''}${inboxBar(t)}${counterBtn(t)}${bizTools(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜账单、备注、人名")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label><button class="scanbtn micq" data-act="voice">${T("🎤 说话")}</button></div>
   ${LIFE(t)||BIZ(t)?`<label class="walletbtn adv">${ic('wallet',18)}<span>${BIZ(t)?T("导入 TNG 收款截图"):T("导入电子钱包截图 / 银行月结单")}</span><span class="mut small">${BIZ(t)?'DuitNow QR ›':T("TNG · Grab · 银行 PDF ›")}</span><input type="file" accept="image/*,application/pdf,.pdf" multiple id="wallet-in" hidden></label>`:''}
   ${BIZ(t)?`<label class="walletbtn adv"><span class="ic" style="font-size:17px">🧾</span><span>${T("导入 POS 报表")}</span><span class="mut small">CSV · Excel ›</span><input type="file" accept=".csv,.xlsx,.xls,.txt,text/csv" id="posrep-in" hidden></label>`:''}
   <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">${T("全部")}</button>${(BIZ(t)?[['__in','💰',T("收入")],['__out','🧾',T("支出")],...(live(t).some(e=>e.capital)?[['capital','💼',T("投资")]]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:LIFE(t)?LIFE_CATS.filter(c=>live(t).some(e=>e.category===c[0])):CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
@@ -1011,14 +1026,14 @@ function rowHTML(t,e,me){
   const n=Object.keys(sharesOf(e)).length;
   const foreign=e.currency!==t.base?` · ${fmt(e.amount,e.currency)}`:'';
   if(BIZ(t)){const v=baseTotal(e,t);
-    return `<div class="row" data-act="edit" data-id="${e.id}"><div class="ico" style="--cc:${CATCOL[e.category]||'#64748b'}">${c[1]}</div><div class="mid"><div class="t">${esc(e.title)}${e.receipt?' 📎':''}</div><div class="s">${e.capital?`${T("{0} 投资{1}{2}",pids.map(p=>esc(mname(t,p))).join('、'),e.prior?` ${T("· 🎁 之前赚的")}`:'',(()=>{const ks=Object.keys(e.split.exact||{}),h=ks[0];return ks.length===1&&(!(h in e.payers)||Object.keys(e.payers).length>1)?` ${T("· 钱都在 {0} 那里",esc(mname(t,h)))}`:''})())}`:activeM(t).length>1?payer+(e.income?` ${T("收的")}`:` ${T("付的")}`):(e.income?T("收入"):T("支出"))}${e.currency!==t.base?' · '+fmt(e.amount,e.currency):''}</div></div><div class="amt"><b class="${e.capital?'':e.income?'pos':'neg'}">${e.capital?'':e.income?'+':'−'}${fB(v,t)}</b></div></div>`}
+    return `<div class="row" data-act="edit" data-id="${e.id}"><div class="ico" style="--cc:${CATCOL[e.category]||'#64748b'}">${c[1]}</div><div class="mid"><div class="t">${esc(e.title)}${e.receipt||e.rk?' 📎':''}</div><div class="s">${e.capital?`${T("{0} 投资{1}{2}",pids.map(p=>esc(mname(t,p))).join('、'),e.prior?` ${T("· 🎁 之前赚的")}`:'',(()=>{const ks=Object.keys(e.split.exact||{}),h=ks[0];return ks.length===1&&(!(h in e.payers)||Object.keys(e.payers).length>1)?` ${T("· 钱都在 {0} 那里",esc(mname(t,h)))}`:''})())}`:activeM(t).length>1?payer+(e.income?` ${T("收的")}`:` ${T("付的")}`):(e.income?T("收入"):T("支出"))}${e.currency!==t.base?' · '+fmt(e.amount,e.currency):''}</div></div><div class="amt"><b class="${e.capital?'':e.income?'pos':'neg'}">${e.capital?'':e.income?'+':'−'}${fB(v,t)}</b></div></div>`}
   let right=`<b>${fB(baseTotal(e,t),t)}</b>`;
   if(me){const{paid,owed}=baseSplit(e,t);const net=(paid[me]||0)-(owed[me]||0);
     right=net>0?`<span class="pos">${T("你借出")}<b>${fB(net,t)}</b></span>`:net<0?`<span class="neg">${T("你欠")}<b>${fB(-net,t)}</b></span>`:`<span class="mut">${T("不涉及")}<b style="font-weight:500">${fB(baseTotal(e,t),t)}</b></span>`;
     if(net<0){const mineL=((_blCache(t))[e.id]||[]).filter(x=>x.from===me);if(mineL.length&&mineL.every(x=>x.paid>=x.amt))right=`<span class="pos">${T("已还清 ✓")}<b style="font-weight:500" class="mut">${fB(-net,t)}</b></span>`;else if(mineL.length&&mineL.every(x=>x.rest<=0))right=`<span class="mut">${T("⏳ 待确认")}<b style="font-weight:500">${fB(-net,t)}</b></span>`}
     if(!(me in paid)&&!(me in owed))right=`<span class="mut">${T("没参与")}<b style="font-weight:500">${fB(baseTotal(e,t),t)}</b></span>`;
   }
-  return `<div class="row" data-act="edit" data-id="${e.id}"><div class="ico" style="--cc:${CATCOL[e.category]||'#64748b'}">${c[1]}</div><div class="mid"><div class="t">${esc(e.title)}${e.receipt?' 📎':''}</div><div class="s">${T("{0} 付了 {1} · {2} 人分",payer,fmt(e.amount,e.currency),n)}</div></div><div class="amt">${right}</div></div>`;
+  return `<div class="row" data-act="edit" data-id="${e.id}"><div class="ico" style="--cc:${CATCOL[e.category]||'#64748b'}">${c[1]}</div><div class="mid"><div class="t">${esc(e.title)}${e.receipt||e.rk?' 📎':''}</div><div class="s">${T("{0} 付了 {1} · {2} 人分",payer,fmt(e.amount,e.currency),n)}</div></div><div class="amt">${right}</div></div>`;
 }
 function billLines(t){
   const bills=live(t).filter(e=>e.type!=='payment').sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
@@ -1236,6 +1251,33 @@ async function imgToCanvas(file,max,gray){
 }
 async function compressImg(file){return(await imgToCanvas(file,1100)).toDataURL('image/jpeg',.7)}
 
+/* ================= 收据照片：存在 IndexedDB（容量大），云端账本另存一份在私人储存空间；账单里只留编号 e.rk ================= */
+const RC={};let _rdb=null;
+function rdb(){return _rdb||(_rdb=new Promise((ok,no)=>{const r=indexedDB.open('lvzhang-rcpt',1);r.onupgradeneeded=()=>r.result.createObjectStore('r');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+const rdbDo=(mode,fn)=>rdb().then(db=>new Promise((ok,no)=>{const tx=db.transaction('r',mode),q=fn(tx.objectStore('r'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)}));
+const rGet=k=>rdbDo('readonly',st=>st.get(k)),rPut=(k,v)=>rdbDo('readwrite',st=>st.put(v,k)),rDel=k=>rdbDo('readwrite',st=>st.delete(k));
+const rq=()=>{try{return JSON.parse(localStorage.getItem('lvzhang.rup')||'[]')}catch{return[]}},rqSet=q=>localStorage.setItem('lvzhang.rup',JSON.stringify(q));
+function rcptQueue(tid,k,op){const q=rq().filter(x=>!(x[0]===tid&&x[1]===k));q.push([tid,k,op||'put']);rqSet(q);setTimeout(rcptFlush,500)}
+let _rf=false;
+async function rcptFlush(){if(_rf||!sb||!navigator.onLine)return;_rf=true;
+  try{for(const[tid,k,op]of rq()){const t=S.trips[tid];if(!t||!t.cloud||!S.tok[tid])continue;
+      try{if(op==='del')await api('rcpt_del',{trip_id:tid,token:S.tok[tid],id:k});else{const d=RC[k]||await rGet(k);if(d)await api('rcpt_put',{trip_id:tid,token:S.tok[tid],id:k,data:d})}
+        rqSet(rq().filter(x=>!(x[0]===tid&&x[1]===k)))}catch(e){if(e.status>=500||!e.status)break}}}finally{_rf=false}}
+async function rcptSrc(t,k){if(!k)return null;if(RC[k])return RC[k];try{const d=await rGet(k);if(d)return RC[k]=d}catch{}
+  if(sb&&t&&t.cloud&&S.tok[t.id])try{const j=await api('rcpt_get',{trip_id:t.id,token:S.tok[t.id],id:k});if(j.data){RC[k]=j.data;rPut(k,j.data).catch(()=>{});return j.data}}catch{}
+  return null}
+async function rcptStore(t,e,data){const k=e.rk||e.id;RC[k]=data;await rPut(k,data);e.rk=k;delete e.receipt;if(t.cloud)rcptQueue(t.id,k)}
+function rcptDrop(t,k){delete RC[k];rDel(k).catch(()=>{});if(t.cloud)rcptQueue(t.id,k,'del')}
+// 旧版本把照片放在账单里（localStorage 很快会满）：搬去 IndexedDB
+let _rm=false;
+async function rcptMigrate(){if(_rm||!window.indexedDB)return;_rm=true;let n=0;
+  try{for(const id in S.trips){const t=S.trips[id];for(const e of t.expenses||[])if(typeof e.receipt==='string'&&e.receipt.startsWith('data:')){try{await rcptStore(t,e,e.receipt);e.updatedAt=Math.max(e.updatedAt||0,now());n++}catch{}}}
+    if(n)persist()}finally{_rm=false}}
+// 画面上有 <img data-rk> 就去拿照片
+function rcptHydrate(root){(root||document).querySelectorAll('img[data-rk]:not([data-ld])').forEach(async im=>{im.dataset.ld='1';const src=await rcptSrc(trip(),im.dataset.rk);if(src)im.src=src;else{im.alt=T("照片还没同步");im.classList.add('rmiss')}})}
+new MutationObserver(()=>rcptHydrate()).observe(document.documentElement,{childList:true,subtree:true});
+window.addEventListener('online',()=>rcptFlush());
+const rImg=(e,style)=>e.rk?`<img data-rk="${esc(e.rk)}" data-act="viewImg" alt="" style="${style}">`:e.receipt?`<img src="${e.receipt}" data-act="viewImg" alt="" style="${style}">`:'';
 /* ================= 收据识别（Tesseract.js，在手机本地识别，不上传） ================= */
 const OCR_LANG={CNY:'chi_sim',JPY:'jpn',KRW:'kor',TWD:'chi_tra',HKD:'chi_tra',MOP:'chi_tra',THB:'tha'};
 let _tess=null,_ocrProg=()=>{};
@@ -1335,7 +1377,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=78;
+const APP_VER=79;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1451,7 +1493,7 @@ function openEditor(id){
       payMode:pids.length>1?'multi':'single',payer:pids[0],payers:mapObj(e.payers,s),mode:sp.mode,
       equal:sp.equal?[...sp.equal]:[...M],exact:mapObj(sp.exact||{},s),percent:mapObj(sp.percent||{},String),
       shares:sp.shares?mapObj(sp.shares,String):mapObj(ones(M),String),
-      items:(sp.items||[]).map(it=>({name:it.name,amountStr:s(it.amount),people:[...it.people]})),extraStr:sp.extra?s(sp.extra):'',note:e.note||'',receipt:e.receipt||null,by:e.by,updatedAt:e.updatedAt};
+      items:(sp.items||[]).map(it=>({name:it.name,amountStr:s(it.amount),people:[...it.people]})),extraStr:sp.extra?s(sp.extra):'',note:e.note||'',receipt:e.receipt||null,rk:e.rk||null,by:e.by,updatedAt:e.updatedAt};
   }else{
     const c=t.lastCurrency||t.base;
     const biz=BIZ(t);
@@ -1487,7 +1529,7 @@ function renderEditor(focus){
    <div class="scanbar" style="margin-top:0;${cap?'display:none':''}">
     <label class="btn sm primary" style="cursor:pointer;color:#fff">${T("📷 拍收据自动填写")}<input type="file" accept="image/*" capture="environment" id="ed-receipt" hidden></label>
     <label class="btn sm" style="cursor:pointer">${T("🖼️ 从相册选")}<input type="file" accept="image/*" id="ed-receipt2" hidden></label>
-    ${ed.receipt?`<img class="thumb" src="${ed.receipt}" data-act="viewImg" style="width:44px;height:44px"><button class="btn sm" data-act="edDelReceipt">${T("移除")}</button>`:''}</div>
+    ${ed.receipt?`<img class="thumb" src="${ed.receipt}" data-act="viewImg" style="width:44px;height:44px"><button class="btn sm" data-act="edDelReceipt">${T("移除")}</button>`:ed.rk?`<img class="thumb" data-rk="${esc(ed.rk)}" data-act="viewImg" alt="" style="width:44px;height:44px"><button class="btn sm" data-act="edDelReceipt">${T("移除")}</button>`:''}</div>
     ${ed.inboxId?`<div class="mut small" style="margin:6px 0">📷 ${T("这张照片来自 WhatsApp。不用记？")} <button class="btn sm" data-act="inboxToss" style="color:var(--neg)">${T("丢掉照片")}</button></div>`:''}
    ${scanBox()}
    <input class="in" data-f="title" placeholder="${biz?(cap?T("例如：开店本金"):inc?T("例如：今天卖了 50 份"):T("例如：进货鸡蛋、面粉")):T("买了什么？例如：晚餐烧肉")}" value="${esc(ed.title)}" style="font-size:17px">
@@ -1582,12 +1624,15 @@ function edSave(){
   Object.assign(e,calc,{title:ed.title.trim()||(calc.capital?T("投资 / 本金"):cat(ed.category)[2]),category:calc.capital?'capital':ed.category,date:ed.date||today(),note:ed.note.trim(),updatedAt:now(),by:S.me[t.id]||null});
   if(ed.payCur&&ed.payCur!==t.base)e.payCur=ed.payCur;else delete e.payCur;
   flashIds.add(e.id);buzz();
-  if(ed.receipt)e.receipt=ed.receipt;else delete e.receipt;
+  const newPic=ed.receipt&&String(ed.receipt).startsWith('data:')?ed.receipt:null;
+  if(newPic){e.receipt=newPic;rcptStore(t,e,newPic).then(()=>persist()).catch(()=>{})} // 先放着，存进 IndexedDB 后就从账单里拿掉
+  else if(ed.rk){e.rk=ed.rk;delete e.receipt}
+  else{if(e.rk&&ed.rkDrop)rcptDrop(t,e.rk);delete e.rk;delete e.receipt}
   if(ed.inboxId){const x=items(t).find(i=>i.id===ed.inboxId);if(x){x.deleted=true;x.img=null;x.updatedAt=now()}}
   const wasNew=ed.isNew;
   if(wasNew){e.createdBy=S.me[t.id]||null;t.expenses.push(e)}
   t.rates=t.rates||{};if(calc.currency!==t.base&&t.rates[calc.currency]!==calc.rate){t.rates[calc.currency]=calc.rate;t.metaAt=now()}t.lastCurrency=calc.currency;
-  const fz=wasNew?stockFromEdit(t,e):0;if(wasNew&&ed.thing&&LIFE(t)&&ed.category==='shop'){const nm=e.title;addThing(t,{name:nm,price:baseTotal(e,t),bought:e.date,photo:e.receipt||null,wty:ELEC.test(nm)||APPL.test(nm)||KEEPSHOP.test(nm)&&!/uniqlo|h&m|zara|padini|cotton|nike|adidas/i.test(nm)?addDays(e.date,365):null,exId:e.id,place:''})}
+  const fz=wasNew?stockFromEdit(t,e):0;if(wasNew&&ed.thing&&LIFE(t)&&ed.category==='shop'){const nm=e.title;addThing(t,{name:nm,price:baseTotal(e,t),bought:e.date,photo:newPic||null,wty:ELEC.test(nm)||APPL.test(nm)||KEEPSHOP.test(nm)&&!/uniqlo|h&m|zara|padini|cotton|nike|adidas/i.test(nm)?addDays(e.date,365):null,exId:e.id,place:''})}
   if(wasNew&&ed.fromBill)billPaid(t,ed.fromBill,ed.billDue&&ed.billDue.slice(0,7));
   save();closeSheet();render();const bmsg=bsnap?budgetCheck(t,bsnap):'';toast(bmsg||(fz?T("已保存，{0} 样放进冰箱",fz):T("已保存 ✓")));
   pushExpense(t,e,wasNew?T("记了一笔"):T("修改了"));
@@ -1607,7 +1652,7 @@ function openView(e){
    <div class="preview"><div class="ok" style="margin-bottom:4px">${e.capital?T("钱现在放在"):e.income?T("每人分到"):T("每人分摊")} · ${BIZ(t)&&e.split.mode==='shares'?T("按股份"):modeName}</div>${Object.keys(sh).map(id=>`<div class="pr">${av(t,id)}<span>${esc(mname(t,id))}${id===me?` <b class="neg">${T("（我）")}</b>`:''}</span><b>${fmt(sh[id],c)}</b></div>`).join('')}</div>
    ${e.split.mode==='items'?`<div class="preview"><div class="mut small" style="margin-bottom:4px">${T("品项")}</div>${e.split.items.map(it=>`<div class="pr"><span>${esc(it.name||'—')} <span class="mut small">${it.people.map(p=>esc(mname(t,p))).join('、')}</span></span><b>${fmt(it.amount,c)}</b></div>`).join('')}${e.split.extra?`<div class="pr"><span>${T("税/服务费")}</span><b>${fmt(e.split.extra,c)}</b></div>`:''}</div>`:''}
    ${e.note?`<p>📝 ${esc(e.note)}</p>`:''}
-   ${e.receipt?`<img src="${e.receipt}" data-act="viewImg" style="width:100%;max-height:280px;object-fit:contain;border-radius:14px;cursor:zoom-in">`:''}
+   ${rImg(e,'width:100%;max-height:280px;object-fit:contain;border-radius:14px;cursor:zoom-in;min-height:60px;background:var(--bg2,#f3f4f6)')}
    ${mine.map(x=>x.rest>0?`<button class="btn primary block" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.rest}" data-bill="${e.id}">💸 ${e.income?T("转给"):T("还")} ${esc(mname(t,x.to))} ${e.income?T("TA 那份"):T("我这份")} ${e.payCur&&e.payCur!==t.base&&knownRate(t,e.payCur)?fmt(inCur(t,x.rest,e.payCur),e.payCur)+' <span style="opacity:.75;font-weight:500">≈ '+fmt(x.rest,t.base)+'</span>':fmt(x.rest,t.base)}</button>`
      :x.paid>=x.amt?`<div class="banner" style="text-align:center">${T("✓ 你这份 {0} 已经还给 {1} 了",fmt(x.amt,t.base),esc(mname(t,x.to)))}</div>`
      :`<div class="banner" style="text-align:center">${T("⏳ 你这份已还，等 {0} 确认收到",esc(mname(t,x.to)))}</div>`).join('')}
@@ -1960,7 +2005,7 @@ ${T("之前「按股份」分的收入和支出也会一起按新股份算。")}
   edPctEven(){const ids=Object.keys(ed.percent).filter(k=>num(ed.percent[k])>0);const use=ids.length?ids:activeM(trip()).map(m=>m.id);ed.percent={};use.forEach(id=>ed.percent[id]=String(+(100/use.length).toFixed(4)));renderEditor()},
   async edRate(el){const t=trip();el.textContent=T("获取中…");delete _rateCache[ed.currency+t.base];const r=await autoRate(true);
     if(r)toast(`${T("已更新：1 {0} = {1} {2}",ed.currency,ed.rate,t.base)}`);else{el.textContent='🔄 Wise';toast(T("获取失败，请手动填写汇率"))}},
-  edDelReceipt(){ed.receipt=null;renderEditor()},
+  edDelReceipt(){ed.receipt=null;ed.rk=null;ed.rkDrop=true;renderEditor()},
   viewImg(el){const d=document.createElement('div');d.className='viewer';d.innerHTML=`<img src="${el.src}">`;d.onclick=()=>d.remove();document.body.appendChild(d)},
   edSave,
   edDel(){const id=ed.id;closeSheet();deleteExpense(id)},
@@ -2279,16 +2324,52 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
   setTimeout(()=>openSheet(`<div class="sheet-head"><span style="width:40px"></span><b>${T("付好了吗？")}</b><button data-act="closeSheet">${T("还没")}</button></div>
    <div class="sheet-body" style="text-align:center"><div style="font-size:20px;font-weight:700;margin:6px 0">${esc(b.name)}</div><div class="mut">${fB(b.amt,t)}</div>
    <button class="btn primary block big" data-act="billPay" data-id="${b.id}" style="margin-top:14px">${T("付好了，记一笔")}</button></div>`),300)});
+// 自动扣款的账单：到期就自动记一笔（编号固定 ab_账单_月份，家人几台手机同时打开也只会有一笔）
+function autoBills(t){if(!t||!LIFE(t)||!S.me[t.id]||t.mode==='trip')return 0;const me=S.me[t.id],M=activeM(t).map(m=>m.id),done=[];
+  for(const b of bills(t).filter(b=>b.auto)){
+    // 漏开 App 几个月：每个月各补一笔（最多补 3 个月）
+    let m=b.paid?nextMon(b.paid):thisMonth();const back=[...Array(3)].reduce(x=>{let[y,mo]=x.split('-').map(Number);mo--;if(mo<1){mo=12;y--}return`${y}-${String(mo).padStart(2,'0')}`},thisMonth());if(m<back)m=back;
+    const dueOf=m=>`${m}-${String(Math.min(b.day,daysInMon(m))).padStart(2,'0')}`;
+    for(let g=0;g<4&&m<=thisMonth()&&dueOf(m)<=today();g++,m=nextMon(m)){const id=`ab_${b.id}_${m}`;
+      if(!t.expenses.some(e=>e.id===id)){const payer=b.payer&&M.includes(b.payer)?b.payer:me;
+        t.expenses.push({type:'expense',id,createdAt:now(),updatedAt:now(),title:b.name,category:b.cat,date:dueOf(m),note:T("自动扣款"),amount:b.amt,currency:t.base,rate:1,
+          payers:{[payer]:b.amt},split:{mode:'equal',equal:M.length?M:[me]},by:me,createdBy:me,auto:true});done.push(b)}
+      b.paid=m;t.metaAt=now()}}
+  if(done.length){save();setTimeout(()=>toast(T("已自动记下：{0}",done.map(b=>b.name).join('、'))),900)}return done.length}
+/* ================= 这个月的成果：只放真实数字（省了多少钱、多少时间、找到多少可扣税），不搞虚的徽章 ================= */
+const AUTO_SRC=new Set(['wallet','pos','voice','wa','hook','wise']);
+const isAutoRec=e=>e.auto||AUTO_SRC.has(e.src)||!!e.rk;
+// 上个月「同一天为止」花了多少：拿同样天数来比才公平
+function sameDayTot(t,m,day,pred){const lim=`${m}-${String(Math.min(day,daysInMon(m))).padStart(2,'0')}`;
+  return live(t).filter(e=>e.type!=='payment'&&ym(e.date)===m&&e.date<=lim&&pred(e)).reduce((a,e)=>a+baseTotal(e,t),0)}
+function winsData(t){const m=thisMonth(),pm=prevMon(m),day=+today().slice(8),L=[],biz=BIZ(t);
+  const mine=live(t).filter(e=>e.type!=='payment'&&ym(e.date)===m);
+  if(biz){const inc=e=>e.income,cost=e=>!e.income&&!e.capital,pf=(mm)=>sameDayTot(t,mm,day,inc)-sameDayTot(t,mm,day,cost);
+    const a=pf(m),b=pf(pm);
+    if(a>0)L.push(['💰',b>0&&a>b?T("这个月赚了 {0}，比上个月同期多 {1}%",fB(a,t),Math.round((a-b)/b*100)):T("这个月赚了 {0}",fB(a,t))]);}
+  else{const a=sameDayTot(t,m,day,()=>true),b=sameDayTot(t,pm,day,()=>true);
+    if(b>0&&a<b&&day>=5)L.push(['👏',T("比上个月同期少花 {0}",fB(b-a,t))]);
+    const bd=budOf(t);if(bd&&bd.total){const left=bd.total-monTot(t,m);if(left>0&&day>=7)L.push(['🎯',T("预算还守得住，还剩 {0}",fB(left,t))])}}
+  const n=mine.filter(isAutoRec).length;if(n>=3)L.push(['⚡',T("自动帮你记了 {0} 笔，大约省了 {1} 分钟",n,Math.max(1,Math.round(n*.75)))]);
+  if(!biz&&typeof goals==='function'){const gs=goals(t);let dep=0;for(const g of gs)for(const d of deps(t,g))if(ym(d.date||'')===m)dep+=d.amt||0;
+    if(dep>0)L.push(['🐷',T("这个月存了 {0}",fB(dep,t))]);
+    const top=gs.filter(g=>g.target>0).map(g=>[g,goalSaved(t,g)/g.target]).filter(x=>x[1]>0&&x[1]<1).sort((a,b)=>b[1]-a[1])[0];
+    if(top)L.push(['🏁',T("「{0}」存到 {1}%",top[0].name,Math.floor(top[1]*100))])}
+  if(LIFE(t)&&t.base==='MYR'&&S.me[t.id]&&typeof taxSum==='function'){const y=taxY(),{claim}=taxSum(t,y);if(claim>=10000){const kr=taxRows(t,y).filter(r=>r.k),kp=kr.filter(r=>r.e.rk||r.e.receipt).length;
+    L.push(['🧾',T("{0} 年已找到可扣税 {1}",y,fmt(claim,'MYR'))+(kr.length?' · '+T("收据 {0}/{1}",kp,kr.length):''),'taxOpen'])}}
+  return L}
+function winsCard(t){if(!t||t.mode==='trip'||!S.me[t.id]||S.prefs.noWins===thisMonth())return'';const L=winsData(t);if(L.length<2)return'';
+  return `<div class="card wins"><div class="wins-h"><b>${T("✨ 这个月管家帮你")}</b><button class="x" data-act="winsHide" aria-label="${T("收起")}">×</button></div>${L.map(([i,x,a])=>`<div class="win"${a?` data-act="${a}" style="cursor:pointer"`:''}><span class="wi">${i}</span><span>${esc(x)}${a?' ›':''}</span></div>`).join('')}</div>`}
 function billWhen(b){const d=billDays(b);return d<0?T("逾期 {0} 天",-d):d===0?T("今天"):d===1?T("明天"):T("{0} 天后",d)}
 function billBanner(t){const L=dueBills(t);if(!L.length)return'';
-  return `<div class="card billdue"><div class="mut small" style="margin-bottom:6px">${T("快要付的账单")}</div>${L.map(b=>`<div class="mrow"><span class="pc-ic" style="width:32px;height:32px">${cat(b.cat)[1]}</span><div class="n"><b>${esc(b.name)}</b><div class="small ${billDays(b)<0?'neg':'mut'}">${billWhen(b)} · ${fB(b.amt,t)}</div></div>${billUrl(b)?`<a class="btn sm" href="${esc(billUrl(b))}" target="_blank" rel="noopener" data-act="billGo" data-id="${b.id}" style="margin-right:6px">${T("去付 ↗")}</a>`:''}<button class="btn sm primary" data-act="billPay" data-id="${b.id}">${T("已付，记一笔")}</button></div>`).join('')}</div>`}
+  return `<div class="card billdue"><div class="mut small" style="margin-bottom:6px">${T("快要付的账单")}</div>${L.map(b=>`<div class="mrow"><span class="pc-ic" style="width:32px;height:32px">${cat(b.cat)[1]}</span><div class="n"><b>${esc(b.name)}</b><div class="small ${billDays(b)<0?'neg':'mut'}">${billWhen(b)} · ${fB(b.amt,t)}</div></div>${b.auto?`<span class="autotag">🔁 ${T("会自动记")}</span>`:`${billUrl(b)?`<a class="btn sm" href="${esc(billUrl(b))}" target="_blank" rel="noopener" data-act="billGo" data-id="${b.id}" style="margin-right:6px">${T("去付 ↗")}</a>`:''}<button class="btn sm primary" data-act="billPay" data-id="${b.id}">${T("已付，记一笔")}</button>`}</div>`).join('')}</div>`}
 function billsCard(t){const L=bills(t).sort((a,b)=>a.day-b.day);
   return `<div class="card"><h3>${T("固定账单")}</h3><p class="mut small" style="margin:0 2px 8px">${T("房租、水电、网费、保险……到期前 3 天会提醒。")}</p>
    ${L.map(b=>`<div class="mrow" data-act="billEdit" data-id="${b.id}" style="cursor:pointer"><span class="pc-ic" style="width:32px;height:32px">${cat(b.cat)[1]}</span><div class="n">${esc(b.name)}<div class="mut small">${T("每月 {0} 号",b.day)} · ${billMon(b)>thisMonth()?T("下次 {0}",billDue(b).slice(5).replace('-','/')):billWhen(b)}</div></div><b class="small">${fB(b.amt,t)}</b></div>`).join('')}
    <button class="btn block" data-act="billEdit" style="margin-top:8px">${T("＋ 加固定账单")}</button></div>`}
 let bl=null;
 function openBill(id){const t=trip(),b=id?bills(t).find(x=>x.id===id):null;
-  bl=b?{id:b.id,name:b.name,amt:plain(b.amt,t.base),cat:b.cat,day:String(b.day),payer:b.payer||'',url:b.url||''}:{id:null,name:'',amt:'',cat:'bills',day:String(+today().slice(8)),payer:'',url:''};
+  bl=b?{id:b.id,name:b.name,amt:plain(b.amt,t.base),cat:b.cat,day:String(b.day),payer:b.payer||'',url:b.url||'',auto:!!b.auto}:{id:null,name:'',amt:'',cat:'bills',day:String(+today().slice(8)),payer:'',url:'',auto:false};
   if(!LIFE_CATS.some(c=>c[0]===bl.cat))bl.cat=LIFE_CATS.at(-1)[0];renderBill()}
 function renderBill(){const t=trip(),M=activeM(t);
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${bl.id?T("固定账单"):T("新的固定账单")}</b><button class="go" data-act="billSave">${T("保存")}</button></div>
@@ -2297,7 +2378,8 @@ function renderBill(){const t=trip(),M=activeM(t);
    <label class="fld"><span>${T("名字")}</span><input data-bl="name" value="${esc(bl.name)}" placeholder="${T("例如：TNB 电费、房租、Unifi")}" maxlength="40"></label>
    <label class="fld"><span>${T("每个月大概多少（{0}）",t.base)}</span><input data-bl="amt" inputmode="decimal" value="${esc(bl.amt)}" placeholder="0.00"></label>
    <label class="fld"><span>${T("每个月几号要付")}</span><input data-bl="day" type="number" min="1" max="31" inputmode="numeric" value="${esc(bl.day)}"></label>
-   <label class="fld"><span>${T("付款网址（可选）")}</span><input data-bl="url" inputmode="url" value="${esc(bl.url||'')}" placeholder="${esc(billUrl({name:bl.name})||'https://')}"></label>
+   <label class="autosw"><input type="checkbox" id="bl-auto" ${bl.auto?'checked':''}><span><b>${T("银行 / 信用卡自动扣款")}</b><br><span class="mut small">${T("到期那天自动记一笔，不用再按")}</span></span></label>
+   <label class="fld" ${bl.auto?'style="display:none"':''}><span>${T("付款网址（可选）")}</span><input data-bl="url" inputmode="url" value="${esc(bl.url||'')}" placeholder="${esc(billUrl({name:bl.name})||'https://')}"></label>
    <div class="fld"><span>${T("类别")}</span><div class="chips" style="flex-wrap:wrap">${LIFE_CATS.map(([k,i,n])=>`<button class="chip ${bl.cat===k?'on':''}" data-act="billCat" data-c="${k}">${i} ${n}</button>`).join('')}</div></div>
    ${M.length>1?`<div class="fld"><span>${T("通常谁付")}</span><div class="chips" style="flex-wrap:wrap"><button class="chip ${!bl.payer?'on':''}" data-act="billWho" data-m="">${T("不一定")}</button>${M.map(m=>`<button class="chip ${bl.payer===m.id?'on':''}" data-act="billWho" data-m="${m.id}">${esc(m.name)}</button>`).join('')}</div></div>`:''}
    ${bl.id?`<button class="btn block" data-act="billDel" style="margin-top:14px;color:var(--neg)">${T("删除这个账单")}</button>`:''}
@@ -2312,10 +2394,11 @@ Object.assign(ACT,{
     t.bills=t.bills||[];let b=t.bills.find(x=>x.id===bl.id);
     if(!b){b={id:uid()};const m=thisMonth();t.bills.push(b);if(day<+today().slice(8))b.paid=m}
     {const u=String(bl.url||'').trim();if(/^https:\/\/[^\s<>"]+$/.test(u))b.url=u;else delete b.url} // 这个月的日子已经过了：当作这个月付过了，从下个月开始提醒
-    Object.assign(b,{name:name.slice(0,40),amt,day,cat:bl.cat,payer:bl.payer||null});t.metaAt=now();save();closeSheet();render();toast(T("已保存 ✓"))},
+    Object.assign(b,{name:name.slice(0,40),amt,day,cat:bl.cat,payer:bl.payer||null});if(bl.auto)b.auto=true;else delete b.auto;t.metaAt=now();save();closeSheet();render();toast(T("已保存 ✓"))},
   billDel(){const t=trip(),b=(t.bills||[]).find(x=>x.id===bl.id);if(!b)return;b.deleted=true;t.metaAt=now();save();closeSheet();render();
     toast(T("已删除"),()=>{b.deleted=false;t.metaAt=now();save();render()})},
   billGo(el){_billGo=el.dataset.id},
+  winsHide(){S.prefs.noWins=thisMonth();persist();render();toast(T("好，下个月再给你看"))},
   billPay(el){const t=trip(),b=bills(t).find(x=>x.id===el.dataset.id);if(!b)return;closeSheet();openEditor(null);
     Object.assign(ed,{title:b.name,category:b.cat,amountStr:plain(b.amt,t.base),fromBill:b.id});
     if(b.payer&&activeM(t).some(m=>m.id===b.payer)){ed.payMode='single';ed.payer=b.payer}renderEditor()},
@@ -2422,7 +2505,7 @@ async function importWallet(files){const t=trip();if(!t||!files.length)return;if
     const isPdf=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name);
     try{rows=isPdf?await parseStatementPdf(f):parseWallet(await ocr(f,'eng'))}catch(e){console.warn(e);wi.status='fail';renderWallet();return toast(isPdf?T("读不到这份 PDF（要联网；有密码的要输入对）"):T("识别失败（需要联网下载识别模型），请手动填写"))}
     for(const r of rows){const key=txKey(r);if(seen.has(key))continue;seen.add(key); // 截图有重叠时同一笔只算一次
-      const dup=known.has(key)||(!biz&&live(t).some(e=>e.type!=='payment'&&e.date===r.date&&Math.abs(fromMinor(baseTotal(e,t),t.base)-r.amount)<0.005));
+      const dup=known.has(key)||(!biz&&live(t).some(e=>e.type!=='payment'&&(e.date===r.date||e.auto&&Math.abs(new Date(e.date)-new Date(r.date))<=3*864e5)&&Math.abs(fromMinor(baseTotal(e,t),t.base)-r.amount)<0.005)); // 自动扣款那笔：银行入账常晚 1–3 天
       if(r.wallet)wi.wallets.add(r.wallet);
       wi.rows.push(biz?{...r,key,cat:r.incoming?'sales':'stock',dup,on:r.incoming&&!dup}:{...r,key,cat:guessCat(t,r.name),dup,on:!r.incoming&&!dup})}
     wi.n++;if(wi)renderWallet()}
@@ -2513,26 +2596,60 @@ function taxCard(t){if(!LIFE(t)||t.base!=='MYR'||!S.me[t.id])return'';const y=ta
    <div style="text-align:right;margin-top:6px"><b class="small" style="color:var(--pri)">${T("打开清单 ›")}</b></div></div>`}
 function taxText(t,y){const{by,claim}=taxSum(t,y),rows=taxRows(t,y);
   return T("🧾 {0} 年报税扣除（{1}）",y,mname(t,S.me[t.id]))+'\n'+RELIEFS.filter(r=>by[r[0]]).map(([k,n,lim])=>`• ${n}：${fmt(Math.min(by[k],toMinor(lim,'MYR')),'MYR')} / ${T("上限")} RM${lim.toLocaleString()}\n`+rows.filter(r=>r.k===k).map(r=>`   - ${r.e.date} ${r.e.title} ${fmt(r.paid,'MYR')}`).join('\n')).join('\n')+'\n'+T("合计可扣 {0}",fmt(claim,'MYR'))+'\n'+T("（上限照 YA{0} 整理，报税前请在 MyTax 确认）",y)}
+/* ================= 报税收据：补拍 + 打包 ZIP（不压缩，JPEG 本来就压过） ================= */
+async function taxPic(id,file){const t=trip(),e=t&&t.expenses.find(x=>x.id===id);if(!e)return;
+  let d;try{d=await compressImg(file)}catch{return toast(T("无法读取这张图片"))}
+  await rcptStore(t,e,d);e.updatedAt=now();save();openTax();toast(T("收据存好了 ✓"))}
+const CRC=(()=>{const c=new Uint32Array(256);for(let n=0;n<256;n++){let k=n;for(let j=0;j<8;j++)k=k&1?0xEDB88320^(k>>>1):k>>>1;c[n]=k>>>0}return c})();
+const crc32=u=>{let c=~0;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(~c)>>>0};
+function zipMake(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){const nm=enc.encode(f.name),d=f.data,crc=crc32(d),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    parts.push(h,nm,d);const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(c,nm);off+=30+nm.length+d.length}
+  const cs=cen.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:'application/zip'})}
+const d2u=d=>{const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+async function taxZip(){const t=trip(),y=txY||taxY(),rows=taxRows(t,y).filter(r=>r.k&&(r.e.rk||r.e.receipt));if(!rows.length)return;
+  toast(T("正在打包…"));const files=[],miss=[],used=new Set(),N=Object.fromEntries(RELIEFS.map(r=>[r[0],r[1].replace(/（.*$/,'')]));
+  const safe=x=>String(x).replace(/[\\/:*?"<>|\n\r]+/g,' ').trim().slice(0,40);
+  let csv='﻿'+[T("类别"),T("日期"),T("项目"),T("金额")+' (MYR)',T("文件")].join(',')+'\n';
+  for(const r of rows){const d=r.e.rk?await rcptSrc(t,r.e.rk):r.e.receipt;if(!d){miss.push(r.e.title);continue}
+    let nm=`${safe(N[r.k]||r.k)}/${r.e.date} ${safe(r.e.title)}.jpg`;for(let i=2;used.has(nm);i++)nm=nm.replace(/( \(\d+\))?\.jpg$/,` (${i}).jpg`);used.add(nm);
+    files.push({name:nm,data:d2u(d)});csv+=[N[r.k]||r.k,r.e.date,r.e.title,(r.paid/100).toFixed(2),nm].map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')+'\n'}
+  files.unshift({name:T("收据清单")+'.csv',data:new TextEncoder().encode(csv)});
+  const blob=zipMake(files),fn=`${T("报税收据")} ${y}.zip`,file=new File([blob],fn,{type:'application/zip'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fn})}catch{}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+  if(miss.length)toast(T("{0} 张照片还没同步到这台手机",miss.length))}
 function openTax(){const t=trip(),y=txY||taxY(),rows=taxRows(t,y),{by,claim}=taxSum(t,y);
   const sel=r=>`<select class="taxsel" data-id="${r.e.id}" style="max-width:150px;font-size:12px"><option value="no">${T("不能扣")}</option>${RELIEFS.map(([k,n])=>`<option value="${k}" ${r.k===k?'selected':''}>${esc(n.replace(/（.*$/,''))}</option>`).join('')}</select>`;
-  const row=r=>`<div class="prrow"><div class="n">${esc(r.e.title)}<div class="mut small">${r.e.date}${r.auto?' · '+T("自动认出"):''}</div></div><div style="text-align:right"><b class="small">${fmt(r.paid,'MYR')}</b><br>${sel(r)}</div></div>`;
+  const pic=r=>r.e.rk||r.e.receipt?rImg(r.e,'width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none;cursor:zoom-in;border:1px solid var(--line,#e5e7eb)'):`<label class="taxadd" title="${T("补收据照片")}">📷<input type="file" accept="image/*" class="taxpic" data-id="${r.e.id}" hidden></label>`;
+  const row=r=>`<div class="prrow">${r.k?pic(r):''}<div class="n">${esc(r.e.title)}<div class="mut small">${r.e.date}${r.auto?' · '+T("自动认出"):''}</div></div><div style="text-align:right"><b class="small">${fmt(r.paid,'MYR')}</b><br>${sel(r)}</div></div>`;
+  const kr=rows.filter(r=>r.k),kp=kr.filter(r=>r.e.rk||r.e.receipt).length;
   const ys=[...new Set(live(t).map(e=>String(e.date).slice(0,4)))].filter(Boolean).sort().reverse();
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("报税扣除清单")}</b><span style="width:40px"></span></div>
   <div class="sheet-body">
    ${ys.length>1?`<div class="chips" style="margin-bottom:8px">${ys.map(x=>`<button class="chip ${x===y?'on':''}" data-act="taxYear" data-y="${x}">${x}</button>`).join('')}</div>`:''}
    <div class="card" style="text-align:center"><div class="mut small">${T("{0} 年找到可以扣税的",y)}</div><div style="font-size:28px;font-weight:800" class="pos">${fmt(claim,'MYR')}</div>
-    <div class="mut small">${T("只算你自己付的钱。报税前请在 MyTax 确认最新上限。")}</div></div>
+    <div class="mut small">${T("只算你自己付的钱。报税前请在 MyTax 确认最新上限。")}</div>
+    ${kr.length?`<div class="rcptbar ${kp<kr.length?'miss':''}">🧾 ${T("收据 {0} / {1} 笔有照片",kp,kr.length)}${kp<kr.length?` · ${T("按 📷 补拍")}`:' ✓'}</div>`:''}</div>
    ${RELIEFS.filter(r=>by[r[0]]).map(([k,n,lim])=>{const v=by[k],L=toMinor(lim,'MYR');return `<div class="card" style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b class="small">${esc(n)}</b><span class="small ${v>=L?'pos':'mut'}">${fmt(Math.min(v,L),'MYR')} / RM${lim.toLocaleString()}</span></div>
      <div class="bbar" style="margin:6px 0"><i style="left:0;width:${Math.min(100,v/L*100)}%;background:var(--pos)"></i></div>${rows.filter(r=>r.k===k).map(row).join('')}
      ${k==='med'?`<p class="mut small" style="margin:6px 0 0">${T("一般看医生、买药不能扣；重病、牙医、疫苗、体检、心理辅导才可以。")}</p>`:''}</div>`}).join('')}
    <p class="mut small" style="margin:10px 2px">${T("EPF、SOCSO 看公司给的 EA 表格就好，这里不用记。")}</p>
    <a class="btn block wabtn" href="https://wa.me/?text=${encodeURIComponent(taxText(t,y))}" target="_blank" rel="noopener">${WALOGO} ${T("WhatsApp 发给自己 / 会计")}</a>
    <button class="btn block" data-act="taxCopy" style="margin-top:8px">${T("📋 复制清单")}</button>
+   ${kp?`<button class="btn block" data-act="taxZip" style="margin-top:8px">${T("🗂️ 收据全部打包（{0} 张）",kp)}</button>`:''}
+   <p class="mut small" style="margin:8px 2px">${T("LHDN 规定收据要留 7 年，报税时不用上传，被查时才要拿出来。照片存在你的手机里；云端账本也会备份一份，换手机也不会丢。")}</p>
    <button class="btn ghost block" data-act="taxAllT" style="margin-top:8px">${txAll?T("收起其他支出"):T("漏了？从其他支出里加")}</button>
    ${txAll?`<div class="card" style="margin-top:8px">${rows.filter(r=>!r.k).slice(0,150).map(row).join('')||`<p class="mut">${T("没有其他支出")}</p>`}</div>`:''}
   </div>`)}
 Object.assign(ACT,{
   taxOpen(){txAll=false;openTax()},taxYear(el){txY=el.dataset.y;openTax()},taxAllT(){txAll=!txAll;openTax()},
+  taxZip(){taxZip()},
   async taxCopy(){const t=trip();toast(await copy(taxText(t,txY||taxY()))?T("已复制"):T("复制失败"))},
 });
 document.addEventListener('change',ev=>{const el=ev.target;if(!el.classList||!el.classList.contains('taxsel'))return;const t=trip(),me=S.me[t.id];if(!me)return;
@@ -3390,7 +3507,7 @@ function subsCard(t){const L=subscriptions(t);if(!L.length)return'';const live_=
      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px" class="subbtns"><button class="btn sm" data-act="subBill" data-k="${esc(s.k)}">${T("加成固定账单")}</button><button class="btn sm ghost" data-act="subIgn" data-k="${esc(s.k)}">${T("不是订阅")}</button>${subUrl(s.name)?`<a class="btn sm ghost" href="${subUrl(s.name)}" target="_blank" rel="noopener">${T("去取消 ↗")}</a>`:''}</div></div><b class="small">${fB(s.amt*12,t)}<span class="mut" style="font-weight:400">${T("/年")}</span></b></div>`).join('')}</div>`}
 Object.assign(ACT,{
   subBill(el){const t=trip(),s=subscriptions(t).find(x=>x.k===el.dataset.k);if(!s)return;t.bills=t.bills||[];
-    const b={id:uid(),name:s.name.slice(0,40),amt:s.amt,day:s.day,cat:s.cat,payer:null,paid:ym(s.last)};t.bills.push(b);t.metaAt=now();save();render();toast(T("已加成固定账单，每月 {0} 号提醒",s.day))},
+    const b={id:uid(),name:s.name.slice(0,40),amt:s.amt,day:s.day,cat:s.cat,payer:null,paid:ym(s.last),auto:true};t.bills.push(b);t.metaAt=now();save();render();toast(T("已加成自动扣款，每月 {0} 号自动记一笔",s.day))},
   subIgn(el){const t=trip();t.subIgnore=[...(t.subIgnore||[]),el.dataset.k];t.metaAt=now();save();render();toast(T("好，不再显示"),()=>{t.subIgnore=(t.subIgnore||[]).filter(x=>x!==el.dataset.k);t.metaAt=now();save();render()})},
 });
 /* ================= 摆摊年度报表：每月营业额 / 成本 / 利润，支出按类别，可导出 Excel（CSV）或 PDF（打印） ================= */
@@ -4239,6 +4356,8 @@ document.addEventListener('change',async ev=>{const el=ev.target,t=trip();
     else if(el.dataset.f==='currency'){ed.currency=el.value;if(!ed.payCurSet)ed.payCur=el.value;ed.rate=el.value===t.base?'':String(t.rates?.[el.value]||'');ed.rateSrc='';renderEditor();autoRate(!ed.isNew)}
     else if(el.dataset.f==='payer'){if(el.value==='__multi'){ed.payMode='multi';if(!Object.keys(ed.payers).length&&ed.amountStr)ed.payers={[ed.payer]:ed.amountStr}}else{ed.payMode='single';ed.payer=el.value}renderEditor()}
   }
+  if(el.id==='bl-auto'&&bl){bl.auto=el.checked;renderBill();return}
+  if(el.classList.contains('taxpic')&&el.files[0])taxPic(el.dataset.id,el.files[0]);
   if((el.id==='ed-receipt'||el.id==='ed-receipt2')&&el.files[0]&&ed)scanReceipt(el.files[0]);
   if(el.id==='quick-scan'&&el.files[0]){const f=el.files[0];el.value='';if(!S.me[t.id])return toast(T("👋 先在上面选一下你是谁"));openEditor(null);scanReceipt(f)}
   if(el.dataset.paybill){const p=t.expenses.find(x=>x.id===el.dataset.pid);if(p){const cur=new Set(payBills(t,p));el.checked?cur.add(el.dataset.paybill):cur.delete(el.dataset.paybill);
@@ -4267,7 +4386,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='ne
 
 /* ================= 启动 ================= */
 (async()=>{
-  authInit();
+  authInit();setTimeout(()=>{rcptMigrate().then(()=>rcptFlush())},1500);
   const h=location.hash;
   if(h.startsWith('#sync=')){history.replaceState(null,'',location.pathname+location.search);render();await doImport(decodeURIComponent(h.slice(6)));}
   else if(h.startsWith('#join=')){history.replaceState(null,'',location.pathname+location.search);render();const raw=h.slice(6),ti=raw.indexOf('~'),v=decodeURIComponent(ti<0?raw:raw.slice(0,ti)),jp=ti<0?'':decodeURIComponent(raw.slice(ti+1));if(/^[A-Z0-9]{6}$/.test(v)){openJoin(v);if(jp){const pi=$('#jn-pw');if(pi)pi.value=jp;setTimeout(()=>{if($('#jn-pw'))doJoin()},350)}}else await joinTrip(v);}

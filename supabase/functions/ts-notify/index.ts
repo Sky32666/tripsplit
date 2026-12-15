@@ -498,6 +498,84 @@ Deno.serve(async (req) => {
   }
 
   // ---------- 快没货：用 WhatsApp 模板提醒连了 WhatsApp 的伙伴（模板要先经 Meta 审核） ----------
+  // ---------- 云管家（Gemini）：手机只送统计数字和代号（M1、M2…），不送名字、电话、照片 ----------
+  if (op === "ai_ask") {
+    const r = await authed(body.trip_id, body.token);
+    if (!r) return json({ error: "unauthorized" }, 401);
+    const KEY = Deno.env.get("GEMINI_KEY");
+    if (!KEY) return json({ error: "ai_off" }, 503);
+    const q = String(body.q ?? "").slice(0, 500).trim();
+    const ctx = JSON.stringify(body.ctx ?? {}).slice(0, 14000);
+    const hist = (Array.isArray(body.hist) ? body.hist : []).slice(-6)
+      .map((h: any) => ({ role: h?.r === "a" ? "model" : "user", parts: [{ text: String(h?.t ?? "").slice(0, 600) }] }));
+    if (!q) return json({ error: "bad request" }, 400);
+    const lang = ({ en: "English", ms: "Bahasa Melayu" } as Record<string, string>)[String(body.lang)] ?? "简体中文（马来西亚华人口吻）";
+    const sys = `你是「管家」App 里的云管家，帮马来西亚的家庭、旅行团和小生意管钱、记账、分账。
+用${lang}回答，口气亲切、简短（最多 5 句），用数字说话。只根据下面的资料回答，资料里没有的就说不知道，不要编。
+钱的单位看 ctx.base。人用代号（M1、M2…），回答里也用代号，App 会换回名字。
+如果用户想让你「做」事（记一笔、加购物清单、加固定账单、打开某个页面），放进 actions，App 会先给用户确认，你在 reply 里说「按下面的按钮确认」。不确定金额或类别时先问，不要乱猜。
+category 只能用 ctx.cats 里的 key。今天是 ${String(body.today ?? "").slice(0, 10)}。
+资料（JSON）：${ctx}`;
+    const schema = {
+      type: "OBJECT",
+      properties: {
+        reply: { type: "STRING" },
+        actions: { type: "ARRAY", items: { type: "OBJECT", properties: {
+          type: { type: "STRING", enum: ["add_expense", "add_list", "add_bill", "open"] },
+          title: { type: "STRING" }, amount: { type: "NUMBER" }, category: { type: "STRING" },
+          payer: { type: "STRING" }, split: { type: "ARRAY", items: { type: "STRING" } }, date: { type: "STRING" },
+          items: { type: "ARRAY", items: { type: "STRING" } }, day: { type: "INTEGER" },
+          page: { type: "STRING", enum: ["report", "tax", "stats", "bal", "kitty", "stock", "list", "bills"] },
+        }, required: ["type"] } },
+      },
+      required: ["reply"],
+    };
+    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 25000);
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`, {
+        method: "POST", signal: ac.signal,
+        headers: { "Content-Type": "application/json", "x-goog-api-key": KEY },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sys }] },
+          contents: [...hist, { role: "user", parts: [{ text: q }] }],
+          generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0.3, maxOutputTokens: 1200,
+            thinkingConfig: { thinkingBudget: 0 } },
+        }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) return json({ error: res.status === 429 ? "busy" : "ai_fail" }, res.status === 429 ? 429 : 502);
+      const txt = j?.candidates?.[0]?.content?.parts?.map((x: any) => x.text ?? "").join("") ?? "";
+      let out: any; try { out = JSON.parse(txt); } catch { out = { reply: txt.slice(0, 1500) }; }
+      return json({ reply: String(out.reply ?? "").slice(0, 2000), actions: Array.isArray(out.actions) ? out.actions.slice(0, 5) : [] });
+    } catch { return json({ error: "ai_fail" }, 504); } finally { clearTimeout(tm); }
+  }
+
+  // ---------- 收据照片：私人储存空间（每个账本一个文件夹），要账本 token 才能存 / 拿 / 删 ----------
+  if (op === "rcpt_put" || op === "rcpt_get" || op === "rcpt_del") {
+    const r = await authed(body.trip_id, body.token);
+    if (!r) return json({ error: "unauthorized" }, 401);
+    const id = String(body.id ?? "");
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) return json({ error: "bad request" }, 400);
+    const path = `${r.trip_id}/${id}.jpg`, bucket = sb.storage.from("receipts");
+    if (op === "rcpt_put") {
+      const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data ?? ""));
+      if (!m || m[1].length > 1_600_000) return json({ error: "bad request" }, 400);
+      const bin = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
+      let { error } = await bucket.upload(path, bin, { contentType: "image/jpeg", upsert: true });
+      if (error && /not found/i.test(error.message)) { // 第一次用：建一个私人 bucket
+        await sb.storage.createBucket("receipts", { public: false, fileSizeLimit: 2097152, allowedMimeTypes: ["image/jpeg"] });
+        ({ error } = await bucket.upload(path, bin, { contentType: "image/jpeg", upsert: true }));
+      }
+      return error ? json({ error: "store" }, 500) : json({ ok: true });
+    }
+    if (op === "rcpt_del") { await bucket.remove([path]); return json({ ok: true }); }
+    const { data, error } = await bucket.download(path);
+    if (error || !data) return json({ error: "not found" }, 404);
+    const u = new Uint8Array(await data.arrayBuffer());
+    let b = ""; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode(...u.subarray(i, i + 0x8000));
+    return json({ data: "data:image/jpeg;base64," + btoa(b) });
+  }
+
   if (op === "stkalert") {
     const r = await authed(body.trip_id, body.token);
     if (!r) return json({ error: "unauthorized" }, 401);

@@ -24,5 +24,40 @@
       "sizes": "180x180",
       "type": "image/png"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "记一笔",
+      "short_name": "记一笔",
+      "url": "./?do=add",
+      "icons": [
+        {
+          "src": "icon-180.png",
+          "sizes": "180x180"
+        }
+      ]
+    },
+    {
+      "name": "说话记账",
+      "short_name": "说话记",
+      "url": "./?do=voice",
+      "icons": [
+        {
+          "src": "icon-180.png",
+          "sizes": "180x180"
+        }
+      ]
+    },
+    {
+      "name": "购物清单",
+      "short_name": "清单",
+      "url": "./?do=list",
+      "icons": [
+        {
+          "src": "icon-180.png",
+          "sizes": "180x180"
+        }
+      ]
+    }
   ]
 }
