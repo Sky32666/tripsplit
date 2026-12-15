@@ -326,6 +326,13 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .aiin{display:flex;gap:8px;margin-top:10px}.aiin input{flex:1}
 .qadd{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;width:100%;text-align:left;padding:12px 14px;margin:4px 0 10px;border-radius:14px;border:1.5px dashed var(--pos);background:color-mix(in srgb,var(--pos) 6%,var(--card,#fff));color:var(--pos);font-size:15px;cursor:pointer}
 .qadd .mut{margin-left:auto}
+#petfloat{position:fixed;z-index:15;width:64px;height:64px;touch-action:none;transition:top .25s ease,left .25s ease,right .25s ease}
+#petfloat.dragging{transition:none}#petfloat.dragging .pfme{transform:scale(1.12)}
+#petfloat .pfme{position:relative;width:64px;height:64px;border:0;padding:3px;border-radius:50%;background:var(--card,#fff);box-shadow:0 6px 18px rgba(15,60,45,.18);cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+#petfloat .pfme .petsvg{width:58px;height:58px}#petfloat .pfme.nudge .petsvg{animation:petwave 1.6s ease-in-out infinite}
+#petfloat .pfb{position:absolute;bottom:68px;right:0;width:max-content;max-width:230px;padding:9px 12px;border-radius:14px 14px 4px 14px;background:var(--card,#fff);box-shadow:0 6px 18px rgba(15,60,45,.16);font-size:13px;line-height:1.4;opacity:0;transform:translateY(6px) scale(.96);pointer-events:none;transition:opacity .2s,transform .2s;cursor:pointer}
+#petfloat.left .pfb{right:auto;left:0;border-radius:14px 14px 14px 4px}#petfloat .pfb.on{opacity:1;transform:none}
+.linkbtn{background:none;border:0;padding:0;color:var(--pos);text-decoration:underline;font-size:inherit;cursor:pointer;min-height:0}
 .petbar{display:flex;gap:10px;align-items:center;margin:0 0 10px}
 .petme{position:relative;flex:none;width:64px;height:64px;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .petme.nudge .petsvg{animation:petwave 1.6s ease-in-out infinite}.petfood{position:absolute;right:-4px;top:-2px;font-size:11px;font-weight:700;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:0 5px}
@@ -443,7 +450,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=47"></script>
+<script src="i18n.js?v=48"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -897,6 +904,7 @@ function render(){
   if(t&&view.tab==='set')renderPushBox();
   if(t&&view.tab==='list')pushBanner();
   subscribe();
+  try{petFloatSync()}catch(e){console.warn(e)}
 }
 const avStack=(t,max=5)=>{const ms=activeM(t);return `<span class="avs">${ms.slice(0,max).map(m=>av(t,m.id)).join('')}${ms.length>max?`<span class="av" style="background:#94a3b8">+${ms.length-max}</span>`:''}</span>`};
 const unreadCount=t=>t.expenses.filter(e=>(e.updatedAt||0)>(S.seen[t.id]||0)&&e.by&&e.by!==S.me[t.id]).length;
@@ -985,7 +993,7 @@ function _tripView(t){
   return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
   <button class="icon" data-act="bell" aria-label="${T("动态")}">${ic('bell',20)}${un?`<b class="badge">${un>9?'9+':un}</b>`:''}</button>
   <button class="icon" data-act="invite" title="${T("邀请朋友")}" id="syncdot">${syncIcon(t)}</button></header>
-  <main class="wrap">${who}<div id="pushban"></div>${view.tab==='list'?reportBanner(t):''}${life&&view.tab==='list'?billBanner(t):''}${view.tab==='list'&&(d=>d&&d.n?`<div class="banner" data-act="goBal" style="cursor:pointer">🏠 ${T("旅行结束了？还有 {0} 笔要还，一键发结算 ›",d.n)}</div>`:'')(tripDone(t))}${life&&useOn('home')&&view.tab==='list'&&soonItems(t).length?`<div class="banner" data-act="tab" data-t="fridge" style="cursor:pointer">${T("冰箱有 {0} 样 3 天内到期",soonItems(t).length)} ›</div>`:''}${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">${T("💸 有")} <b>${T("{0} 笔{1}",pendingFor(t,me).length,PAYW(t))}</b>${T("等你确认收到 ›")}</div>`:''}
+  <main class="wrap">${who}<div id="pushban"></div>${view.tab==='list'?reportBanner(t):''}${life&&view.tab==='list'?billBanner(t):''}${view.tab!=='list'?'':(d=>d&&d.n?`<div class="banner" data-act="goBal" style="cursor:pointer">🏠 ${T("旅行结束了？还有 {0} 笔要还，一键发结算 ›",d.n)}</div>`:'')(tripDone(t))}${life&&useOn('home')&&view.tab==='list'&&soonItems(t).length?`<div class="banner" data-act="tab" data-t="fridge" style="cursor:pointer">${T("冰箱有 {0} 样 3 天内到期",soonItems(t).length)} ›</div>`:''}${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">${T("💸 有")} <b>${T("{0} 笔{1}",pendingFor(t,me).length,PAYW(t))}</b>${T("等你确认收到 ›")}</div>`:''}
   <section class="hero"${view.tab==='fridge'?' style="display:none"':''}>
    <div class="hero-row"><span class="stamp">${ic(biz?'store':life?'home':'plane',14)}${dayLbl}</span><span class="greet">${greeting(t)}</span></div>
    ${biz?`<div class="lbl">${bs.prior?`${T("连之前赚的一共{0}",bs.net<0?T("（亏本了）"):'')}`:`${T("利润{0}",bs.profit<0?T("（目前亏本）"):'')}`}</div>
@@ -1006,7 +1014,7 @@ function _tripView(t){
 function inboxOf(t){return items(t).filter(x=>x.status==='inbox'&&x.img)}
 function inboxBar(t){const n=inboxOf(t).length;return n?`<button class="inboxbar" data-act="inboxOpen">📷 <b>${T("WhatsApp 收到 {0} 张账单照片",n)}</b><span>${T("点这里确认")} ›</span></button>`:''}
 function listView(t){
-  return `${!view.q&&!view.cat?petBar(t)+winsCard(t):''}${inboxBar(t)}${counterBtn(t)}${bizTools(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜或记：午餐 12")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label><button class="scanbtn micq" data-act="voice">${T("🎤 说话")}</button></div>
+  return `${!view.q&&!view.cat?winsCard(t):''}${inboxBar(t)}${counterBtn(t)}${bizTools(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜或记：午餐 12")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label><button class="scanbtn micq" data-act="voice">${T("🎤 说话")}</button></div>
   ${LIFE(t)||BIZ(t)?`<label class="walletbtn adv">${ic('wallet',18)}<span>${BIZ(t)?T("导入 TNG 收款截图"):T("导入电子钱包截图 / 银行月结单")}</span><span class="mut small">${BIZ(t)?'DuitNow QR ›':T("TNG · Grab · 银行 PDF ›")}</span><input type="file" accept="image/*,application/pdf,.pdf" multiple id="wallet-in" hidden></label>`:''}
   ${BIZ(t)?`<label class="walletbtn adv"><span class="ic" style="font-size:17px">🧾</span><span>${T("导入 POS 报表")}</span><span class="mut small">CSV · Excel ›</span><input type="file" accept=".csv,.xlsx,.xls,.txt,text/csv" id="posrep-in" hidden></label>`:''}
   <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">${T("全部")}</button>${(BIZ(t)?[['__in','💰',T("收入")],['__out','🧾',T("支出")],...(live(t).some(e=>e.capital)?[['capital','💼',T("投资")]]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:LIFE(t)?LIFE_CATS.filter(c=>live(t).some(e=>e.category===c[0])):CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
@@ -1245,7 +1253,7 @@ function _statsView(t){
 function setView(t){
   const me=S.me[t.id],hasEx=live(t).length>0,isOwner=!t.owner||t.owner===me;
   const ms=activeM(t).map(m=>`<div class="mem">${me===m.id?`<button class="avbtn" data-act="avatar" aria-label="${T("换头像")}">${av(t,m.id)}</button>`:av(t,m.id)}<input value="${esc(m.name)}" data-ts="mname" data-id="${m.id}">${me===m.id?`<span class="tag">${T("我")}</span>`:''}<button data-act="delMember" data-id="${m.id}">✕</button></div>`).join('');
-  return `${acctCard()}${useCard()}<div class="card"><h3>${T("语言")}</h3><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mut small">${LANGS[LANG]}</span>${langSwitch()}</div></div>
+  return `${acctCard()}${useCard()}${S.prefs.petHide?`<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span>${petSvg('normal',petLvl().l,40)}</span><span style="flex:1">${T("{0}躲起来了",petName())}</span><button class="btn sm primary" data-act="petShow">${T("叫它出来")}</button></div>`:''}<div class="card"><h3>${T("语言")}</h3><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mut small">${LANGS[LANG]}</span>${langSwitch()}</div></div>
   <div class="card"><h3>${T("🔑 房间")}</h3>
    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><div class="mut small">${T("房间码")}</div><div style="font-family:var(--display);font-size:30px;letter-spacing:4px">${esc(t.code||'——')}</div></div><button class="btn primary" data-act="invite">${T("邀请朋友")}</button></div>
    ${isOwner?`<div class="mem" style="margin-top:10px"><input id="newPw" type="text" placeholder="${t.pw?T("改密码（至少 4 位）"):T("设一个密码（至少 4 位）")}" autocomplete="off"><button class="btn sm" data-act="setPw">${T("保存")}</button></div>`:''}
@@ -1413,7 +1421,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=83;
+const APP_VER=84;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2510,6 +2518,27 @@ function petSvg(mood,lvl,size){const eyes={happy:'<path d="M42 58q5-6 10 0M68 58
    <path d="M60 30c26 0 42 18 42 44c0 22-18 34-42 34s-42-12-42-34c0-26 16-44 42-44z" fill="#f4fbf7" stroke="#0F6E56" stroke-width="3"/>
    <ellipse cx="38" cy="72" rx="6.5" ry="4" fill="#f6b38e" opacity=".75"/><ellipse cx="82" cy="72" rx="6.5" ry="4" fill="#f6b38e" opacity=".75"/>
    ${eyes}${mouth}<path d="M50 94l10 5l10-5l-2 10l-8-4l-8 4z" fill="#0F6E56"/><circle cx="60" cy="99" r="2.4" fill="#f4fbf7"/>${zz}${sweat}</svg>`}
+/* 浮动小管：可以拖到任何地方，放手自动贴边；位置记在这台手机 */
+let _pf=null,_pfLine='',_pfBubbleT=0;
+function petFloatSync(){const t=trip(),show=(t?S.me[t.id]:Object.keys(S.me||{}).some(k=>S.trips[k]))&&!S.prefs.petHide&&!document.querySelector('.posv');
+  if(!show){if(_pf)_pf.style.display='none';return}
+  if(!_pf){_pf=document.createElement('div');_pf.id='petfloat';_pf.innerHTML='<div class="pfb" role="button"></div><button class="pfme" aria-label=""></button>';document.body.appendChild(_pf);petDrag(_pf)}
+  _pf.style.display='';const p=petSt(),pos=S.prefs.petPos||{s:'r',y:.8};_pf.classList.toggle('left',pos.s==='l');petPlace(pos);
+  const me=_pf.querySelector('.pfme');me.setAttribute('aria-label',petName());
+  me.innerHTML=petSvg(petMood(t),petLvl().l,58)+(petFood()?`<span class="petfood">🍙${petFood()}</span>`:'');me.classList.toggle('nudge',!p.ck);
+  const L=petLines(t),line=L[Math.floor(Date.now()/36e5)%L.length];if(line!==_pfLine){_pfLine=line;petSay(line)}}
+function petPlace(pos){if(!_pf)return;const h=innerHeight,y=Math.max(70,Math.min(h-170,pos.y*h));_pf.style.top=y+'px';_pf.style.left=pos.s==='l'?'6px':'';_pf.style.right=pos.s==='l'?'':'6px'}
+function petSay(txt,ms){if(!_pf)return;const b=_pf.querySelector('.pfb');b.textContent=txt;b.classList.add('on');clearTimeout(_pfBubbleT);_pfBubbleT=setTimeout(()=>b.classList.remove('on'),ms||5000)}
+function petDrag(el){let sx=0,sy=0,ox=0,oy=0,drag=false,down=false;const me=el.querySelector('.pfme');
+  me.addEventListener('pointerdown',e=>{down=true;drag=false;sx=e.clientX;sy=e.clientY;const r=el.getBoundingClientRect();ox=r.left;oy=r.top;me.setPointerCapture(e.pointerId)});
+  me.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(!drag&&Math.hypot(dx,dy)<8)return;
+    if(!drag){drag=true;el.classList.add('dragging');el.querySelector('.pfb').classList.remove('on')}
+    el.style.right='';el.style.left=Math.max(0,Math.min(innerWidth-64,ox+dx))+'px';el.style.top=Math.max(40,Math.min(innerHeight-90,oy+dy))+'px'});
+  const up=e=>{if(!down)return;down=false;if(!drag){petFloatTap();return}el.classList.remove('dragging');
+    const r=el.getBoundingClientRect(),pos={s:r.left+r.width/2<innerWidth/2?'l':'r',y:r.top/innerHeight};S.prefs.petPos=pos;persist();el.classList.toggle('left',pos.s==='l');petPlace(pos);buzz(6)};
+  me.addEventListener('pointerup',up);me.addEventListener('pointercancel',()=>{down=false;el.classList.remove('dragging')});
+  addEventListener('resize',()=>petPlace(S.prefs.petPos||{s:'r',y:.8}))}
+function petFloatTap(){if(petCheck()){render();petAnim('hop');petSay(petLines(trip())[0]);return}petAnim('hop');petSheet()}
 function petBar(t){if(!t||!S.me[t.id])return'';const p=petSt(),m=petMood(t),L=petLines(t),line=L[Math.floor(Date.now()/36e5)%L.length],f=petFood();
   return `<div class="petbar"><button class="petme ${p.ck?'':'nudge'}" data-act="petTap" aria-label="${esc(petName())}">${petSvg(m,petLvl().l,56)}${f?`<span class="petfood">🍙${f}</span>`:''}</button>
    <button class="petsay" data-act="petOpen"><div><b>${esc(petName())}</b>${p.streak>1&&p.ck?` <span class="mut small">· 🔥 ${T("连续 {0} 天",p.streak)}</span>`:''}</div><span>${esc(line)}</span></button></div>`}
@@ -2527,6 +2556,7 @@ function petSheet(){const t=trip(),p=petSt(),lv=petLvl(),f=petFood(),m=petMood(t
    <button class="btn primary block big" data-act="petFeed" style="margin-top:14px" ${f?'':'disabled'}>🍙 ${f?T("喂一个（还有 {0} 个）",f):T("没有饭团了")}</button>
    <p class="mut small" style="margin:8px 4px">${T("每天打卡送 1 个；今天每记一笔多 1 个（每天最多 5 个）。")}</p>
    <div style="display:flex;gap:8px"><button class="btn block" data-act="petRec">＋ ${T("记一笔")}</button><button class="btn block" data-act="aiOpen">✨ ${T("问{0}",petName())}</button></div>
+   <p class="mut small" style="margin:12px 4px 0">${T("可以按住{0}拖到任何地方。",petName())} <button class="linkbtn" data-act="petHide">${T("先让它躲起来")}</button></p>
   </div>`)}
 // 旅行：超过 2 天没新账、还有人没还 → 大概回国了，提醒一键结算
 function tripDone(t){if(!TRIPM(t)||activeM(t).length<2)return null;const L=live(t).filter(e=>e.type!=='payment');if(L.length<3)return null;
@@ -2576,6 +2606,8 @@ Object.assign(ACT,{
     setTimeout(()=>{if($('.petbig'))petSheet()},900);const l1=petLvl().l;if(l1>l0){confetti();toast(T("{0} 升到 Lv.{1} 了！",petName(),l1))}else toast(T("好吃！😋"));render()},
   petRename(){const n=prompt(T("帮它取个名字"),petName());if(n==null)return;petSt().name=n.trim().slice(0,10);persist();petSheet();render()},
   petRec(){closeSheet();openEditor(null)},
+  petHide(){S.prefs.petHide=1;persist();closeSheet();render();toast(T("{0}躲起来了，想它就去设置叫它出来",petName()))},
+  petShow(){delete S.prefs.petHide;persist();render();toast(T("{0}回来了 👋",petName()))},
   qAdd(){qAdd()},
   aiOpen(){aiOpen()},aiSug(el){aiSend(el.dataset.q)},aiGo(){const v=($('#ai-q')||{}).value;aiSend(v)},aiDo(el){aiDo(+el.dataset.i,+el.dataset.j)},
   winsHide(){S.prefs.noWins=thisMonth();persist();render();toast(T("好，下个月再给你看"))},

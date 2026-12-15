@@ -2,6 +2,12 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"可以按住{0}拖到任何地方。":"Press and drag {0} anywhere.",
+"先让它躲起来":"Hide it for now",
+"{0}躲起来了，想它就去设置叫它出来":"{0} is hiding — bring it back in Settings",
+"{0}回来了 👋":"{0} is back 👋",
+"{0}躲起来了":"{0} is hiding",
+"叫它出来":"Bring it back",
 "回来了？还有 {0} 笔没还，记得结算哦 🧾":"Back home? {0} payments still owed — remember to settle up 🧾",
 "旅行结束了？还有 {0} 笔要还，一键发结算 ›":"Trip over? {0} payments still owed — send the settle-up in one tap ›",
 "回来了 · 待结算":"Back home · to settle",
@@ -2113,6 +2119,12 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"可以按住{0}拖到任何地方。":"Tekan dan seret {0} ke mana-mana.",
+"先让它躲起来":"Sembunyikan dulu",
+"{0}躲起来了，想它就去设置叫它出来":"{0} bersembunyi — panggil semula di Tetapan",
+"{0}回来了 👋":"{0} kembali 👋",
+"{0}躲起来了":"{0} sedang bersembunyi",
+"叫它出来":"Panggil semula",
 "回来了？还有 {0} 笔没还，记得结算哦 🧾":"Sudah pulang? Ada {0} bayaran belum selesai — jangan lupa selesaikan 🧾",
 "旅行结束了？还有 {0} 笔要还，一键发结算 ›":"Percutian tamat? Ada {0} bayaran belum selesai — hantar penyelesaian sekali tekan ›",
 "回来了 · 待结算":"Sudah pulang · belum selesai",
