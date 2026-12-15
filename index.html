@@ -363,6 +363,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 .tog.on{background:var(--pri)}.tog.on i{left:21px}
 .wel{min-height:100vh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 18px 28px;max-width:560px;margin:0 auto}
 .wel h1{font-size:28px;margin:18px 0 4px}.wel .lead{color:var(--mut);font-size:16px;margin:0 0 18px}
+.welb.pick{border-width:2px}.welb.pick.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card))}.welb .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}.welb.pick.on .ck{background:var(--pri);border-color:var(--pri)}.btsel{margin:-2px 0 12px;padding:0 6px}
 .welb{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 10px;box-shadow:var(--sh);cursor:pointer;color:var(--ink);font:inherit}
 .welb .e{font-size:34px;flex:none;width:48px;text-align:center}.welb b{display:block;font-size:17px}.welb small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px;line-height:1.35}
 .tips{background:color-mix(in srgb,var(--pri) 9%,var(--card));border-color:color-mix(in srgb,var(--pri) 25%,transparent)}
@@ -378,7 +379,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=31"></script>
+<script src="i18n.js?v=32"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -828,8 +829,14 @@ function render(){
 }
 const avStack=(t,max=5)=>{const ms=activeM(t);return `<span class="avs">${ms.slice(0,max).map(m=>av(t,m.id)).join('')}${ms.length>max?`<span class="av" style="background:#94a3b8">+${ms.length-max}</span>`:''}</span>`};
 const unreadCount=t=>t.expenses.filter(e=>(e.updatedAt||0)>(S.seen[t.id]||0)&&e.by&&e.by!==S.me[t.id]).length;
-const sideOf=()=>S.prefs.side==='home'?'home':'money';
-const sideSw=()=>`<div class="sidesw"><button class="${sideOf()==='money'?'on':''}" data-act="side" data-v="money">💰 ${T("钱")}</button><button class="${sideOf()==='home'?'on':''}" data-act="side" data-v="home">🏠 ${T("家")}</button></div>`;
+// 用户在开头选的「要用哪些功能」；没选过（旧用户）就全部打开
+const USES=[['money','💰',"记账（自己 / 家人）","每月花多少、预算、账单、存钱目标"],['home','🏠',"管家里","冰箱、购物清单、家务、日历、孩子、吃药、车子"],['trip','✈️',"和朋友分钱","旅行、吃饭，谁付了钱、谁欠谁"],['biz','🏪',"小生意","摆摊、网店、小店：营业额、成本、利润"]];
+const BTOOLS=[['ctr','🛒',"收银 · 开档计数"],['stk','📦',"库存"],['inv','🧾',"发票 / 收据"],['pay','👥',"员工薪水"]];
+const useOn=k=>!Array.isArray(S.prefs.use)||!S.prefs.use.length||S.prefs.use.includes(k);
+const btOn=k=>!Array.isArray(S.prefs.bt)||S.prefs.bt.includes(k);
+const homeOnly=()=>useOn('home')&&!useOn('money')&&!useOn('trip')&&!useOn('biz');
+const sideOf=()=>!useOn('home')?'money':homeOnly()?'home':S.prefs.side==='home'?'home':'money';
+const sideSw=()=>!useOn('home')||homeOnly()?'':`<div class="sidesw"><button class="${sideOf()==='money'?'on':''}" data-act="side" data-v="money">💰 ${T("钱")}</button><button class="${sideOf()==='home'?'on':''}" data-act="side" data-v="home">🏠 ${T("家")}</button></div>`;
 function homeBook(){const L=S.order.filter(id=>LIFE(S.trips[id]));return L.includes(S.prefs.homeId)?S.prefs.homeId:L[0]||null}
 function homeSideView(){const L=S.order.filter(id=>LIFE(S.trips[id])),id=homeBook();
   const head=`<header class="top"><div class="brand">${APP_NAME}<small>${T("家里的大小事")}</small></div><button class="icon bigtog ${S.prefs.big?'on':''}" data-act="toggleBig" aria-label="${T("大字模式")}">Aa</button>${langSwitch()}</header>`;
@@ -880,9 +887,10 @@ function homeView(){if(!S.order.some(id=>S.trips[id])&&!S.prefs.onboarded)return
   <div class="hello-card">${greeting()}</div>
   ${todayCard('money')}
   ${cards||`<div class="empty"><img src="icon.svg" alt="" width="64" height="64" style="display:block;margin:0 auto 14px;border-radius:16px"><p>${T("和朋友出去玩，谁付了钱、谁欠谁")}<br>${T("自己或和家人的日常开销，每月花多少")}<br>${T("摆摊、网店、小店：收入、成本、利润、分红")}<br>${T("都交给 {0} 算清楚 🎉",APP_NAME)}</p></div>`}
-  <button class="qsbtn" data-act="quickSplit"><span class="qsi">🍽️</span><span><b>${T("快速分账")}</b><small>${T("吃饭临时分一下，拍账单就好，不用开账本")}</small></span><span class="mut">›</span></button>
-  <div class="mut small" style="margin:6px 4px">${T("＋ 新建一个账本")}</div><div class="newgrid"><button class="newb" data-act="newTrip" data-m="trip">${ic('plane',22)}<span>${T("✈️ 旅行")}</span></button><button class="newb" data-act="newTrip" data-m="life">${ic('home',22)}<span>${T("🏠 日常")}</span></button><button class="newb" data-act="newTrip" data-m="biz">${ic('store',22)}<span>${T("🏪 生意")}</span></button></div>
+  ${useOn('trip')?`<button class="qsbtn" data-act="quickSplit"><span class="qsi">🍽️</span><span><b>${T("快速分账")}</b><small>${T("吃饭临时分一下，拍账单就好，不用开账本")}</small></span><span class="mut">›</span></button>`:''}
+  <div class="mut small" style="margin:6px 4px">${T("＋ 新建一个账本")}</div><div class="newgrid">${useOn('trip')?`<button class="newb" data-act="newTrip" data-m="trip">${ic('plane',22)}<span>${T("✈️ 旅行")}</span></button>`:''}${useOn('money')||useOn('home')?`<button class="newb" data-act="newTrip" data-m="life">${ic('home',22)}<span>${T("🏠 日常")}</span></button>`:''}${useOn('biz')?`<button class="newb" data-act="newTrip" data-m="biz">${ic('store',22)}<span>${T("🏪 生意")}</span></button>`:''}</div>
   <button class="btn block big joinb" data-act="joinSheet">${ic('key',18)}<span>${T("🔑 加入（房间码）")}</span></button>
+  <button class="btn ghost block" data-act="useOpen" style="margin-top:4px">🧩 ${T("我要用的功能")}</button>
   ${!ids.length?`<p class="mut small" style="text-align:center">${T("朋友或伙伴已经建好了？问 TA 要")}<b>${T("房间码和密码")}</b>${T("，点「加入」")}</p>`:''}
   </main>`;
 }
@@ -902,11 +910,11 @@ function _tripView(t){
   const who=(t.cloud&&t.authErr?`<div class="banner" data-act="reauth" style="cursor:pointer">${T("🔒 需要")}<b>${T("重新输入房间密码")}</b>${T("才能继续同步（可能有人改了密码）›")}</div>`:'')+(me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>${T("先选一下你是谁")}</b>${T("，才能记账和还钱 ›")}</div>`);
   const body={list:t=>tipsCard(t)+withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+(LIFE(t)?`<button class="btn block rptbtn" data-act="yearReview">📈 ${T("年度总结")}</button>`:'')+(BIZ(t)?`<button class="btn block rptbtn" data-act="yearRpt">${ic('receipt',18)} ${T("年度报表 · 报税用")}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
   const un=unreadCount(t);
-  const nav=biz?[['list','receipt',T("流水")],['bal','swap',T("分账")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]]:life?[['list','receipt',T("账单")],['fridge','home',T("家里")],null,...(solo?[]:[['bal','swap',T("结余")]]),['stats','chart',T("统计")],['set','sliders',T("设置")]]:[['list','receipt',T("账单")],['bal','swap',T("结余")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]];
+  const nav=biz?[['list','receipt',T("流水")],['bal','swap',T("分账")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]]:life?[['list','receipt',T("账单")],...(useOn('home')?[['fridge','home',T("家里")]]:[]),null,...(solo?[]:[['bal','swap',T("结余")]]),['stats','chart',T("统计")],['set','sliders',T("设置")]]:[['list','receipt',T("账单")],['bal','swap',T("结余")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]];
   return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
   <button class="icon" data-act="bell" aria-label="${T("动态")}">${ic('bell',20)}${un?`<b class="badge">${un>9?'9+':un}</b>`:''}</button>
   <button class="icon" data-act="invite" title="${T("邀请朋友")}" id="syncdot">${syncIcon(t)}</button></header>
-  <main class="wrap">${who}<div id="pushban"></div>${view.tab==='list'?reportBanner(t):''}${life&&view.tab==='list'?billBanner(t):''}${life&&view.tab==='list'&&soonItems(t).length?`<div class="banner" data-act="tab" data-t="fridge" style="cursor:pointer">${T("冰箱有 {0} 样 3 天内到期",soonItems(t).length)} ›</div>`:''}${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">${T("💸 有")} <b>${T("{0} 笔{1}",pendingFor(t,me).length,PAYW(t))}</b>${T("等你确认收到 ›")}</div>`:''}
+  <main class="wrap">${who}<div id="pushban"></div>${view.tab==='list'?reportBanner(t):''}${life&&view.tab==='list'?billBanner(t):''}${life&&useOn('home')&&view.tab==='list'&&soonItems(t).length?`<div class="banner" data-act="tab" data-t="fridge" style="cursor:pointer">${T("冰箱有 {0} 样 3 天内到期",soonItems(t).length)} ›</div>`:''}${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">${T("💸 有")} <b>${T("{0} 笔{1}",pendingFor(t,me).length,PAYW(t))}</b>${T("等你确认收到 ›")}</div>`:''}
   <section class="hero"${view.tab==='fridge'?' style="display:none"':''}>
    <div class="hero-row"><span class="stamp">${ic(biz?'store':life?'home':'plane',14)}${dayLbl}</span><span class="greet">${greeting(t)}</span></div>
    ${biz?`<div class="lbl">${bs.prior?`${T("连之前赚的一共{0}",bs.net<0?T("（亏本了）"):'')}`:`${T("利润{0}",bs.profit<0?T("（目前亏本）"):'')}`}</div>
@@ -1145,7 +1153,7 @@ function _statsView(t){
 function setView(t){
   const me=S.me[t.id],hasEx=live(t).length>0,isOwner=!t.owner||t.owner===me;
   const ms=activeM(t).map(m=>`<div class="mem">${me===m.id?`<button class="avbtn" data-act="avatar" aria-label="${T("换头像")}">${av(t,m.id)}</button>`:av(t,m.id)}<input value="${esc(m.name)}" data-ts="mname" data-id="${m.id}">${me===m.id?`<span class="tag">${T("我")}</span>`:''}<button data-act="delMember" data-id="${m.id}">✕</button></div>`).join('');
-  return `<div class="card"><h3>${T("语言")}</h3><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mut small">${LANGS[LANG]}</span>${langSwitch()}</div></div>
+  return `${useCard()}<div class="card"><h3>${T("语言")}</h3><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mut small">${LANGS[LANG]}</span>${langSwitch()}</div></div>
   <div class="card"><h3>${T("🔑 房间")}</h3>
    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><div class="mut small">${T("房间码")}</div><div style="font-family:var(--display);font-size:30px;letter-spacing:4px">${esc(t.code||'——')}</div></div><button class="btn primary" data-act="invite">${T("邀请朋友")}</button></div>
    ${isOwner?`<div class="mem" style="margin-top:10px"><input id="newPw" type="text" placeholder="${t.pw?T("改密码（至少 4 位）"):T("设一个密码（至少 4 位）")}" autocomplete="off"><button class="btn sm" data-act="setPw">${T("保存")}</button></div>`:''}
@@ -1286,7 +1294,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=64;
+const APP_VER=65;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2588,7 +2596,7 @@ function ctrCart(t,c){const ps=t.products||[],cur=c.cur||{},L=ps.filter(p=>cur[p
 document.addEventListener('input',ev=>{if(ev.target.id!=='ctr-give')return;const t=trip(),c=ctrOf(t);c.give=ev.target.value;ctrPut(t,c);const cur=c.cur||{},tot=(t.products||[]).reduce((a,p)=>a+(cur[p.id]||0)*pPrice(t,p),0),g=toMinor(c.give||0,t.base),o=$('#ctr-chg');if(o)o.textContent=g>=tot&&g?T("找 {0}",fB(g-tot,t)):''});
 document.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;const id=ev.target.id;if(id!=='ctr-code'&&id!=='stk-code')return;ev.preventDefault();const t=trip(),code=ev.target.value.trim();if(!code)return;
   if(id==='stk-code')return stkFind(t,code);const p=prodByCode(t,code);if(!p)return toast(T("没有这个条码的商品（在商品里填条码）"));ctrBump(p.id,1);buzz(8);openCounter();setTimeout(()=>$('#ctr-code')?.focus(),50)});
-function counterBtn(t){if(!BIZ(t)||!(t.products||[]).length)return'';const c=ctrOf(t),n=Object.values(c.n).reduce((a,v)=>a+v,0);
+function counterBtn(t){if(!BIZ(t)||!btOn('ctr')||!(t.products||[]).length)return'';const c=ctrOf(t),n=Object.values(c.n).reduce((a,v)=>a+v,0);
   return `<button class="btn primary block big" data-act="ctrOpen" style="margin-bottom:12px">${ic('store',18)} ${n?T("开档中 · 已卖 {0} 份",n):T("收银 · 开档计数")}</button>`}
 function openCounter(){const t=trip(),c=ctrOf(t),ps=t.products||[],tot=ps.reduce((a,p)=>a+(c.n[p.id]||0)*pPrice(t,p),0);
   const tng=live(t).filter(e=>e.income&&e.date===today()&&e.src==='hook').reduce((a,e)=>a+baseTotal(e,t),0);
@@ -2651,7 +2659,8 @@ function bizRecord(t,income,amt,title,category,note,extra){const me=S.me[t.id];i
 function bizTools(t){if(!BIZ(t))return'';
   const low=stks(t).filter(stkLow).length,unpaid=invs(t).filter(x=>!x.paid).length,S0=staffs(t),m=thisMonth(),due=S0.filter(s=>!slips(t).some(p=>p.sid===s.id&&p.mon===m)).length;
   const tile=(act,e,l,badge)=>`<button class="btool" data-act="${act}"><span class="e">${e}</span><span>${l}</span>${badge?`<i>${badge}</i>`:''}</button>`;
-  return `<div class="btools">${tile('stkOpen','📦',T("库存"),low)}${tile('invOpen','🧾',T("发票 / 收据"),unpaid)}${tile('staffOpen','👥',T("员工薪水"),S0.length?due:0)}</div>`}
+  const tl=[btOn('stk')&&tile('stkOpen','📦',T("库存"),low),btOn('inv')&&tile('invOpen','🧾',T("发票 / 收据"),unpaid),btOn('pay')&&tile('staffOpen','👥',T("员工薪水"),S0.length?due:0)].filter(Boolean);
+  return tl.length?`<div class="btools" style="grid-template-columns:repeat(${tl.length},minmax(0,1fr))">${tl.join('')}</div>`:''}
 
 /* ---- 扫条码（手机相机；电脑 / 收银机可以直接用扫码枪打字） ---- */
 let _scan=null;
@@ -3482,13 +3491,20 @@ Object.assign(ACT,{
 document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset.vaxd&&el.dataset.kid){const t=trip(),k=kids(t).find(i=>i.id===el.dataset.kid);if(!k||!el.value)return;const c=el.dataset.vaxd;
   if(c[0]==='x'){const v=k.vaxCustom[+c.slice(1)];if(v)v.date=el.value}else k.vaxDate={...(k.vaxDate||{}),[c]:el.value};k.updatedAt=now();save();openVax(k.id)}});
 /* ================= 第一次打开：问一句想用来做什么，只帮他开那一样 ================= */
+let _wsel=null,_wbt=null;
+const wsel=()=>_wsel||(_wsel=new Set(Array.isArray(S.prefs.use)?S.prefs.use:[]));
+const wbt=()=>_wbt||(_wbt=new Set(Array.isArray(S.prefs.bt)?S.prefs.bt:BTOOLS.map(b=>b[0])));
+function usePicker(){const sel=wsel(),bt=wbt();
+  return USES.map(([k,e,l,d])=>`<button class="welb pick ${sel.has(k)?'on':''}" data-act="welPick" data-g="${k}"><span class="e">${e}</span><span style="flex:1"><b>${T(l)}</b><small>${T(d)}</small></span><span class="ck">${sel.has(k)?'✓':''}</span></button>${k==='biz'&&sel.has('biz')?`<div class="btsel"><div class="mut small" style="margin:0 4px 6px">${T("生意要用哪些？")}</div><div class="chips" style="flex-wrap:wrap">${BTOOLS.map(([b,i2,l2])=>`<button class="chip ${bt.has(b)?'on':''}" data-act="welBt" data-b="${b}">${i2} ${T(l2)}</button>`).join('')}</div></div>`:''}`).join('')}
+function useSheet(){openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${T("我要用的功能")}</b><button class="go" data-act="useSave">${T("保存")}</button></div>
+  <div class="sheet-body"><p class="mut small" style="margin:0 2px 12px">${T("没选的功能会藏起来，资料不会删掉，随时可以再打开。")}</p>${usePicker()}</div>`)}
+function useCard(){const L=USES.filter(u=>useOn(u[0])).map(u=>u[1]+' '+T(u[2]));
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0"><h3 style="margin:0 0 4px">${T("🧩 我要用的功能")}</h3><div class="mut small">${L.join(' · ')}</div></div><button class="btn sm" data-act="useOpen">${T("改")}</button></div></div>`}
 function welcomeView(){return `<div class="wel"><div style="display:flex;justify-content:space-between;align-items:center"><img src="icon.svg" alt="" width="52" height="52" style="border-radius:14px"><div style="display:flex;gap:6px;align-items:center"><button class="icon bigtog ${S.prefs.big?'on':''}" data-act="toggleBig" aria-label="${T("大字模式")}">Aa</button>${langSwitch()}</div></div>
-  <h1>${T("欢迎来到{0} 👋",APP_NAME)}</h1><p class="lead">${T("钱和家里的事，一个 app 管好。你想先用来做什么？")}</p>
-  <button class="welb" data-act="welGo" data-g="life"><span class="e">🏠</span><span><b>${T("管好家里")}</b><small>${T("每月花多少、预算、账单，还有冰箱、家务、吃药、孩子")}</small></span></button>
-  <button class="welb" data-act="welGo" data-g="trip"><span class="e">✈️</span><span><b>${T("和朋友旅行分账")}</b><small>${T("谁付了钱、谁欠谁，回来一键算清楚")}</small></span></button>
-  <button class="welb" data-act="welGo" data-g="biz"><span class="e">🏪</span><span><b>${T("小生意（摆摊、网店、小店）")}</b><small>${T("本金、营业额、利润、伙伴分红")}</small></span></button>
-  <button class="welb" data-act="welGo" data-g="qs"><span class="e">🍽️</span><span><b>${T("吃饭临时分一下")}</b><small>${T("拍账单，马上算出每个人给多少，不用开账本")}</small></span></button>
-  <button class="welb" data-act="welGo" data-g="join"><span class="e">🔑</span><span><b>${T("朋友 / 家人给了我房间码")}</b><small>${T("加入他们已经建好的账本")}</small></span></button>
+  <h1>${T("欢迎来到{0} 👋",APP_NAME)}</h1><p class="lead">${T("你想用来做什么？可以选几样，只会打开你要的功能。")}</p>
+  ${usePicker()}
+  <button class="btn primary block big" data-act="welStart" ${wsel().size?'':'disabled'} style="margin-top:6px;color:#fff">${wsel().size?T("开始用"):T("先选一样")}</button>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" data-act="welGo" data-g="join" style="flex:1">🔑 ${T("我有房间码")}</button><button class="btn sm" data-act="welGo" data-g="qs" style="flex:1">🍽️ ${T("吃饭临时分一下")}</button></div>
   <button class="btn ghost" data-act="welGo" data-g="skip" style="margin-top:6px">${T("先随便看看")}</button>
   ${!standalone()&&(isIOS||isAnd)?`<button class="btn ghost" data-act="install" style="margin-top:6px">📲 ${T("先把 {0} 装到手机",APP_NAME)}</button>`:''}
   <p class="mut small" style="text-align:center;margin-top:auto;padding-top:16px">${T("不用注册，打开就能用。")} · <a href="privacy.html" style="color:inherit">${T("隐私")}</a></p></div>`}
@@ -3498,6 +3514,14 @@ const TIPS={life:[T("按下面的 ＋ 记一笔花费，或者按「扫收据」
 function tipsCard(t){const m=LIFE(t)?'life':BIZ(t)?'biz':'trip';if(S.prefs.onboarded!==1||(S.prefs.tips||{})[m]||live(t).length>8)return'';
   return `<div class="card tips"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">👋 ${T("开始用")}</h3><button class="xbtn" data-act="tipsOff" data-m="${m}" aria-label="${T("关闭")}">×</button></div><ol>${TIPS[m].map(x=>`<li>${x}</li>`).join('')}</ol></div>`}
 Object.assign(ACT,{
+  welPick(el){const k=el.dataset.g,sel=wsel();sel.has(k)?sel.delete(k):sel.add(k);buzz(8);if($('#sheet-root.open'))useSheet();else render()},
+  welBt(el){const b=el.dataset.b,bt=wbt();bt.has(b)?bt.delete(b):bt.add(b);buzz(8);if($('#sheet-root.open'))useSheet();else render()},
+  welStart(){const sel=wsel();if(!sel.size)return;S.prefs.use=USES.map(u=>u[0]).filter(k=>sel.has(k));S.prefs.bt=[...wbt()];S.prefs.onboarded=1;
+    S.prefs.side=sel.has('money')||sel.has('trip')||sel.has('biz')?'money':'home';_wsel=_wbt=null;persist();render();
+    openNewTrip({dataset:{m:sel.has('money')||sel.has('home')?'life':sel.has('trip')?'trip':'biz'}})},
+  useOpen(){_wsel=new Set(USES.map(u=>u[0]).filter(useOn));_wbt=new Set(BTOOLS.map(b=>b[0]).filter(btOn));useSheet()},
+  useSave(){const sel=wsel();if(!sel.size)return toast(T("先选一样"));S.prefs.use=USES.map(u=>u[0]).filter(k=>sel.has(k));S.prefs.bt=[...wbt()];_wsel=_wbt=null;
+    if(!useOn('home')&&S.prefs.side==='home')S.prefs.side='money';if(view&&view.tab==='fridge'&&!useOn('home'))view.tab='list';persist();closeSheet();render();toast(T("✓ 已保存"))},
   welGo(el){const g=el.dataset.g;S.prefs.onboarded=1;if(g==='life'){S.prefs.side='home'}else if(g!=='skip'&&g!=='join'&&g!=='qs')S.prefs.side='money';persist();render();
     if(g==='qs')ACT.quickSplit();else if(g==='join')openJoin();else if(g!=='skip')openNewTrip({dataset:{m:g}})},
   tipsOff(el){S.prefs.tips={...(S.prefs.tips||{}),[el.dataset.m]:1};persist();render()},
