@@ -391,6 +391,8 @@ html.big .catchips .chip svg{width:24px;height:24px}
 .pquick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.pquick .btn{padding:12px 4px}
 .pqr{width:min(78vw,300px);border-radius:16px;background:#fff;padding:8px}.pqrup{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 12px;border:2px dashed var(--line);border-radius:18px;font-weight:700;text-align:center}
 @media(min-width:760px){.pleft{padding-bottom:20px}.pright{position:static;width:340px;max-height:none;border-top:0;border-left:1px solid var(--line);box-shadow:none}.pcarthd{display:flex;gap:8px;align-items:center;padding:14px}.pcartbody{display:block;flex:1}.pcartbtn{display:none}}
+.pimg{width:64px;height:64px;border-radius:14px;object-fit:cover;margin-bottom:2px}.pphoto{border-radius:10px;object-fit:cover;display:block}
+.pphotoup{flex:none;width:76px;height:76px;border-radius:18px;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden;background:var(--card)}.pphotoup img{width:100%;height:100%;object-fit:cover}
 .ppq{width:56px;text-align:center;font-weight:800;font-size:17px;padding:8px 4px}
 .welb.pick{border-width:2px}.welb.pick.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card))}.welb .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}.welb.pick.on .ck{background:var(--pri);border-color:var(--pri)}.btsel{margin:-2px 0 12px;padding:0 6px}
 .welb{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 10px;box-shadow:var(--sh);cursor:pointer;color:var(--ink);font:inherit}
@@ -408,7 +410,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=37"></script>
+<script src="i18n.js?v=38"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1092,14 +1094,17 @@ function _balView(t){
 }
 // 商品成本：每样材料「买 RM x 可以做 y 份」→ 每份成本
 let pe=null;
+const pIcon=(p,sz)=>p.photo?`<img src="${p.photo}" alt="" class="pphoto" style="width:${sz}px;height:${sz}px">`:`<span style="font-size:${Math.round(sz*.75)}px;line-height:1">${esc(p.emoji||'🛍️')}</span>`;
 const prodCost=(p,t)=>(p.mats||[]).reduce((a,m)=>{const c=toMinor(m.cost||0,t.base),y=num(m.y||1)||1;return a+(c>0?c/y:0)},0);
 function prodsCard(t){const ps=(t.products||[]);const cap=bizSum(t).cap;
   return `<div class="card"><h3>${T("🧮 每样商品赚多少")} <span class="mut small" style="font-weight:500">${T("· 算成本和售价")}</span></h3>
-  ${ps.length?ps.map(p=>{const c=Math.round(prodCost(p,t)),pr=toMinor(p.price||0,t.base),g=pr-c;return `<div class="mrow" data-act="prodEdit" data-id="${p.id}" style="cursor:pointer"><div class="pc-ic" style="width:36px;height:36px">${ic('cup',20)}</div><div class="n">${esc(p.name||T("未命名"))}<div class="mut small" style="font-weight:500">${T("成本 {0} · 卖 {1}{2}",fB(c,t),pr?fB(pr,t):'—',pr&&cap&&g>0?` ${T("· 卖 {0} {1}赚回投资",Math.ceil(cap/g),esc(p.unit||T("份")))}`:'')}</div></div><div style="text-align:right;flex:none">${pr?`<span class="mut small">${T("每{0}赚",esc(p.unit||T("份")))}</span><br><b class="${g<0?'neg':'pos'}">${g<0?'−':''}${fB(Math.abs(g),t)}</b>`:`<span class="mut small">${T("还没填售价")}</span>`}</div></div>`}).join(''):`<p class="mut small" style="margin:0 2px 8px">${T("例如「绿豆沙牛乳」：把绿豆、牛乳、糖、杯子、吸管的成本填进去，就知道一杯成本多少、卖多少能赚多少。")}</p>`}
+  ${ps.length?ps.map(p=>{const c=Math.round(prodCost(p,t)),pr=toMinor(p.price||0,t.base),g=pr-c;return `<div class="mrow" data-act="prodEdit" data-id="${p.id}" style="cursor:pointer"><div class="pc-ic" style="width:36px;height:36px;overflow:hidden">${p.photo||p.emoji?pIcon(p,36):ic('cup',20)}</div><div class="n">${esc(p.name||T("未命名"))}<div class="mut small" style="font-weight:500">${T("成本 {0} · 卖 {1}{2}",fB(c,t),pr?fB(pr,t):'—',pr&&cap&&g>0?` ${T("· 卖 {0} {1}赚回投资",Math.ceil(cap/g),esc(p.unit||T("份")))}`:'')}</div></div><div style="text-align:right;flex:none">${pr?`<span class="mut small">${T("每{0}赚",esc(p.unit||T("份")))}</span><br><b class="${g<0?'neg':'pos'}">${g<0?'−':''}${fB(Math.abs(g),t)}</b>`:`<span class="mut small">${T("还没填售价")}</span>`}</div></div>`}).join(''):`<p class="mut small" style="margin:0 2px 8px">${T("例如「绿豆沙牛乳」：把绿豆、牛乳、糖、杯子、吸管的成本填进去，就知道一杯成本多少、卖多少能赚多少。")}</p>`}
   <button class="btn sm block" data-act="prodEdit" style="margin-top:8px">${T("＋ 加商品")}</button></div>`}
 function prodSheet(){const t=trip(),u=esc(pe.unit||T("份"));
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${pe.isNew?T("加商品"):T("编辑商品")}</b><button class="go" data-act="prodSave">${T("保存")}</button></div>
   <div class="sheet-body">
+   <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><label class="pphotoup">${pe.photo?`<img src="${pe.photo}" alt="">`:`<span>📷</span>`}<input type="file" accept="image/*" id="pe-photo" hidden></label>
+    <div style="flex:1"><b>${pe.photo?T("商品图片"):T("加商品图片")}</b><div class="mut small">${T("收银台会显示这张图，客人和你都一看就知道")}</div>${pe.photo?`<button class="btn sm ghost" data-act="prodPhotoX" style="margin-top:4px">${T("拿掉图片，用表情")}</button>`:''}</div></div>
    <div style="display:flex;gap:8px"><input class="in" data-pf="emoji" value="${esc(pe.emoji)}" style="width:56px;text-align:center;font-size:20px"><input class="in" data-pf="name" placeholder="${T("商品名，例如：绿豆沙牛乳")}" value="${esc(pe.name)}" style="flex:1;font-size:17px"></div>
    <div class="grid2" style="margin-top:8px"><label class="fld" style="margin:0"><span>${T("卖多少钱一{0}（{1}）",u,t.base)}</span><input data-pf="price" inputmode="decimal" placeholder="${T("例如 6")}" value="${esc(pe.price)}"></label><label class="fld" style="margin:0"><span>${T("单位")}</span><input data-pf="unit" placeholder="${T("杯 / 份 / 个")}" value="${esc(pe.unit)}" id="pe-unit"></label></div>
    <div style="display:flex;gap:8px;margin-top:8px;align-items:flex-end"><label class="fld" style="margin:0;flex:1"><span>${T("条码（可以不填，收银时扫码用）")}</span><input data-pf="code" value="${esc(pe.code||'')}" placeholder="9555…"></label><button class="btn sm" data-act="prodScan" style="margin-bottom:2px">${T("📷 扫码")}</button></div>
@@ -1324,7 +1329,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=71;
+const APP_VER=72;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1956,6 +1961,7 @@ ${T("之前「按股份」分的收入和支出也会一起按新股份算。")}
     pe=p?{...JSON.parse(JSON.stringify(p)),isNew:false}:{id:uid(),isNew:true,emoji:'🥤',name:'',price:'',unit:T("杯"),mats:[{n:'',cost:'',y:''},{n:T("杯子 + 吸管"),cost:'',y:''}]};prodSheet()},
   prodAddMat(){pe.mats.push({n:'',cost:'',y:''});prodSheet();const ins=document.querySelectorAll('[data-pf$=".n"]');ins[ins.length-1]?.focus()},
   prodDelMat(el){pe.mats.splice(+el.dataset.i,1);prodSheet()},
+  prodPhotoX(){if(pe){delete pe.photo;prodSheet()}},
   prodScan(){scanCode(c=>{if(pe){pe.code=c;prodSheet()}})},
   prodSave(){const t=trip();if(!pe.name.trim())return toast(T("填一下商品名"));const{isNew,...p}=pe;p.name=p.name.trim();p.mats=p.mats.filter(m=>m.n||num(m.cost||0));p.ts=now();
     t.products=t.products||[];const i=t.products.findIndex(x=>x.id===p.id);if(i<0)t.products.push(p);else t.products[i]=p;
@@ -2670,7 +2676,7 @@ function closePOS(){const r=$('#pos-root');if(r)r.remove();posPay=null;posCart=f
 function renderPOS(){const r=$('#pos-root'),t=trip();if(!r||!t)return;const c=ctrOf(t),ps=t.products||[],cur=c.cur||{},L=ps.filter(p=>cur[p.id]>0);
   const tot=L.reduce((a,p)=>a+cur[p.id]*pPrice(t,p),0),qty=L.reduce((a,p)=>a+cur[p.id],0),S0=posTotals(t,c),hasCode=ps.some(p=>p.code);
   const tile=p=>{const sk=stks(t).find(x=>x.pid===p.id),left=sk?Math.max(0,Math.floor(((+sk.qty||0)-(c.n[p.id]||0)*(+sk.per||1))/(+sk.per||1))):null;
-    return `<button class="ptile ${cur[p.id]?'on':''} ${left===0?'out':''}" data-act="posAdd" data-id="${p.id}"><span class="pe">${esc(p.emoji||'🛍️')}</span><span class="pn">${esc(p.name)}</span><span class="pp">${fB(pPrice(t,p),t)}</span>${cur[p.id]?`<i class="pq">${cur[p.id]}</i>`:''}${left!=null?`<span class="pl ${left<=3?'neg':''}">${T("剩 {0}",left)}</span>`:''}</button>`};
+    return `<button class="ptile ${cur[p.id]?'on':''} ${left===0?'out':''}" data-act="posAdd" data-id="${p.id}">${p.photo?`<img src="${p.photo}" alt="" class="pimg">`:`<span class="pe">${esc(p.emoji||'🛍️')}</span>`}<span class="pn">${esc(p.name)}</span><span class="pp">${fB(pPrice(t,p),t)}</span>${cur[p.id]?`<i class="pq">${cur[p.id]}</i>`:''}${left!=null?`<span class="pl ${left<=3?'neg':''}">${T("剩 {0}",left)}</span>`:''}</button>`};
   const cartList=L.length?L.map(p=>`<div class="pline"><div style="flex:1;min-width:0"><b>${esc(p.name)}</b><div class="mut small">${fB(pPrice(t,p),t)} × ${cur[p.id]}</div></div><button class="pbtn" data-act="posSub" data-id="${p.id}">−</button><b style="min-width:22px;text-align:center">${cur[p.id]}</b><button class="pbtn" data-act="posAdd" data-id="${p.id}">＋</button></div>`).join('')+`<button class="btn ghost sm block" data-act="posClear" style="margin-top:8px">${T("清空这单")}</button>`:`<p class="mut" style="text-align:center;padding:20px 0">${T("点商品加进这单")}</p>`;
   r.innerHTML=`<div class="phead"><button class="pbtn" data-act="posX" aria-label="${T("关闭")}">✕</button><div style="flex:1;min-width:0"><b>${esc(t.name)}</b><div class="small" style="opacity:.85">${T("今天 {0} 单 · {1}",S0.n,fB(S0.all,t))}</div></div><button class="btn sm" data-act="posOrders">${T("订单")}</button><button class="btn sm" data-act="posEnd">${T("收档")}</button></div>
    <div class="pmain"><div class="pleft">
@@ -2731,6 +2737,9 @@ Object.assign(ACT,{
 });
 document.addEventListener('input',ev=>{if(ev.target.id!=='pos-give'||!posPay)return;posPay.give=ev.target.value;const t=trip(),c=ctrOf(t),cur=c.cur||{},tot=(t.products||[]).reduce((a,p)=>a+(cur[p.id]||0)*pPrice(t,p),0),g=toMinor(posPay.give||0,t.base),o=$('#pos-chg');if(o)o.innerHTML=g>=tot&&g?T("找 {0}",fB(g-tot,t)):'&nbsp;'});
 document.addEventListener('keydown',ev=>{if(ev.key!=='Enter'||ev.target.id!=='pos-code')return;ev.preventDefault();const t=trip(),code=ev.target.value.trim();if(!code)return;const p=prodByCode(t,code);if(!p)return toast(T("没有这个条码的商品（在商品里填条码）"));posAddOne(p.id,1);buzz(8);renderPOS()});
+document.addEventListener('change',async ev=>{if(ev.target.id!=='pe-photo'||!pe)return;const f=ev.target.files[0];if(!f)return;
+  try{const cv=await imgToCanvas(f,600),n=Math.min(cv.width,cv.height),o=document.createElement('canvas');o.width=o.height=240;o.getContext('2d').drawImage(cv,(cv.width-n)/2,(cv.height-n)/2,n,n,0,0,240,240);
+    pe.photo=o.toDataURL('image/jpeg',.72);prodSheet()}catch{toast(T("图片读不了，换一张试试"))}});
 document.addEventListener('change',async ev=>{if(ev.target.id!=='pos-qrup')return;const f=ev.target.files[0];if(!f)return;const t=trip();
   try{const cv=await imgToCanvas(f,700);t.payQr=cv.toDataURL('image/jpeg',.82);t.metaAt=now();save();toast(T("✓ 收款二维码存好了"));if($('#pos-root'))renderPOS();if(document.querySelector('[data-act=signPrint]'))openSign()}catch{toast(T("图片读不了，换一张试试"))}});
 

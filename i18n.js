@@ -2,6 +2,10 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"商品图片": "Product photo",
+"加商品图片": "Add a product photo",
+"收银台会显示这张图，客人和你都一看就知道": "Shown on the till so you and your customers recognise it at a glance",
+"拿掉图片，用表情": "Remove photo, use emoji",
 "客人扫摊位上打印的收款 QR": "Customer scans the printed payment QR at your stall",
 "看到付款成功的画面，再按下面": "Tap below once you see their payment-successful screen",
 "把 QR 显示在手机上": "Show the QR on this phone",
@@ -1895,6 +1899,10 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"商品图片": "Gambar produk",
+"加商品图片": "Tambah gambar produk",
+"收银台会显示这张图，客人和你都一看就知道": "Dipaparkan di kaunter supaya anda dan pelanggan kenal sekali pandang",
+"拿掉图片，用表情": "Buang gambar, guna emoji",
 "客人扫摊位上打印的收款 QR": "Pelanggan imbas QR bayaran yang dicetak di gerai",
 "看到付款成功的画面，再按下面": "Tekan di bawah selepas nampak skrin bayaran berjaya",
 "把 QR 显示在手机上": "Tunjuk QR di telefon ini",
