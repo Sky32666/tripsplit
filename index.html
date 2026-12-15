@@ -1324,7 +1324,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=70;
+const APP_VER=71;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2825,7 +2825,7 @@ function bizTools(t){if(!BIZ(t))return'';
   const low=stks(t).filter(stkLow).length,unpaid=invs(t).filter(x=>!x.paid).length,S0=staffs(t),m=thisMonth(),due=S0.filter(s=>!slips(t).some(p=>p.sid===s.id&&p.mon===m)).length;
   const tile=(act,e,l,badge)=>`<button class="btool" data-act="${act}"><span class="e">${e}</span><span>${l}</span>${badge?`<i>${badge}</i>`:''}</button>`;
   const hasP=(t.products||[]).length;
-  const tl=[hasP&&tile('prepOpen','🧮',T("备料计算")),hasP&&tile('signOpen','🪧',T("价目表 + QR")),btOn('stk')&&tile('stkOpen','📦',T("库存"),low),btOn('inv')&&tile('invOpen','🧾',T("发票 / 收据"),unpaid),btOn('pay')&&tile('staffOpen','👥',T("员工薪水"),S0.length?due:0)].filter(Boolean);
+  const tl=[hasP&&tile('prepOpen','🧮',T("备料计算")),btOn('stk')&&tile('stkOpen','📦',T("库存"),low),btOn('inv')&&tile('invOpen','🧾',T("发票 / 收据"),unpaid),btOn('pay')&&tile('staffOpen','👥',T("员工薪水"),S0.length?due:0)].filter(Boolean);
   return tl.length?`<div class="btools" style="grid-template-columns:repeat(${Math.min(3,tl.length)},minmax(0,1fr))">${tl.join('')}</div>`:''}
 
 /* ---- 扫条码（手机相机；电脑 / 收银机可以直接用扫码枪打字） ---- */
