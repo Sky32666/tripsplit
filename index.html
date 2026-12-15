@@ -391,6 +391,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 .pquick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.pquick .btn{padding:12px 4px}
 .pqr{width:min(78vw,300px);border-radius:16px;background:#fff;padding:8px}.pqrup{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 12px;border:2px dashed var(--line);border-radius:18px;font-weight:700;text-align:center}
 @media(min-width:760px){.pleft{padding-bottom:20px}.pright{position:static;width:340px;max-height:none;border-top:0;border-left:1px solid var(--line);box-shadow:none}.pcarthd{display:flex;gap:8px;align-items:center;padding:14px}.pcartbody{display:block;flex:1}.pcartbtn{display:none}}
+.ppq{width:56px;text-align:center;font-weight:800;font-size:17px;padding:8px 4px}
 .welb.pick{border-width:2px}.welb.pick.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card))}.welb .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}.welb.pick.on .ck{background:var(--pri);border-color:var(--pri)}.btsel{margin:-2px 0 12px;padding:0 6px}
 .welb{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 10px;box-shadow:var(--sh);cursor:pointer;color:var(--ink);font:inherit}
 .welb .e{font-size:34px;flex:none;width:48px;text-align:center}.welb b{display:block;font-size:17px}.welb small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px;line-height:1.35}
@@ -407,7 +408,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=36"></script>
+<script src="i18n.js?v=37"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1323,7 +1324,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=69;
+const APP_VER=70;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2692,7 +2693,8 @@ function posPayHtml(t,tot){const P=posPay,give=toMinor(P.give||0,t.base);
      <div class="pchg" id="pos-chg">${give>=tot&&give?T("找 {0}",fB(give-tot,t)):'&nbsp;'}</div>
      <button class="btn primary block big" data-act="posDone" style="color:#fff">${T("✓ 收到钱了")}</button>`
    :`${t.payQr?`<div style="text-align:center"><img src="${t.payQr}" alt="" class="pqr"><p class="mut small" style="margin:6px 0">${T("给客人扫，看到付款成功再按下面")}</p><label class="mut small" style="text-decoration:underline">${T("换二维码")}<input type="file" accept="image/*" id="pos-qrup" hidden></label></div>`
-      :`<label class="pqrup">${T("📷 上传你的 DuitNow / TNG 收款二维码")}<small>${T("截图或拍照都可以，只要上传一次")}</small><input type="file" accept="image/*" id="pos-qrup" hidden></label>`}
+      :`<div class="pqrup" style="border-style:solid"><span style="font-size:40px">🪧</span>${T("客人扫摊位上打印的收款 QR")}<small>${T("看到付款成功的画面，再按下面")}</small></div>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:8px"><label class="mut small" style="text-decoration:underline">${T("把 QR 显示在手机上")}<input type="file" accept="image/*" id="pos-qrup" hidden></label><a class="mut small" style="text-decoration:underline" data-act="signOpen">${T("打印价目表 + QR")}</a></div>`}
      <button class="btn primary block big" data-act="posDone" style="color:#fff;margin-top:10px">${T("✓ 客人付好了")}</button>`}</div></div>`}
 function posAddOne(id,d){const t=trip(),c=ctrOf(t);c.cur=c.cur||{};c.cur[id]=Math.max(0,(c.cur[id]||0)+d);if(!c.cur[id])delete c.cur[id];ctrPut(t,c)}
 Object.assign(ACT,{
@@ -2730,7 +2732,63 @@ Object.assign(ACT,{
 document.addEventListener('input',ev=>{if(ev.target.id!=='pos-give'||!posPay)return;posPay.give=ev.target.value;const t=trip(),c=ctrOf(t),cur=c.cur||{},tot=(t.products||[]).reduce((a,p)=>a+(cur[p.id]||0)*pPrice(t,p),0),g=toMinor(posPay.give||0,t.base),o=$('#pos-chg');if(o)o.innerHTML=g>=tot&&g?T("找 {0}",fB(g-tot,t)):'&nbsp;'});
 document.addEventListener('keydown',ev=>{if(ev.key!=='Enter'||ev.target.id!=='pos-code')return;ev.preventDefault();const t=trip(),code=ev.target.value.trim();if(!code)return;const p=prodByCode(t,code);if(!p)return toast(T("没有这个条码的商品（在商品里填条码）"));posAddOne(p.id,1);buzz(8);renderPOS()});
 document.addEventListener('change',async ev=>{if(ev.target.id!=='pos-qrup')return;const f=ev.target.files[0];if(!f)return;const t=trip();
-  try{const cv=await imgToCanvas(f,700);t.payQr=cv.toDataURL('image/jpeg',.82);t.metaAt=now();save();toast(T("✓ 收款二维码存好了"));renderPOS()}catch{toast(T("图片读不了，换一张试试"))}});
+  try{const cv=await imgToCanvas(f,700);t.payQr=cv.toDataURL('image/jpeg',.82);t.metaAt=now();save();toast(T("✓ 收款二维码存好了"));if($('#pos-root'))renderPOS();if(document.querySelector('[data-act=signPrint]'))openSign()}catch{toast(T("图片读不了，换一张试试"))}});
+
+/* ================= 备料计算：今天要卖几杯 → 要准备多少材料 ================= */
+let pp=null;
+function prepSug(t){const ps=t.products||[],ev=live(t).filter(e=>e.sold&&e.income),byDay=new Map();
+  for(const e of ev){const d=byDay.get(e.date)||{};for(const[k,v]of Object.entries(e.sold))d[k]=(d[k]||0)+v;byDay.set(e.date,d)}
+  const last=[...byDay.keys()].sort().slice(-4),o={};
+  for(const p of ps){if(!last.length){o[p.id]=0;continue}const avg=last.reduce((a,d)=>a+(byDay.get(d)[p.id]||0),0)/last.length;o[p.id]=avg?Math.ceil(Math.max(avg*1.1,avg+1)):0}
+  return{q:o,days:last.length}}
+function prepCalc(t){const ps=t.products||[],M=new Map();let rev=0,cost=0;const noMat=[];
+  for(const p of ps){const q=+pp.q[p.id]||0;if(!q)continue;rev+=q*pPrice(t,p);const ms=(p.mats||[]).filter(m=>m.n||num(m.cost||0));if(!ms.length)noMat.push(p);
+    for(const m of ms){const y=num(m.y||1)||1,k=(m.n||'').trim().toLowerCase()||'?',x=M.get(k)||{n:(m.n||'').trim()||T("材料"),need:0,c:toMinor(m.cost||0,t.base),from:new Set()};x.need+=q/y;x.from.add(p.name);M.set(k,x)}}
+  const L=[...M.values()].map(x=>({...x,buy:Math.ceil(x.need-1e-9),cost:Math.ceil(x.need-1e-9)*x.c}));cost=L.reduce((a,x)=>a+x.cost,0);const used=Math.round(L.reduce((a,x)=>a+x.need*x.c,0));
+  return{L,rev,cost,used,noMat}}
+const fmtN=v=>Math.abs(v-Math.round(v))<1e-9?String(Math.round(v)):v.toFixed(1);
+function openPrep(){const t=trip();if(!t)return;if(!pp||pp.tid!==t.id){const s=prepSug(t);pp={tid:t.id,q:s.q,days:s.days}}renderPrep()}
+function renderPrep(){const t=trip(),ps=t.products||[],R=prepCalc(t),u=p=>esc(p.unit||T("份")),tot=ps.reduce((a,p)=>a+(+pp.q[p.id]||0),0);
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("🧮 备料计算")}</b><span style="width:44px"></span></div><div class="sheet-body">
+   <p class="mut small" style="margin:0 2px 10px">${pp.days?T("按最近 {0} 次开档平均，多备一成。可以自己改。",pp.days):T("填今天打算卖多少，就会算出要准备多少材料。")}</p>
+   ${ps.map(p=>`<div class="mrow"><span style="font-size:24px">${esc(p.emoji||'🥤')}</span><div class="n">${esc(p.name)}<div class="mut small">${fB(pPrice(t,p),t)} / ${u(p)}</div></div>
+     <button class="pbtn" data-act="ppAdd" data-id="${p.id}" data-d="-5">−</button><input class="ppq" data-pp="${p.id}" inputmode="numeric" value="${+pp.q[p.id]||''}" placeholder="0"><button class="pbtn" data-act="ppAdd" data-id="${p.id}" data-d="5">＋</button></div>`).join('')}
+   <div id="pp-out">${prepOut(t,R,tot)}</div></div>`)}
+function prepOut(t,R,tot){if(!tot)return `<p class="mut" style="text-align:center;margin-top:16px">${T("填一下要卖多少")}</p>`;
+  return `<div class="card" style="margin-top:14px;background:var(--bg)"><h3 style="margin-top:0">${T("要准备")}</h3>
+   ${R.L.length?R.L.map(x=>`<div class="mrow"><div class="n"><b>${esc(x.n)}</b> × ${x.buy}<div class="mut small">${Math.abs(x.need-x.buy)>1e-9?T("刚好要 {0}，多买一点",fmtN(x.need)):''}${x.from.size>1?' · '+[...x.from].map(esc).join('、'):''}</div></div><b>${x.c?fB(x.cost,t):''}</b></div>`).join(''):`<p class="mut small">${T("商品还没填材料。")}</p>`}
+   ${R.noMat.length?`<p class="small neg" style="margin:8px 2px 0">${T("这些还没填材料：{0}（在「统计」→ 商品里填）",R.noMat.map(p=>esc(p.name)).join('、'))}</p>`:''}
+   <div class="mrow" style="margin-top:6px;border-top:1px solid var(--line);padding-top:8px"><div class="n">${T("买材料要带")}</div><b>${fB(R.cost,t)}</b></div>
+   <div class="mrow"><div class="n">${T("全部卖完收入")}</div><b>${fB(R.rev,t)}</b></div>
+   <div class="mrow"><div class="n">${T("卖完大约赚")}<div class="mut small">${T("按每{0}用掉的材料算，剩下的下次还能用",esc((t.products||[])[0]?.unit||T("份")))}</div></div><b class="${R.rev-R.used<0?'neg':'pos'}">${fB(R.rev-R.used,t)}</b></div></div>
+   <button class="btn primary block" data-act="ppShare" style="margin-top:12px;color:#fff">${T("📤 发备料清单给伙伴")}</button>`}
+function prepText(t){const R=prepCalc(t),ps=(t.products||[]).filter(p=>+pp.q[p.id]);
+  return `${T("🧮 {0} 备料清单 · {1}",t.name,today())}\n${ps.map(p=>`${p.emoji||''}${p.name} ${pp.q[p.id]}${p.unit||T("份")}`).join('\n')}\n\n${T("要准备：")}\n${R.L.map(x=>`• ${x.n} × ${x.buy}`).join('\n')}\n\n${T("材料大约 {0}，卖完收入 {1}",fB(R.cost,t),fB(R.rev,t))}`}
+document.addEventListener('input',ev=>{const id=ev.target.dataset&&ev.target.dataset.pp;if(!id||!pp)return;pp.q[id]=Math.max(0,parseInt(ev.target.value)||0);const t=trip(),o=$('#pp-out');if(o)o.innerHTML=prepOut(t,prepCalc(t),Object.values(pp.q).reduce((a,v)=>a+(+v||0),0))});
+/* ================= 打印价目表 + 收款 QR（放在摊位给客人扫） ================= */
+async function signCanvas(t){const W=1240,H=1754,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),F='-apple-system,"PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#0f6b4f';x.fillRect(0,0,W,250);x.fillStyle='#fff';x.textAlign='center';x.font=`800 96px ${F}`;x.fillText(t.name,W/2,150,W-120);x.font=`600 40px ${F}`;x.fillText(T("价目表 · Menu"),W/2,215);
+  const ps=t.products||[],rowH=Math.min(150,Math.floor(640/Math.max(1,ps.length))),money=v=>t.base==='MYR'?'RM'+(v/100).toFixed(2):fB(v,t);let y=300+rowH*.7;x.textAlign='left';
+  for(const p of ps){x.font=`${Math.round(rowH*.62)}px ${F}`;x.fillStyle='#111';x.fillText(p.emoji||'',110,y);x.font=`700 ${Math.round(rowH*.5)}px ${F}`;x.fillText(p.name,110+rowH,y,700);x.textAlign='right';x.fillStyle='#0f6b4f';x.font=`800 ${Math.round(rowH*.52)}px ${F}`;x.fillText(money(pPrice(t,p)),W-110,y);x.textAlign='left';
+    x.strokeStyle='#e5e5e5';x.lineWidth=2;x.beginPath();x.moveTo(110,y+rowH*.32);x.lineTo(W-110,y+rowH*.32);x.stroke();y+=rowH}
+  const top=y+70;x.textAlign='center';x.fillStyle='#111';x.font=`800 58px ${F}`;x.fillText(T("扫码付款 DuitNow / TNG"),W/2,top);
+  if(t.payQr){const im=new Image();im.src=t.payQr;await im.decode().catch(()=>{});const s=Math.min(780,H-top-140),r=s/Math.max(im.width,im.height);x.drawImage(im,(W-im.width*r)/2,top+30,im.width*r,im.height*r)}
+  else{x.strokeStyle='#bbb';x.setLineDash([16,12]);x.lineWidth=4;const bs=Math.min(700,H-top-160);x.strokeRect(W/2-bs/2,top+40,bs,bs);x.setLineDash([]);x.fillStyle='#999';x.font=`600 40px ${F}`;x.fillText(T("把收款 QR 贴在这里"),W/2,top+40+bs/2)}
+  x.fillStyle='#888';x.font=`500 30px ${F}`;x.fillText(T("付款后请给我们看一下付款成功画面，谢谢 🙏"),W/2,H-60);return cv}
+async function openSign(){const t=trip();const cv=await signCanvas(t);
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("🪧 价目表 + 收款 QR")}</b><span style="width:44px"></span></div><div class="sheet-body">
+   <img src="${cv.toDataURL('image/jpeg',.85)}" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line)">
+   ${t.payQr?'':`<label class="pqrup" style="margin-top:10px">${T("📷 上传你的 DuitNow / TNG 收款二维码")}<small>${T("会印在价目表上；不上传就留空位，自己贴")}</small><input type="file" accept="image/*" id="pos-qrup" hidden></label>`}
+   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn primary" data-act="signPrint" style="flex:1;color:#fff">${T("🖨️ 打印")}</button><button class="btn" data-act="signShare" style="flex:1">${T("📤 存图 / 发去打印店")}</button></div>
+   <p class="mut small">${T("A5 大小，可以过胶放在摊位上。改了价钱再来这里印一张新的。")}</p></div>`)}
+Object.assign(ACT,{
+  prepOpen(){openPrep()},
+  ppAdd(el){const id=el.dataset.id;pp.q[id]=Math.max(0,(+pp.q[id]||0)+(+el.dataset.d));renderPrep()},
+  ppShare(){const tx=prepText(trip());if(navigator.share)navigator.share({text:tx}).catch(()=>{});else{navigator.clipboard?.writeText(tx);toast(T("已复制，可以贴到 WhatsApp"))}},
+  signOpen(){openSign()},
+  async signPrint(){printCanvas(await signCanvas(trip()))},
+  async signShare(){const t=trip();shareCanvas(await signCanvas(t),T("价目表")+'-'+t.name)},
+});
 
 // 统计：每样卖了多少、赚多少，下次准备多少（看最近 4 次有计数的开档日）
 function sellCard(t){if(!BIZ(t))return'';const ps=t.products||[];if(!ps.length)return'';
@@ -2745,7 +2803,8 @@ function sellCard(t){if(!BIZ(t))return'';const ps=t.products||[];if(!ps.length)r
    ${rows.map(r=>`<div class="mrow"><span class="pc-ic" style="width:36px;height:36px">${esc(r.p.emoji||'')||ic('cup',18)}</span><div class="n">${esc(r.p.name)}<div class="mut small">${T("卖了 {0}{1} · 营业额 {2}",r.q,esc(r.p.unit||T("份")),fB(r.rev,t))}</div></div><div style="text-align:right"><span class="mut small">${T("赚")}</span><br><b class="${r.gain<0?'neg':'pos'}">${fB(r.gain,t)}</b></div></div>`).join('')}
    ${best?`<p class="small" style="margin:10px 2px 0">${T("最好卖：{0}；最赚钱：{1}",esc(best.p.name),esc(top.p.name))}</p>`:''}
    <div class="mut small" style="margin:12px 2px 4px">${T("下次大概准备（最近 {0} 次平均，多备一成）",last.length)}</div>
-   <div class="chips" style="flex-wrap:wrap">${rows.map(r=>`<span class="chip">${esc(r.p.name)} ${r.prep}${esc(r.p.unit||T("份"))}</span>`).join('')}</div></div>`}
+   <div class="chips" style="flex-wrap:wrap">${rows.map(r=>`<span class="chip">${esc(r.p.name)} ${r.prep}${esc(r.p.unit||T("份"))}</span>`).join('')}</div>
+   <button class="btn sm block" data-act="prepOpen" style="margin-top:10px">${T("🧮 按这个算要准备多少材料")}</button></div>`}
 /* ================= 生意工具：库存 · 发票 / 收据 · 员工薪水（KWSP / PERKESO / EIS） ================= */
 const stks=t=>items(t).filter(x=>x.status==='stk');
 const invs=t=>items(t).filter(x=>x.status==='inv').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.no||'').localeCompare(a.no||''));
@@ -2765,8 +2824,9 @@ function bizRecord(t,income,amt,title,category,note,extra){const me=S.me[t.id];i
 function bizTools(t){if(!BIZ(t))return'';
   const low=stks(t).filter(stkLow).length,unpaid=invs(t).filter(x=>!x.paid).length,S0=staffs(t),m=thisMonth(),due=S0.filter(s=>!slips(t).some(p=>p.sid===s.id&&p.mon===m)).length;
   const tile=(act,e,l,badge)=>`<button class="btool" data-act="${act}"><span class="e">${e}</span><span>${l}</span>${badge?`<i>${badge}</i>`:''}</button>`;
-  const tl=[btOn('stk')&&tile('stkOpen','📦',T("库存"),low),btOn('inv')&&tile('invOpen','🧾',T("发票 / 收据"),unpaid),btOn('pay')&&tile('staffOpen','👥',T("员工薪水"),S0.length?due:0)].filter(Boolean);
-  return tl.length?`<div class="btools" style="grid-template-columns:repeat(${tl.length},minmax(0,1fr))">${tl.join('')}</div>`:''}
+  const hasP=(t.products||[]).length;
+  const tl=[hasP&&tile('prepOpen','🧮',T("备料计算")),hasP&&tile('signOpen','🪧',T("价目表 + QR")),btOn('stk')&&tile('stkOpen','📦',T("库存"),low),btOn('inv')&&tile('invOpen','🧾',T("发票 / 收据"),unpaid),btOn('pay')&&tile('staffOpen','👥',T("员工薪水"),S0.length?due:0)].filter(Boolean);
+  return tl.length?`<div class="btools" style="grid-template-columns:repeat(${Math.min(3,tl.length)},minmax(0,1fr))">${tl.join('')}</div>`:''}
 
 /* ---- 扫条码（手机相机；电脑 / 收银机可以直接用扫码枪打字） ---- */
 let _scan=null;
