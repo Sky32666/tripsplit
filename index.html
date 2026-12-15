@@ -411,7 +411,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=40"></script>
+<script src="i18n.js?v=41"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1070,11 +1070,14 @@ function _balView(t){
   const rows=ms.map(m=>{const v=b[m.id]||0;return `<div class="brow" data-act="memberSheet" data-id="${m.id}">${av(t,m.id,'lg')}<div class="n"><div class="nm">${esc(m.name)}${me===m.id?` <span class="mut small">${T("（我）")}</span>`:''}</div><div class="bbar"><i style="${v>=0?'left:50%':'right:50%'};width:${Math.abs(v)/mx*50}%;background:${v>=0?'var(--pos)':'var(--neg)'}"></i></div></div><div style="text-align:right;flex:none">${v>0?`<span class="pos small">${T("应收")}</span><br><b class="pos">${fB(v,t)}</b>`:v<0?`<span class="neg small">${T("应付")}</span><br><b class="neg">${fB(-v,t)}</b>`:`<span class="mut">${T("已结清")}</span>`}</div></div>`}).join('');
   const pend=live(t).filter(e=>pstat(e)==='pending');
   const xbtn=x=>{if(pend.some(e=>e.from===x.from&&e.to===x.to))return `<span class="mut small" style="flex:none">${T("⏳ 待确认")}</span>`;
-    return x.from===me?`<button class="btn sm primary" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${BIZ(t)?T("我已转"):T("我已还")}</button>`:x.to===me?`<button class="btn sm" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${T("已收到")}</button>`:''};
+    const toQ=t.members.find(m=>m.id===x.to)?.qr;
+    return x.from===me?`${toQ?`<button class="btn sm" data-act="qrPay" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${T("扫码")}</button>`:''}<button class="btn sm primary" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${BIZ(t)?T("我已转"):T("我已还")}</button>`:x.to===me?`<button class="btn sm" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${T("已收到")}</button>`:''};
   const pendCard=pend.length?`<div class="card" style="border:1.5px solid var(--pri)"><h3>${T("⏳ 等待确认的{0}",PAYW(t))}</h3>${pend.map(e=>`<div class="xfer">${av(t,e.from)}<div class="n"><b>${esc(mname(t,e.from))}</b> ${T("说已{0}",BIZ(t)?(e.payout?T("分红给"):T("转给")):T("还给"))} <b>${esc(mname(t,e.to))}</b>${forTxt(t,e)?` <span class="mut small">（${esc(forTxt(t,e))}）</span>`:''}<br><b>${fmt(e.amount,e.currency)}</b> <span class="mut small">${relTime(e.updatedAt||0)}</span></div>${e.to===me?`<div style="display:flex;flex-direction:column;gap:6px;flex:none"><button class="btn sm primary" data-act="payConfirm" data-id="${e.id}">${T("✓ 确认收到")}</button><button class="btn sm" data-act="payReject" data-id="${e.id}">${T("没收到")}</button></div>`:e.from===me?`<button class="btn sm" data-act="edit" data-id="${e.id}">${T("等 TA 确认…")}</button>`:`<span class="mut small" style="flex:none">${T("等待确认")}</span>`}</div>`).join('')}</div>`:'';
   const xrows=xs=>xs.map(x=>`<div class="xfer">${av(t,x.from)}<div class="n"><b>${esc(mname(t,x.from))}</b> ${T("给")} <b>${esc(mname(t,x.to))}</b><br><b class="${x.from===me?'neg':x.to===me?'pos':''}">${fB(x.amt,t)}</b></div>${av(t,x.to)}${xbtn(x)}</div>`).join('');
   const done=`<div class="empty" style="padding:16px"><div class="e">🎉</div><div>${BIZ(t)?T("钱都分清了 👍"):LIFE(t)?T("都结清了 👍"):T("大家都结清了，继续玩吧！")}</div></div>`;
-  const tail=xs=>`${xs.length?`<button class="btn block" data-act="copySummary">${T("📋 复制结算清单（发到群聊）")}</button>`:''}<button class="btn ghost block" data-act="settle">${T("＋ 记录一笔{0}",PAYW(t))}</button><p class="mut small" style="margin:4px 2px 0">${BIZ(t)?`${T("💡 转账的人点「我已转」后，要等对方点「确认收到」才算数。{0}",live(t).some(e=>e.capital)?`<br>${T("💼 已经算上退还本金：如果现在结束，照这样转，每人就拿回自己的本金 + 分到的利润。")}`:'')}`:T("💡 欠钱的人点「我已还」后，要等收钱的人点「确认收到」才算还清。")}</p>`;
+  const meM=t.members.find(m=>m.id===me),needQr=!BIZ(t)&&meM&&!meM.qr&&simplify(b).some(x=>x.to===me);
+  const tail=xs=>`${xs.length?`<a class="btn block wabtn" href="https://wa.me/?text=${encodeURIComponent(summaryText(t)+'\n\n'+T("收款码和明细在管家里：")+' '+location.origin+location.pathname)}" target="_blank" rel="noopener" style="margin-bottom:8px">${WALOGO} ${T("WhatsApp 发结算到群聊")}</a><button class="btn block" data-act="copySummary">${T("📋 复制结算清单（发到群聊）")}</button>`:''}
+   ${needQr?`<label class="pqrup" style="margin:8px 0">${T("📷 上传你的 DuitNow / TNG 收款码")}<small>${T("欠你钱的人在管家里一按就能扫码还你")}</small><input type="file" accept="image/*" id="myqr-in" hidden></label>`:''}<button class="btn ghost block" data-act="settle">${T("＋ 记录一笔{0}",PAYW(t))}</button><p class="mut small" style="margin:4px 2px 0">${BIZ(t)?`${T("💡 转账的人点「我已转」后，要等对方点「确认收到」才算数。{0}",live(t).some(e=>e.capital)?`<br>${T("💼 已经算上退还本金：如果现在结束，照这样转，每人就拿回自己的本金 + 分到的利润。")}`:'')}`:T("💡 欠钱的人点「我已还」后，要等收钱的人点「确认收到」才算还清。")}</p>`;
   let how;
   if(LIFE(t)&&activeM(t).length<2)return `<div class="card"><div class="empty" style="padding:16px"><div class="e">🏠</div><p>${T("自己记账，不用跟谁结算。")}<br>${T("想和伴侣、家人或室友一起记？去 ⚙️ 设置 → 邀请 TA 加入，或者加成员。")}</p></div></div>`;
   if(BIZ(t)&&activeM(t).length<2)return fundsCard(t)+`<div class="card"><div class="empty" style="padding:16px"><div class="e">💪</div><p>${T("一个人做生意，赚的全归你，不用分账。")}<br>${T("想和伙伴合伙？去 ⚙️ 设置 加成员，再填股份。")}</p></div></div>`;
@@ -1331,7 +1334,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=75;
+const APP_VER=76;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1845,6 +1848,8 @@ function openMember(id){
   <div class="sheet-body"><div style="text-align:center">${av(t,id,'lg')}<div style="font-size:26px;font-weight:800;margin-top:6px" class="${b>0?'pos':b<0?'neg':'mut'}">${b>0?`${T("应收")} `+fmt(b,t.base):b<0?`${T("应付")} `+fmt(-b,t.base):T("已结清")}</div></div>
   <div class="stat4" style="margin:14px 0"><div><span class="mut small">${T("一共垫付")}</span><b>${fmt(paid,t.base)}</b></div><div><span class="mut small">${T("自己消费")}</span><b>${fmt(owe,t.base)}</b></div></div>
   ${(()=>{const me=S.me[t.id],x=simplify(balances(t)).find(x=>(x.from===id&&x.to===me)||(x.to===id&&x.from===me)||(id===me&&x.from===me));if(!x)return'';return `<button class="btn primary block" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${x.from===me?`${T("💸 我去还")} `+esc(mname(t,x.to))+' '+fmt(x.amt,t.base):'💰 '+esc(mname(t,x.from))+` ${T("还我了")} `+fmt(x.amt,t.base)}</button>`})()}
+  ${id===S.me[t.id]&&!BIZ(t)?(()=>{const m=t.members.find(x=>x.id===id);return m&&m.qr?`<div class="card" style="text-align:center;margin-bottom:10px"><b>${T("我的收款码")}</b><br><img src="${m.qr}" alt="" class="pqr" style="max-width:180px"><div style="display:flex;gap:8px;justify-content:center"><label class="btn sm">${T("换一张")}<input type="file" accept="image/*" id="myqr-in" hidden></label><button class="btn sm" data-act="myQrDel">${T("删除")}</button></div></div>`
+    :`<label class="pqrup" style="margin-bottom:10px">${T("📷 上传你的 DuitNow / TNG 收款码")}<small>${T("欠你钱的人在管家里一按就能扫码还你")}</small><input type="file" accept="image/*" id="myqr-in" hidden></label>`})():''}
   <div class="list">${rows||`<p class="mut" style="padding:12px">${T("还没有相关账单")}</p>`}</div></div>`);
 }
 function feedView(t){
@@ -2154,6 +2159,8 @@ Object.assign(ACT,{
     save();closeSheet();render();toast(T("已保存 ✓"))},
   itemDone(el){const t=trip(),it=t.items.find(i=>i.id===fe.id);if(!it)return;const v=el.dataset.v;
     Object.assign(it,{status:v,doneAt:today(),doneBy:S.me[t.id]||null,updatedAt:now()});save();closeSheet();render();
+    if(v==='used'&&!inStock(t).some(x=>x.id!==it.id&&norm(x.name)===norm(it.name))&&addToList(t,[it.name])){const li=t.items[t.items.length-1];save();render();
+      return toast(T("「{0}」用完了，已加进购物清单",it.name),()=>{Object.assign(li,{deleted:true,updatedAt:now()});save();render()})}
     toast(v==='used'?T("「{0}」用完了",it.name):T("「{0}」丢掉了",it.name),()=>{Object.assign(it,{status:'in',updatedAt:now()});delete it.doneAt;save();render()})},
   itemDel(){const t=trip(),it=t.items.find(i=>i.id===fe.id);if(!it)return;Object.assign(it,{deleted:true,updatedAt:now()});save();closeSheet();render();
     toast(T("已删除"),()=>{it.deleted=false;it.updatedAt=now();save();render()})},
@@ -2178,7 +2185,8 @@ function shopView(t){
   const row=x=>`<div class="row shoprow ${x.status==='got'?'got':''}" data-act="shopTog" data-id="${x.id}"><span class="chk">${x.status==='got'?ic('check',16):''}</span><div class="mid"><div class="t">${esc(x.name)}</div>${x.by?`<div class="s">${T("{0} 加的",esc(mname(t,x.by)))}</div>`:''}</div><button class="xbtn" data-act="shopDel" data-id="${x.id}" aria-label="${T("删除")}">✕</button></div>`;
   return `<div class="card"><div class="mem" style="padding:0"><input id="shop-in" placeholder="${T("要买什么？例如：牛奶, 洗衣液")}" autocomplete="off" enterkeyhint="done"><button class="btn sm primary" data-act="shopAdd">${T("添加")}</button></div>
     ${fq.length?`<div class="mut small" style="margin:12px 2px 6px">${T("常买")}</div><div class="chips" style="flex-wrap:wrap">${fq.map(n=>`<button class="chip" data-act="shopQuick" data-n="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>`:''}</div>
-  ${want.length?`<div class="dayh"><span><b>${T("要买")}</b></span><span>${want.length}</span></div><div class="list">${want.map(row).join('')}</div>`:''}
+  ${want.length?`<div class="dayh"><span><b>${T("要买")}</b></span><span>${want.length}</span></div><div class="list">${want.map(row).join('')}</div>
+    <a class="btn block wabtn" href="https://wa.me/?text=${encodeURIComponent(T("🛒 帮忙买：")+'\n'+want.map(x=>'• '+x.name+(x.qty?' '+x.qty:'')).join('\n'))}" target="_blank" rel="noopener" style="margin:8px 0">${WALOGO} ${T("WhatsApp 发清单给去买的人")}</a>`:''}
   ${got.length?`<div class="dayh"><span><b>${T("已放进购物车")}</b></span><span>${got.length}</span></div><div class="list">${got.map(row).join('')}</div>
     <button class="btn primary block big" data-act="shopPay">${T("买好了，记一笔")}</button>
     <button class="btn block" data-act="shopStock">${T("不记账，直接放进冰箱")}</button>`:''}
@@ -2420,6 +2428,33 @@ function wiSaveBiz(){const t=trip(),me=S.me[t.id],rows=wi.rows.filter(r=>r.on),g
   save();closeSheet();view.tab='list';render();buzz();
   const tot=ins.reduce((s,r)=>s+toMinor(r.amount,t.base),0);toast(T("已导入 {0} 笔收款，共 {1}",ins.length,fB(tot,t)));
   pushTo(t,activeM(t).map(m=>m.id).filter(x=>x!==me),t.name,T("{0} 导入了 {1} 笔收款，共 {2}",mname(t,me),ins.length,fB(tot,t)),`?trip=${t.id}`,'wallet-'+t.id)}
+/* ---- 结账一键：每个人上传自己的收款码，欠钱的人一按就看到、扫码还 ---- */
+Object.assign(ACT,{
+  qrPay(el){const t=trip(),m=t.members.find(x=>x.id===el.dataset.to);if(!m||!m.qr)return;const d=el.dataset;
+    openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("还给 {0}",esc(m.name))}</b><span style="width:40px"></span></div>
+    <div class="sheet-body" style="text-align:center"><div style="font-size:30px;font-weight:800;margin:4px 0 10px">${fB(+d.amt,t)}</div><img src="${m.qr}" alt="" class="pqr">
+     <p class="mut small" style="margin:8px 0 14px">${T("截图或长按保存，在 TNG / 银行 App 里扫这个码")}</p>
+     <button class="btn primary block" data-act="settle" data-from="${d.from}" data-to="${d.to}" data-amt="${d.amt}">${T("转好了，我已还")}</button></div>`)},
+  myQrDel(){const t=trip(),m=t.members.find(x=>x.id===S.me[t.id]);if(!m)return;delete m.qr;m.updatedAt=now();save();closeSheet();render()},
+});
+document.addEventListener('change',async ev=>{const el=ev.target;if(el.id!=='myqr-in'||!el.files.length)return;const f=el.files[0];el.value='';
+  const t=trip(),m=t&&t.members.find(x=>x.id===S.me[t.id]);if(!m)return toast(T("👋 先在上面选一下你是谁"));
+  try{const cv=await imgToCanvas(f,420);m.qr=cv.toDataURL('image/jpeg',.8);m.updatedAt=now();save();closeSheet();render();toast(T("✓ 收款码存好了，大家都看得到"))}catch(e){toast(T("读不到这张图片"))}});
+/* ---- 收档一键：记好营业额、扣好库存之后，一页看完 + 一键 WhatsApp 发到伙伴群 ---- */
+function closeSumText(t,e){const inc=live(t).filter(x=>x.income&&x.date===today()).reduce((a,x)=>a+baseTotal(x,t),0),n=Object.values(e.sold||{}).reduce((a,v)=>a+v,0);
+  const low=stks(t).filter(stkLow),sg=prepSug(t),ps=(t.products||[]).filter(p=>sg.q[p.id]>0);
+  const L=[T("🏪 {0} · {1} 收档",t.name,today()),T("营业额 {0}（{1} 份）",fB(inc,t),n)];
+  const pos=String(e.note||'').split('\n').find(l=>/^POS /.test(l));if(pos)L.push(pos);
+  const sold=String(e.note||'').split('\n')[0];if(sold&&!/^POS /.test(sold))L.push(T("卖了：{0}",sold));
+  if(low.length)L.push(T("⚠️ 要补货：{0}",low.map(stkLine).join('、')));
+  if(ps.length)L.push(T("🧮 明天建议备：{0}",ps.map(p=>`${p.name} ${sg.q[p.id]}`).join(' · ')));
+  return L.join('\n')}
+function closeSum(id){const t=trip(),e=t&&live(t).find(x=>x.id===id);if(!e)return;const txt=closeSumText(t,e),low=stks(t).filter(stkLow);
+  openSheet(`<div class="sheet-head"><span style="width:40px"></span><b>${T("收档好了 🎉")}</b><button data-act="closeSheet">${T("完成")}</button></div>
+  <div class="sheet-body"><div class="banner small">${T("营业额已记好，库存已扣好。")}${low.length?' '+T("快没货的已提醒伙伴。"):''}</div>
+   <div class="card" style="white-space:pre-line;line-height:1.7;margin:10px 0">${esc(txt)}</div>
+   <a class="btn block wabtn" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">${WALOGO} ${T("WhatsApp 发到伙伴群")}</a>
+   ${(t.products||[]).length?`<button class="btn block" data-act="prepOpen" style="margin-top:8px">${T("🧮 明天要准备多少材料")}</button>`:''}</div>`)}
 /* ================= 导入别家 POS 的报表（StoreHub / Loyverse / Square / Qashier… 下载的 CSV / Excel）→ 每天一笔营业额 ================= */
 let pr=null;
 function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.append(s)})}
@@ -2742,7 +2777,7 @@ Object.assign(ACT,{
     const e={id:uid(),createdAt:now(),...JSON.parse(JSON.stringify(tp)),amount:amt,payers:Object.fromEntries(Object.keys(tp.payers).map(k=>[k,amt])),
       title:tng?T("现金营业额（共卖 {0} 份）",n):T("营业额（共卖 {0} 份）",n),category:'sales',date:today(),note:ps.filter(p=>sold[p.id]).map(p=>`${p.name} × ${sold[p.id]}`).join(' · '),sold,soldValue:tot,updatedAt:now(),by:me,createdBy:me};
     t.expenses.push(e);flashIds.add(e.id);stkDeduct(t,sold);ctrPut(t,{date:today(),n:{}});save();closeSheet();view.tab='list';render();buzz();toast(T("已记下：卖了 {0} 份",n));
-    pushExpense(t,e,T("记了一笔"))},
+    pushExpense(t,e,T("记了一笔"));setTimeout(()=>closeSum(e.id),60)},
 });
 /* ================= 小 POS：全屏收银（点商品 → 收款 现金/扫码 → 下一位；收档一次记账） ================= */
 let posPay=null,posCart=false;
