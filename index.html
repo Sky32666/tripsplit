@@ -346,6 +346,16 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .petsay{flex:1;min-width:0;text-align:left;padding:10px 14px;border-radius:16px 16px 16px 4px;border:1px solid color-mix(in srgb,var(--pos) 30%,transparent);background:color-mix(in srgb,var(--pos) 7%,var(--card,#fff));font-size:14px;line-height:1.4;cursor:pointer;display:flex;flex-direction:column;gap:2px}
 .petsay>span:last-child{color:var(--text,#1f2937)}
 .petbig{display:flex;justify-content:center;margin:4px 0 6px;cursor:pointer}.petbubble{display:inline-block;max-width:90%;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--pos) 8%,var(--card,#fff));font-size:15px;margin-bottom:12px}
+.wdhead{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px;text-align:left}.wdgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.wdit{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;border:1.5px solid transparent;background:var(--bg2,#f3f5f3);font-size:11px;color:inherit}.wdit .petsvg{animation:none}
+.wdit.on{border-color:var(--pos);background:color-mix(in srgb,var(--pos) 10%,var(--card,#fff))}.wdit.lock{opacity:.55}.wdit.lock b{width:46px;height:46px;display:grid;place-items:center;font-size:22px;color:var(--mut,#6b7280)}
+.giftbox{font-size:84px;border:0;background:none;line-height:1;animation:giftsh 1.4s ease-in-out infinite;cursor:pointer}.giftbox.pop{animation:giftpop .45s ease forwards}
+@keyframes giftsh{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-10deg)}82%{transform:rotate(10deg)}88%{transform:rotate(-6deg)}94%{transform:rotate(4deg)}}
+@keyframes giftpop{to{transform:scale(1.6);opacity:0}}
+.giftnew{display:inline-block;font-weight:700;font-size:17px;padding:8px 14px;border-radius:14px;background:#fff6d8;color:#8a5a00}
+.gifttip{display:flex;gap:10px;align-items:center;text-align:left;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--pos) 8%,var(--card,#fff));font-size:15px}.gifttip>span{font-size:26px}
+.petbig{position:relative}.petheart{position:absolute;top:30%;font-size:22px;pointer-events:none;animation:petheart 1s ease-out forwards}
+@keyframes petheart{from{opacity:1;transform:translateY(0) scale(.6)}to{opacity:0;transform:translateY(-70px) scale(1.2)}}
 .petstats{display:flex;gap:8px}.petstats>div{flex:1;padding:10px 4px;border-radius:12px;background:var(--bg2,#f3f5f3)}.petstats b{display:block;font-size:20px}.petstats span{font-size:12px;color:var(--mut,#6b7280)}
 @media (prefers-reduced-motion:reduce){.petsvg,.pz,.petme.nudge .petsvg{animation:none!important}}
 .rmiss{min-height:44px;background:repeating-linear-gradient(45deg,#eee 0 8px,#f7f7f7 8px 16px)}
@@ -450,7 +460,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=48"></script>
+<script src="i18n.js?v=49"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1421,7 +1431,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=84;
+const APP_VER=85;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2494,30 +2504,95 @@ function petMood(t){const h=new Date().getHours(),p=petSt();if(h<6||h>=23)return
   const last=Math.max(0,...myRecs().map(e=>e.createdAt||0));if(!last||Date.now()-last>2*864e5)return'hungry';
   return p.fedToday||petFood()?'happy':'normal'}
 function petLines(t){const p=petSt(),L=[],m=petMood(t),f=petFood();
-  if(!p.ck)return[T("今天还没打卡，点我一下 👋")];
+  if(!p.ck)return[T("我给你带了礼物，点我打开 🎁")];if(p.gift!==today())L.push(T("礼物还没拆哦 🎁"));
   if(m==='hungry')L.push(T("好饿…今天记一笔，就有饭团喂我 🍙"));if(m==='sleepy')L.push(T("呼…夜深了，早点睡 💤"));if(m==='worried')L.push(T("这个月超出预算了，我们一起省一点 🥺"));
   if(f>0)L.push(T("你有 {0} 个饭团，喂我吧 😋",f));
   if(t){const d=tripDone(t);if(d&&d.n)L.unshift(T("回来了？还有 {0} 笔没还，记得结算哦 🧾",d.n))}
   if(t&&LIFE(t))for(const b of dueBills(t).slice(0,2))L.push(b.auto?T("{0} {1}会自动扣款哦",b.name,billWhen(b)):T("{0} {1}要付哦",b.name,billWhen(b)));
   if(t)try{for(const[,x]of winsData(t).slice(0,3))L.push(x+' ✨')}catch{}
   if(!L.length)L.push(T("今天也辛苦了 ☺️"),T("记一笔，喂我一个饭团 🍙"),T("有问题可以问我哦 ✨"));return L}
-function petSvg(mood,lvl,size){const eyes={happy:'<path d="M42 58q5-6 10 0M68 58q5-6 10 0" fill="none" stroke="#173b30" stroke-width="3.2" stroke-linecap="round"/>',
+function petSvg(mood,lvl,size,wear){wear=wear||petSt().wear||{};const eyes={dizzy:'<path d="M42 53l9 9M51 53l-9 9M68 53l9 9M77 53l-9 9" stroke="#173b30" stroke-width="3" stroke-linecap="round"/>',happy:'<path d="M42 58q5-6 10 0M68 58q5-6 10 0" fill="none" stroke="#173b30" stroke-width="3.2" stroke-linecap="round"/>',
   normal:'<circle cx="47" cy="58" r="4.2" fill="#173b30"/><circle cx="73" cy="58" r="4.2" fill="#173b30"/><circle cx="48.5" cy="56.5" r="1.3" fill="#fff"/><circle cx="74.5" cy="56.5" r="1.3" fill="#fff"/>',
   hungry:'<circle cx="47" cy="58" r="4.6" fill="#173b30"/><circle cx="73" cy="58" r="4.6" fill="#173b30"/><circle cx="48.6" cy="56.4" r="1.5" fill="#fff"/><circle cx="74.6" cy="56.4" r="1.5" fill="#fff"/>',
   sleepy:'<path d="M41 59h11M68 59h11" stroke="#173b30" stroke-width="3.2" stroke-linecap="round"/>',
   worried:'<path d="M39 52l11-5M81 52l-11-5" stroke="#173b30" stroke-width="2.6" stroke-linecap="round"/><circle cx="47" cy="59" r="4" fill="#173b30"/><circle cx="73" cy="59" r="4" fill="#173b30"/>',
   eat:'<path d="M42 58q5-6 10 0M68 58q5-6 10 0" fill="none" stroke="#173b30" stroke-width="3.2" stroke-linecap="round"/>'}[mood]||'';
   const mouth={happy:'<path d="M53 68q7 7 14 0" fill="#e0624c" stroke="#173b30" stroke-width="2.4" stroke-linejoin="round"/>',normal:'<path d="M55 69q5 4 10 0" fill="none" stroke="#173b30" stroke-width="2.6" stroke-linecap="round"/>',
-  hungry:'<ellipse cx="60" cy="71" rx="5" ry="6" fill="#e0624c" stroke="#173b30" stroke-width="2.4"/>',sleepy:'<path d="M56 70h8" stroke="#173b30" stroke-width="2.6" stroke-linecap="round"/>',
+  hungry:'<ellipse cx="60" cy="71" rx="5" ry="6" fill="#e0624c" stroke="#173b30" stroke-width="2.4"/>',dizzy:'<path d="M53 71q3.5-4 7 0t7 0" fill="none" stroke="#173b30" stroke-width="2.6" stroke-linecap="round"/>',sleepy:'<path d="M56 70h8" stroke="#173b30" stroke-width="2.6" stroke-linecap="round"/>',
   worried:'<path d="M54 72q6-5 12 0" fill="none" stroke="#173b30" stroke-width="2.6" stroke-linecap="round"/>',eat:'<ellipse cx="60" cy="70" rx="7" ry="4.5" fill="#e0624c" stroke="#173b30" stroke-width="2.4"/>'}[mood]||'';
-  const hat=lvl>=6?'<rect x="44" y="14" width="32" height="18" rx="3" fill="#173b30"/><rect x="38" y="30" width="44" height="5" rx="2.5" fill="#173b30"/><rect x="44" y="25" width="32" height="4" fill="#0F6E56"/>'
+  const hat=wear.head&&WDS[wear.head]?WDS[wear.head]:lvl>=6?'<rect x="44" y="14" width="32" height="18" rx="3" fill="#173b30"/><rect x="38" y="30" width="44" height="5" rx="2.5" fill="#173b30"/><rect x="44" y="25" width="32" height="4" fill="#0F6E56"/>'
     :`<path d="M60 26q-2-10 6-15" fill="none" stroke="#0F6E56" stroke-width="3" stroke-linecap="round"/><path d="M66 11q9-3 12 4q-8 4-12-4z" fill="#3fae7f"/>${lvl>=3?'<path d="M62 18q-10-4-13 3q8 4 13-3z" fill="#3fae7f"/>':''}`;
   const zz=mood==='sleepy'?'<text x="86" y="34" font-size="13" font-weight="700" fill="#0F6E56" class="pz">z</text><text x="95" y="24" font-size="10" font-weight="700" fill="#0F6E56" class="pz pz2">z</text>':'';
   const sweat=mood==='worried'?'<path d="M86 46q4 6 0 9q-4-3 0-9z" fill="#7cc4e8"/>':'';
   return `<svg class="petsvg" viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true">${hat}
    <path d="M60 30c26 0 42 18 42 44c0 22-18 34-42 34s-42-12-42-34c0-26 16-44 42-44z" fill="#f4fbf7" stroke="#0F6E56" stroke-width="3"/>
    <ellipse cx="38" cy="72" rx="6.5" ry="4" fill="#f6b38e" opacity=".75"/><ellipse cx="82" cy="72" rx="6.5" ry="4" fill="#f6b38e" opacity=".75"/>
-   ${eyes}${mouth}<path d="M50 94l10 5l10-5l-2 10l-8-4l-8 4z" fill="#0F6E56"/><circle cx="60" cy="99" r="2.4" fill="#f4fbf7"/>${zz}${sweat}</svg>`}
+   ${eyes}${mouth}${wear.neck&&WDS[wear.neck]?WDS[wear.neck]:'<path d="M50 94l10 5l10-5l-2 10l-8-4l-8 4z" fill="#0F6E56"/><circle cx="60" cy="99" r="2.4" fill="#f4fbf7"/>'}${wear.face&&WDS[wear.face]?WDS[wear.face]:''}${zz}${sweat}</svg>`}
+/* 小管的衣柜：节日限定 + 每日礼物随机掉落；只是可爱，不算成就 */
+const WD=[['santa','head','🎅',T("圣诞帽"),'s12'],['cny','head','🧧',T("新年帽"),'scny'],['crown','head','👑',T("小皇冠"),'k30'],['chef','head','🍳',T("厨师帽"),''],['straw','head','👒',T("草帽"),''],
+  ['songkok','head','✨',T("宋谷帽"),''],['flower','head','🌼',T("小花"),''],['shades','face','🕶️',T("墨镜"),''],['specs','face','👓',T("圆眼镜"),''],['bow','neck','🎀',T("蝴蝶结"),''],['scarf','neck','🧣',T("围巾"),'']];
+const WDS={santa:'<path d="M28 38Q36 8 66 9Q92 11 101 31L92 37Z" fill="#d63a3a"/><rect x="24" y="31" width="72" height="12" rx="6" fill="#fff" stroke="#e3e3e3" stroke-width="1.5"/><circle cx="101" cy="31" r="7" fill="#fff" stroke="#e3e3e3" stroke-width="1.5"/>',
+  cny:'<path d="M31 38q0-24 29-24t29 24z" fill="#c8102e"/><rect x="29" y="33" width="62" height="8" rx="4" fill="#8b0000"/><circle cx="60" cy="13" r="5" fill="#f5c542"/><text x="60" y="31" font-size="12" text-anchor="middle" fill="#f5c542" font-weight="700">福</text>',
+  crown:'<path d="M37 37l-4-21l13 10l14-16l14 16l13-10l-4 21z" fill="#f5c542" stroke="#c99a1a" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="28" r="3.2" fill="#e0624c"/><circle cx="45" cy="31" r="2.2" fill="#3fae7f"/><circle cx="75" cy="31" r="2.2" fill="#3fae7f"/>',
+  chef:'<circle cx="45" cy="19" r="10" fill="#fff" stroke="#cfcfcf" stroke-width="2"/><circle cx="60" cy="13" r="11" fill="#fff" stroke="#cfcfcf" stroke-width="2"/><circle cx="75" cy="19" r="10" fill="#fff" stroke="#cfcfcf" stroke-width="2"/><rect x="40" y="20" width="40" height="18" fill="#fff" stroke="#cfcfcf" stroke-width="2"/><rect x="41" y="17" width="38" height="12" fill="#fff"/>',
+  straw:'<path d="M40 35q0-21 20-21t20 21z" fill="#e9c77b" stroke="#b8913f" stroke-width="2"/><rect x="40" y="29" width="40" height="5" fill="#e0624c"/><ellipse cx="60" cy="36" rx="44" ry="7" fill="#e9c77b" stroke="#b8913f" stroke-width="2"/>',
+  songkok:'<path d="M38 37l3-19h38l3 19z" fill="#1f1f1f"/><path d="M41 18h38" stroke="#4a4a4a" stroke-width="2"/><path d="M40 33h40" stroke="#3a3a3a" stroke-width="1.5"/>',
+  flower:'<g transform="translate(82 36)"><circle cx="0" cy="-7" r="5" fill="#fff1a8" stroke="#f2b400" stroke-width="1.5"/><circle cx="6.6" cy="-2" r="5" fill="#fff1a8" stroke="#f2b400" stroke-width="1.5"/><circle cx="4" cy="5.7" r="5" fill="#fff1a8" stroke="#f2b400" stroke-width="1.5"/><circle cx="-4" cy="5.7" r="5" fill="#fff1a8" stroke="#f2b400" stroke-width="1.5"/><circle cx="-6.6" cy="-2" r="5" fill="#fff1a8" stroke="#f2b400" stroke-width="1.5"/><circle r="3.6" fill="#f2994a"/></g><path d="M60 26q-2-10 6-15" fill="none" stroke="#0F6E56" stroke-width="3" stroke-linecap="round"/><path d="M66 11q9-3 12 4q-8 4-12-4z" fill="#3fae7f"/>',
+  shades:'<rect x="36" y="51" width="21" height="13" rx="5" fill="#173b30"/><rect x="63" y="51" width="21" height="13" rx="5" fill="#173b30"/><path d="M57 55h6M36 55l-8-3M84 55l8-3" stroke="#173b30" stroke-width="3" stroke-linecap="round"/><path d="M40 55l7-1.5M67 55l7-1.5" stroke="#fff" opacity=".55" stroke-width="2" stroke-linecap="round"/>',
+  specs:'<circle cx="47" cy="58" r="9" fill="none" stroke="#8a5a2b" stroke-width="2.6"/><circle cx="73" cy="58" r="9" fill="none" stroke="#8a5a2b" stroke-width="2.6"/><path d="M56 57q4-3 8 0" fill="none" stroke="#8a5a2b" stroke-width="2.4"/>',
+  bow:'<path d="M60 98l-14-8q-4 8 0 16z" fill="#ef6fa0" stroke="#c9487a" stroke-width="1.8" stroke-linejoin="round"/><path d="M60 98l14-8q4 8 0 16z" fill="#ef6fa0" stroke="#c9487a" stroke-width="1.8" stroke-linejoin="round"/><circle cx="60" cy="98" r="4" fill="#c9487a"/>',
+  scarf:'<path d="M28 88q32 16 64 0l3 9q-35 17-70 0z" fill="#e0624c"/><path d="M72 97l7 15l-9 2l-4-15z" fill="#c94f3b"/><path d="M36 93l2 5M48 97l1 5M62 98v5M76 95l-1 5" stroke="#f6b38e" stroke-width="2"/>'};
+/* 每日礼物：拆开有一句关于你自己账本的真话，有时还有新衣服 */
+const dayHash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const wdSeason=k=>{const d=today(),m=+d.slice(5,7),dd=+d.slice(8);return k==='santa'?m===12:k==='cny'?(m===1&&dd>=15)||m===2:false};
+function petGiftRoll(){const p=petSt(),own=p.own||[],has=k=>own.includes(k);
+  for(const k of['santa','cny'])if(wdSeason(k)&&!has(k))return k;if(p.streak>=30&&!has('crown'))return'crown';
+  const left=WD.filter(w=>!w[4]&&!has(w[0])).map(w=>w[0]);if(!left.length)return null;
+  if(!own.length||[3,7,14,21].includes(p.streak)||dayHash(today()+'g')%4===0)return left[dayHash(today())%left.length];return null}
+function petBook(){const t=trip();if(t&&S.me[t.id])return t;for(const id in S.trips)if(S.me[id]&&S.trips[id])return S.trips[id];return null}
+function petTips(t){const L=[];if(!t)return L;const td=today(),yd=addDays(td,-1),E=live(t).filter(e=>e.type!=='payment'),sum=f=>E.filter(f).reduce((a,e)=>a+baseTotal(e,t),0);
+  const ly=(+td.slice(0,4)-1)+td.slice(4),ya=E.filter(e=>e.date===ly&&!e.income).sort((a,b)=>baseTotal(b,t)-baseTotal(a,t))[0];
+  if(ya)L.push(['📸',T("去年今天：{0} {1}",ya.title||cat(ya.cat)[2],fB(baseTotal(ya,t),t))]);
+  if(BIZ(t)){const inc=sum(e=>e.date===yd&&e.income),cost=sum(e=>e.date===yd&&!e.income&&!e.capital);if(inc>0)L.push(['💰',T("昨天卖了 {0}，扣掉成本赚 {1}",fB(inc,t),fB(inc-cost,t))])}
+  else{const y=sum(e=>e.date===yd&&!e.income),avg=sum(e=>!e.income&&e.date>=addDays(td,-31)&&e.date<yd)/30;
+    if(y>0&&avg>0){const r=Math.round((y-avg)/avg*100);L.push(['📊',r<=-10?T("昨天花了 {0}，比平时少 {1}% 👏",fB(y,t),-r):r>=10?T("昨天花了 {0}，比平时多 {1}%",fB(y,t),r):T("昨天花了 {0}，跟平时差不多",fB(y,t))])}
+    const by={};let n=0;for(const e of E)if(!e.income&&e.date>addDays(td,-7)){n++;by[e.cat]=(by[e.cat]||0)+baseTotal(e,t)}
+    const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];if(top&&n>=3)L.push(['📌',T("这 7 天花最多的是{0}：{1}",cat(top[0])[2],fB(top[1],t))])}
+  if(LIFE(t))for(const b of dueBills(t).slice(0,1))L.push(['🗓️',b.auto?T("{0} {1}会自动扣款哦",b.name,billWhen(b)):T("{0} {1}要付哦",b.name,billWhen(b))]);
+  if(TRIPM(t)){const d=tripDone(t);if(d&&d.n)L.push(['🧾',T("回来了？还有 {0} 笔没还，记得结算哦 🧾",d.n)])}
+  try{for(const x of winsData(t).slice(0,2))L.push([x[0],x[1]])}catch{}
+  return L}
+function giftSheet(){const p=petSt(),done=p.gift===today();
+  if(!done)return openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>🎁 ${T("{0}的礼物",esc(petName()))}</b><span></span></div>
+   <div class="sheet-body" style="text-align:center"><div class="petbig">${petSvg('happy',petLvl().l,110)}</div>
+   <button class="giftbox" data-act="giftOpen" aria-label="${T("点礼物打开")}">🎁</button><p class="mut">${T("点礼物打开")}</p></div>`);
+  const g=p.gl||{},it=g.k&&WD.find(w=>w[0]===g.k),tip=g.tip||['☺️',T("记一笔，明天我就能告诉你更多 ✨")];
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>🎁 ${T("{0}的礼物",esc(petName()))}</b><span></span></div>
+   <div class="sheet-body" style="text-align:center"><div class="petbig">${petSvg('happy',petLvl().l,130)}</div>
+   ${it?`<div class="giftnew">${it[2]} ${T("新衣服：{0}",esc(it[3]))}</div><p class="mut small" style="margin:4px 0 10px">${T("已经帮{0}穿上，可以在衣柜换",esc(petName()))}</p>`:''}
+   <div class="gifttip"><span>${tip[0]}</span><div>${esc(tip[1])}</div></div>
+   <p class="mut small" style="margin:10px 4px">${T("明天再来，还有礼物 🎁")}</p>
+   <div style="display:flex;gap:8px"><button class="btn block" data-act="petOpen">👕 ${T("衣柜")}</button><button class="btn primary block" data-act="closeSheet">${T("好的")}</button></div></div>`)}
+function giftOpen(){const p=petSt();if(p.gift===today())return giftSheet();const k=petGiftRoll(),L=petTips(petBook());
+  const tip=L.length?(L[0][0]==='📸'?L[0]:L[dayHash(today())%L.length]):null;p.gift=today();p.gl={k,tip};
+  if(k){const w=WD.find(x=>x[0]===k);p.own=[...(p.own||[]),k];p.wear={...(p.wear||{}),[w[1]]:k}}persist();buzz(14);
+  const b=$('.giftbox');if(b)b.classList.add('pop');setTimeout(()=>{giftSheet();petAnim('hop');if(k)confetti();render()},k?450:250)}
+/* 戳它：戳太多会头晕；平常会冒爱心 */
+let _tk=[];function petTickle(){const n=Date.now();_tk=_tk.filter(x=>n-x<2500);_tk.push(n);if(_tk.length<4)return false;_tk=[];
+  document.querySelectorAll('#petfloat .pfme,.petbig').forEach(el=>{const s=el.querySelector('.petsvg');if(s)s.outerHTML=petSvg('dizzy',petLvl().l,s.getAttribute('width'))});
+  petAnim('hop');buzz(20);petSay(T("别戳啦，头晕了 😵"),2500);const b=$('.petbubble');if(b)b.textContent=T("别戳啦，头晕了 😵");setTimeout(()=>{render();if($('.petbig[data-act=petPoke]'))petSheet()},1800);return true}
+function petHeart(){const host=$('.petbig');if(!host)return;const h=document.createElement('span');h.className='petheart';h.textContent=['❤️','💕','✨','💚'][Math.floor(Math.random()*4)];
+  h.style.left=(40+Math.random()*20)+'%';host.appendChild(h);setTimeout(()=>h.remove(),1000)}
+async function petShare(){const p=petSt(),lv=petLvl(),W=1080,c=document.createElement('canvas');c.width=W;c.height=W;const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,W,W);gr.addColorStop(0,'#e8f6ef');gr.addColorStop(1,'#bfe5d3');g.fillStyle=gr;g.fillRect(0,0,W,W);
+  const svg=petSvg('happy',lv.l,640).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ').replace(/ class="[^"]*"/g,'');
+  const img=new Image();await new Promise(r=>{img.onload=r;img.onerror=r;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});try{g.drawImage(img,220,150,640,640)}catch{}
+  const F=(s,w=400)=>`${w} ${s}px "PingFang SC","Noto Sans SC",system-ui,sans-serif`;g.textAlign='center';g.fillStyle='#0F6E56';
+  g.font=F(72,800);g.fillText(petName(),W/2,120);g.font=F(42,600);g.fillStyle='#173b30';g.fillText(`Lv.${lv.l} · ${T("连续打卡")} ${p.streak||0} · 👕 ${(p.own||[]).length}`,W/2,880);
+  g.font=F(34);g.globalAlpha=.7;g.fillText(`${APP_NAME} · ${appUrl().replace(/^https?:\/\//,'')}`,W/2,1010);g.globalAlpha=1;
+  const b=await new Promise(r=>c.toBlob(r,'image/png')),f=new File([b],`${petName()}.png`,{type:'image/png'}),text=T("这是我的{0}，一起来养 👉",petName())+' '+appUrl();
+  try{if(navigator.canShare&&navigator.canShare({files:[f]}))return await navigator.share({files:[f],text})}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 /* 浮动小管：可以拖到任何地方，放手自动贴边；位置记在这台手机 */
 let _pf=null,_pfLine='',_pfBubbleT=0;
 function petFloatSync(){const t=trip(),show=(t?S.me[t.id]:Object.keys(S.me||{}).some(k=>S.trips[k]))&&!S.prefs.petHide&&!document.querySelector('.posv');
@@ -2525,7 +2600,7 @@ function petFloatSync(){const t=trip(),show=(t?S.me[t.id]:Object.keys(S.me||{}).
   if(!_pf){_pf=document.createElement('div');_pf.id='petfloat';_pf.innerHTML='<div class="pfb" role="button"></div><button class="pfme" aria-label=""></button>';document.body.appendChild(_pf);petDrag(_pf)}
   _pf.style.display='';const p=petSt(),pos=S.prefs.petPos||{s:'r',y:.8};_pf.classList.toggle('left',pos.s==='l');petPlace(pos);
   const me=_pf.querySelector('.pfme');me.setAttribute('aria-label',petName());
-  me.innerHTML=petSvg(petMood(t),petLvl().l,58)+(petFood()?`<span class="petfood">🍙${petFood()}</span>`:'');me.classList.toggle('nudge',!p.ck);
+  me.innerHTML=petSvg(petMood(t),petLvl().l,58)+(p.gift!==today()?'<span class="petfood">🎁</span>':petFood()?`<span class="petfood">🍙${petFood()}</span>`:'');me.classList.toggle('nudge',!p.ck);
   const L=petLines(t),line=L[Math.floor(Date.now()/36e5)%L.length];if(line!==_pfLine){_pfLine=line;petSay(line)}}
 function petPlace(pos){if(!_pf)return;const h=innerHeight,y=Math.max(70,Math.min(h-170,pos.y*h));_pf.style.top=y+'px';_pf.style.left=pos.s==='l'?'6px':'';_pf.style.right=pos.s==='l'?'':'6px'}
 function petSay(txt,ms){if(!_pf)return;const b=_pf.querySelector('.pfb');b.textContent=txt;b.classList.add('on');clearTimeout(_pfBubbleT);_pfBubbleT=setTimeout(()=>b.classList.remove('on'),ms||5000)}
@@ -2538,12 +2613,14 @@ function petDrag(el){let sx=0,sy=0,ox=0,oy=0,drag=false,down=false;const me=el.q
     const r=el.getBoundingClientRect(),pos={s:r.left+r.width/2<innerWidth/2?'l':'r',y:r.top/innerHeight};S.prefs.petPos=pos;persist();el.classList.toggle('left',pos.s==='l');petPlace(pos);buzz(6)};
   me.addEventListener('pointerup',up);me.addEventListener('pointercancel',()=>{down=false;el.classList.remove('dragging')});
   addEventListener('resize',()=>petPlace(S.prefs.petPos||{s:'r',y:.8}))}
-function petFloatTap(){if(petCheck()){render();petAnim('hop');petSay(petLines(trip())[0]);return}petAnim('hop');petSheet()}
+function petFloatTap(){if(petCheck()||petSt().gift!==today()){render();petAnim('hop');giftSheet();return}if(petTickle())return;petAnim('hop');petSheet()}
 function petBar(t){if(!t||!S.me[t.id])return'';const p=petSt(),m=petMood(t),L=petLines(t),line=L[Math.floor(Date.now()/36e5)%L.length],f=petFood();
   return `<div class="petbar"><button class="petme ${p.ck?'':'nudge'}" data-act="petTap" aria-label="${esc(petName())}">${petSvg(m,petLvl().l,56)}${f?`<span class="petfood">🍙${f}</span>`:''}</button>
    <button class="petsay" data-act="petOpen"><div><b>${esc(petName())}</b>${p.streak>1&&p.ck?` <span class="mut small">· 🔥 ${T("连续 {0} 天",p.streak)}</span>`:''}</div><span>${esc(line)}</span></button></div>`}
-function petCheck(){const p=petSt();if(p.ck)return false;p.streak=p.last===addDays(today(),-1)?p.streak+1:1;p.last=today();p.ck=true;persist();
-  toast(p.streak>1?T("打卡成功！连续 {0} 天 · 送你 1 个饭团 🍙",p.streak):T("打卡成功！送你 1 个饭团 🍙"));buzz(12);if([7,30,100,365].includes(p.streak))confetti();return true}
+function petCheck(){const p=petSt();if(p.ck)return false;const gap=p.last?dayDiff(p.last,today()):0;let kept=false;
+  if(gap===1)p.streak++;else if(gap===2&&p.streak>=3&&(!p.shield||dayDiff(p.shield,today())>=7)){p.streak++;p.shield=today();kept=true}else p.streak=1;
+  p.last=today();p.ck=true;persist();
+  toast(kept?T("昨天没来，{0}帮你守住了连续 {1} 天 🛡️",petName(),p.streak):gap>=3?T("你回来啦！{0}好想你 🥹",petName()):p.streak>1?T("打卡成功！连续 {0} 天 · 送你 1 个饭团 🍙",p.streak):T("打卡成功！送你 1 个饭团 🍙"));buzz(12);if([7,30,100,365].includes(p.streak))confetti();return true}
 function petAnim(cls){document.querySelectorAll('.petsvg').forEach(el=>{el.classList.remove(cls);void el.getBoundingClientRect();el.classList.add(cls)})}
 function petSheet(){const t=trip(),p=petSt(),lv=petLvl(),f=petFood(),m=petMood(t),L=petLines(t);
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${esc(petName())}</b><button data-act="petRename">${T("改名")}</button></div>
@@ -2556,6 +2633,10 @@ function petSheet(){const t=trip(),p=petSt(),lv=petLvl(),f=petFood(),m=petMood(t
    <button class="btn primary block big" data-act="petFeed" style="margin-top:14px" ${f?'':'disabled'}>🍙 ${f?T("喂一个（还有 {0} 个）",f):T("没有饭团了")}</button>
    <p class="mut small" style="margin:8px 4px">${T("每天打卡送 1 个；今天每记一笔多 1 个（每天最多 5 个）。")}</p>
    <div style="display:flex;gap:8px"><button class="btn block" data-act="petRec">＋ ${T("记一笔")}</button><button class="btn block" data-act="aiOpen">✨ ${T("问{0}",petName())}</button></div>
+   <div class="wdhead"><b>👕 ${T("衣柜")}</b><span class="mut small">${T("{0} / {1} 件",(p.own||[]).length,WD.length)}</span></div>
+   <div class="wdgrid">${WD.map(w=>(p.own||[]).includes(w[0])?`<button class="wdit ${(p.wear||{})[w[1]]===w[0]?'on':''}" data-act="wdWear" data-k="${w[0]}">${petSvg('happy',1,46,{[w[1]]:w[0]})}<span>${esc(w[3])}</span></button>`
+     :`<div class="wdit lock"><b>?</b><span>${w[4]==='s12'?T("12 月限定"):w[4]==='scny'?T("新年限定"):w[4]==='k30'?T("连续 30 天"):T("每日礼物")}</span></div>`).join('')}</div>
+   <button class="btn block" data-act="petShare" style="margin-top:10px">📸 ${T("晒一下{0}",petName())}</button>
    <p class="mut small" style="margin:12px 4px 0">${T("可以按住{0}拖到任何地方。",petName())} <button class="linkbtn" data-act="petHide">${T("先让它躲起来")}</button></p>
   </div>`)}
 // 旅行：超过 2 天没新账、还有人没还 → 大概回国了，提醒一键结算
@@ -2599,8 +2680,8 @@ Object.assign(ACT,{
   billDel(){const t=trip(),b=(t.bills||[]).find(x=>x.id===bl.id);if(!b)return;b.deleted=true;t.metaAt=now();save();closeSheet();render();
     toast(T("已删除"),()=>{b.deleted=false;t.metaAt=now();save();render()})},
   billGo(el){_billGo=el.dataset.id},
-  petTap(){if(petCheck()){render();petAnim('hop');return}petSheet()},petOpen(){petCheck();render();petSheet()},
-  petPoke(){petAnim('hop');buzz(6);const b=$('.petbubble'),L=petLines(trip());if(b)b.textContent=L[Math.floor(Math.random()*L.length)]},
+  petTap(){if(petCheck()||petSt().gift!==today()){render();petAnim('hop');return giftSheet()}petSheet()},petOpen(){petCheck();render();petSheet()},
+  petPoke(){if(petTickle())return;petHeart();petAnim('hop');buzz(6);const b=$('.petbubble'),L=petLines(trip());if(b)b.textContent=L[Math.floor(Math.random()*L.length)]},
   petFeed(){if(!petFood())return;const p=petSt(),l0=petLvl().l;p.fed=(p.fed||0)+1;p.fedToday++;persist();petSheet();
     const el=$('.petbig');if(el)el.innerHTML=petSvg('eat',petLvl().l,150);petAnim('eat');buzz(10);
     setTimeout(()=>{if($('.petbig'))petSheet()},900);const l1=petLvl().l;if(l1>l0){confetti();toast(T("{0} 升到 Lv.{1} 了！",petName(),l1))}else toast(T("好吃！😋"));render()},
@@ -2608,6 +2689,8 @@ Object.assign(ACT,{
   petRec(){closeSheet();openEditor(null)},
   petHide(){S.prefs.petHide=1;persist();closeSheet();render();toast(T("{0}躲起来了，想它就去设置叫它出来",petName()))},
   petShow(){delete S.prefs.petHide;persist();render();toast(T("{0}回来了 👋",petName()))},
+  giftOpen(){giftOpen()},petShare(){petShare()},
+  wdWear(el){const p=petSt(),w=WD.find(x=>x[0]===el.dataset.k);if(!w||!(p.own||[]).includes(w[0]))return;p.wear={...(p.wear||{})};if(p.wear[w[1]]===w[0])delete p.wear[w[1]];else p.wear[w[1]]=w[0];persist();buzz(6);petSheet();petAnim('hop');render()},
   qAdd(){qAdd()},
   aiOpen(){aiOpen()},aiSug(el){aiSend(el.dataset.q)},aiGo(){const v=($('#ai-q')||{}).value;aiSend(v)},aiDo(el){aiDo(+el.dataset.i,+el.dataset.j)},
   winsHide(){S.prefs.noWins=thisMonth();persist();render();toast(T("好，下个月再给你看"))},
