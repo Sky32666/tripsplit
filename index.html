@@ -348,6 +348,13 @@ html.big .catchips .chip svg{width:24px;height:24px}
 .micq{border:0;font:inherit;margin-left:6px}
 .micbtn{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin:6px 0 14px;padding:22px 10px;border:0;border-radius:22px;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer}.micbtn span{font-size:44px;line-height:1}.micbtn b{font-size:16px}
 .micbtn.on{background:#fee2e2;animation:micp 1.2s ease-in-out infinite}@keyframes micp{50%{box-shadow:0 0 0 10px rgba(239,68,68,.12)}}
+.sidesw{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--chip);border-radius:16px;padding:4px;margin:0 0 14px}
+.sidesw button{border:0;background:none;border-radius:12px;padding:11px 0;font-size:16px;font-weight:700;color:var(--mut);cursor:pointer}
+.sidesw button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.htiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.htile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 8px;text-align:center;cursor:pointer;box-shadow:var(--sh);position:relative}
+.htile .e{font-size:30px;line-height:1.1}.htile b{display:block;margin-top:6px;font-size:15px}.htile small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px;min-height:16px}
+.htile small.neg{color:var(--neg)}
 </style>
 </head>
 <body>
@@ -356,7 +363,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=25"></script>
+<script src="i18n.js?v=26"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -804,7 +811,34 @@ function render(){
 }
 const avStack=(t,max=5)=>{const ms=activeM(t);return `<span class="avs">${ms.slice(0,max).map(m=>av(t,m.id)).join('')}${ms.length>max?`<span class="av" style="background:#94a3b8">+${ms.length-max}</span>`:''}</span>`};
 const unreadCount=t=>t.expenses.filter(e=>(e.updatedAt||0)>(S.seen[t.id]||0)&&e.by&&e.by!==S.me[t.id]).length;
-function homeView(){
+const sideOf=()=>S.prefs.side==='home'?'home':'money';
+const sideSw=()=>`<div class="sidesw"><button class="${sideOf()==='money'?'on':''}" data-act="side" data-v="money">💰 ${T("钱")}</button><button class="${sideOf()==='home'?'on':''}" data-act="side" data-v="home">🏠 ${T("家")}</button></div>`;
+function homeBook(){const L=S.order.filter(id=>LIFE(S.trips[id]));return L.includes(S.prefs.homeId)?S.prefs.homeId:L[0]||null}
+function homeSideView(){const L=S.order.filter(id=>LIFE(S.trips[id])),id=homeBook();
+  const head=`<header class="top"><div class="brand">${APP_NAME}<small>${T("家里的大小事")}</small></div><button class="icon bigtog ${S.prefs.big?'on':''}" data-act="toggleBig" aria-label="${T("大字模式")}">Aa</button>${langSwitch()}</header>`;
+  if(!id)return head+`<main class="wrap">${sideSw()}<div class="empty"><div style="font-size:54px">🏠</div><p>${T("冰箱、购物清单、日历、家务、吃药、孩子疫苗、车子……")}<br>${T("家里的事都放在这里，和家人一起看。")}</p><button class="btn primary big" data-act="newTrip" data-m="life" style="color:#fff">＋ ${T("建一个家")}</button></div></main>`;
+  const t=S.trips[id],m=thisMonth(),c=k=>catMonTot(t,m,k),n=inStock(t).length,soon=soonItems(t).length,lst=shopItems(t).filter(x=>x.status==='list').length,
+    up=upcoming(t,7).length,nowT=new Date().toTimeString().slice(0,5),md=medToday(t),late=md.filter(x=>!x.done&&x.tm<=nowT).length,
+    vax=kids(t).some(k=>{const v=nextVax(k);return v&&v.due<=addDays(today(),7)}),cs=cars(t),carSoon=upcoming(t,30).some(u=>u.type==='car'),th=things(t).length;
+  const tile=(fs,e,name,sub,neg)=>`<div class="htile" data-act="goTo" data-id="${id}" data-t="fridge" data-fs="${fs}"><div class="e">${e}</div><b>${name}</b><small class="${neg?'neg':''}">${sub}</small></div>`;
+  const link=[['grocery','🥬',T("买菜")],['health','💊',T("医疗")],['transport','🚗',T("油钱 / 车")],['kids','🧒',T("孩子")],['bills','💡',T("水电网")]].map(([k,e,n])=>[e,n,c(k)]).filter(x=>x[2]>0);
+  return head+`<main class="wrap">${sideSw()}
+   ${L.length>1?`<div class="chips" style="margin:-4px 0 12px">${L.map(x=>`<button class="chip ${x===id?'on':''}" data-act="homePick" data-id="${x}">🏠 ${esc(S.trips[x].name)}</button>`).join('')}</div>`:''}
+   <div class="hello-card">${greeting(t)}<div class="mut small" style="margin-top:4px">${avStack(t)} ${esc(t.name)}</div></div>
+   ${todayCard('home',id)}
+   <div class="htiles">
+    ${tile('fridge','🧊',T("冰箱"),soon?T("{0} 样快到期",soon):T("{0} 样",n),soon)}
+    ${tile('list','🛒',T("购物清单"),lst?T("要买 {0} 样",lst):T("都买齐了"),0)}
+    ${tile('cal','📅',T("日历 · 家务"),up?T("7 天内 {0} 件事",up):'',0)}
+    ${tile('fam','👨‍👩‍👧',T("家人"),late?T("{0} 个药还没吃",late):vax?T("快要打疫苗"):md.length?T("今天 {0} 次药",md.length):'',late||vax)}
+    ${tile('car','🚗',T("车子"),cs.length?(carSoon?T("快要续保 / 保养"):T("{0} 辆",cs.length)):'',carSoon)}
+    ${tile('things','🧰',T("物品 · 保修"),th?T("{0} 样",th):'',0)}
+   </div>
+   <div class="card" data-act="side" data-v="money" data-open="${id}" style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">💰 ${T("家里这个月花了")}</h3><span class="mut">${T("看账")} ›</span></div>
+    <div style="font-size:24px;font-weight:800;margin:6px 0 4px">${fB(monTot(t,m),t)}</div>
+    ${link.length?link.map(([e,n,v])=>`<div class="mrow"><span class="n">${e} ${n}</span><b>${fB(v,t)}</b></div>`).join(''):`<div class="mut small">${T("买菜、看病、油钱、零用钱，在家里记的都会算进这里")}</div>`}</div>
+  </main>`}
+function homeView(){if(sideOf()==='home')return homeSideView();
   const ids=S.order.filter(id=>S.trips[id]),th=theme();
   const cards=ids.map(id=>{const t=S.trips[id],me=S.me[id];
     const total=live(t).filter(e=>e.type!=='payment').reduce((a,e)=>a+baseTotal(e,t),0);
@@ -813,11 +847,12 @@ function homeView(){
     return `<div class="postcard" data-act="open" data-id="${id}" style="--a:${th.c[0]};--b:${th.c[1]}">
       <div class="pc-body"><div class="pc-head"><span class="pc-ic">${ic(MODEIC(t))}</span><div class="pc-name">${esc(t.name)}${un?` <span class="badge" style="position:static;display:inline-block;border:0">${un}</span>`:''}</div>${t.code?`<span class="pc-code">${esc(t.code)}</span>`:''}</div>
       <div class="pc-meta">${avStack(t)}<span>${BIZ(t)?(z=>z.prior?`${T("🏪 连之前赚的 {0}",fmt(z.net,t.base))}`:`${T("🏪 利润 {0}",fmt(z.profit,t.base))}`)(bizSum(t)):LIFE(t)?`${T("🏠 这个月 {0}",fmt(monTot(t,thisMonth()),t.base))}`:`${T("{0} 人 · 一共 {1}",activeM(t).length,fmt(total,t.base))}`}</span></div>
-      <div class="pc-bal">${bal}</div>${LIFE(t)&&soonItems(t).length?`<div class="small neg" style="margin-top:4px">${T("冰箱有 {0} 样 3 天内到期",soonItems(t).length)}</div>`:''}${LIFE(t)&&dueBills(t).length?`<div class="small neg" style="margin-top:4px">${T("{0} 个账单快要付",dueBills(t).length)}</div>`:''}</div></div>`}).join('');
+      <div class="pc-bal">${bal}</div>${LIFE(t)&&dueBills(t).length?`<div class="small neg" style="margin-top:4px">${T("{0} 个账单快要付",dueBills(t).length)}</div>`:''}</div></div>`}).join('');
   return `<header class="top"><div class="brand">${APP_NAME}<small>${T("旅行、日常、做生意，都算清楚")}</small></div><button class="icon bigtog ${S.prefs.big?'on':''}" data-act="toggleBig" aria-label="${T("大字模式")}">Aa</button>${langSwitch()}</header>
   <main class="wrap">
+  ${sideSw()}
   <div class="hello-card">${greeting()}</div>
-  ${todayCard()}
+  ${todayCard('money')}
   ${cards||`<div class="empty"><img src="icon.svg" alt="" width="64" height="64" style="display:block;margin:0 auto 14px;border-radius:16px"><p>${T("和朋友出去玩，谁付了钱、谁欠谁")}<br>${T("自己或和家人的日常开销，每月花多少")}<br>${T("和伙伴摆摊，本金、利润、分红")}<br>${T("都交给 {0} 算清楚 🎉",APP_NAME)}</p></div>`}
   <button class="qsbtn" data-act="quickSplit"><span class="qsi">🍽️</span><span><b>${T("快速分账")}</b><small>${T("吃饭临时分一下，拍账单就好，不用开账本")}</small></span><span class="mut">›</span></button>
   <div class="mut small" style="margin:6px 4px">${T("＋ 新建一个账本")}</div><div class="newgrid"><button class="newb" data-act="newTrip" data-m="trip">${ic('plane',22)}<span>${T("✈️ 旅行")}</span></button><button class="newb" data-act="newTrip" data-m="life">${ic('home',22)}<span>${T("🏠 日常")}</span></button><button class="newb" data-act="newTrip" data-m="biz">${ic('store',22)}<span>${T("🏪 生意")}</span></button></div>
@@ -1224,7 +1259,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=57;
+const APP_VER=58;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2555,27 +2590,30 @@ function sellCard(t){if(!BIZ(t))return'';const ps=t.products||[];if(!ps.length)r
    <div class="mut small" style="margin:12px 2px 4px">${T("下次大概准备（最近 {0} 次平均，多备一成）",last.length)}</div>
    <div class="chips" style="flex-wrap:wrap">${rows.map(r=>`<span class="chip">${esc(r.p.name)} ${r.prep}${esc(r.p.unit||T("份"))}</span>`).join('')}</div></div>`}
 /* ================= 首页「今天」：把所有账本今天要注意的事放在一起，点一下跳过去 ================= */
-function todayCard(){const ids=S.order.filter(id=>S.trips[id]),rows=[],d=today();
+function todayCard(side,only){const ids=only?[only]:S.order.filter(id=>S.trips[id]),rows=[],d=today(),H=side==='home',M=!H;
   const row=(id,tab,fs,icon,text,sub,cls='')=>`<div class="mrow tdrow" data-act="goTo" data-id="${id}" data-t="${tab}" data-fs="${fs||''}"><span class="pc-ic" style="width:32px;height:32px">${ic(icon,16)}</span><div class="n">${text}${sub?`<div class="mut small">${sub}</div>`:''}</div><span class="${cls||'mut'}">›</span></div>`;
   const multi=ids.filter(id=>LIFE(S.trips[id])||BIZ(S.trips[id])).length>1,nm=t=>multi?` <span class="mut small">· ${esc(t.name)}</span>`:'';
   for(const id of ids){const t=S.trips[id];
-    if(LIFE(t)){const sp=live(t).filter(e=>e.type!=='payment'&&!e.income&&e.date===d).reduce((a,e)=>a+baseTotal(e,t),0),b=budOf(t);
+    if(LIFE(t)&&M){const sp=live(t).filter(e=>e.type!=='payment'&&!e.income&&e.date===d).reduce((a,e)=>a+baseTotal(e,t),0),b=budOf(t);
       const left=b&&b.total?b.total-monTot(t,thisMonth()):null;
       rows.push(row(id,'list','','receipt',`${T("今天花了 {0}",fB(sp,t))}${nm(t)}`,left==null?T("这个月 {0}",fB(monTot(t,thisMonth()),t)):left<0?T("这个月预算超支 {0}",fB(-left,t)):T("这个月预算还剩 {0} · 每天大约 {1}",fB(left,t),fB(Math.floor(left/Math.max(1,daysInMon(thisMonth())-+d.slice(8)+1)),t)),left!=null&&left<0?'neg':''));
-      const soon=soonItems(t);if(soon.length){const r=recipeIdeas(t)[0];rows.push(row(id,'fridge','fridge','fridge',`${T("冰箱：{0} 快到期",soon.slice(0,3).map(x=>esc(x.name)).join('、'))}${soon.length>3?T(" 等 {0} 样",soon.length):''}`,r?T("今天可以煮：{0}",esc(r.name)):'','neg'))}
       for(const x of dueBills(t))rows.push(row(id,'list','','bolt',`${esc(x.name)} · ${fB(x.amt,t)}`,billWhen(x),billDays(x)<0?'neg':''));
+      for(const x of debts(t)){const n=debtDays(x);if(n!=null&&n<=3)rows.push(row(id,'stats','','card',`${debtIc(x)} ${esc(x.name)}${x.pay?' · '+fB(x.pay,t):''}`,n<0?T("过了 {0} 天还没还",-n):n===0?T("今天要还"):T("{0} 天后要还",n),'neg'))}
+      for(const g of goals(t).slice(0,2)){const s=goalSaved(t,g);if(s<g.target)rows.push(row(id,'stats','','star',`${esc(g.name)} · ${Math.round(s/g.target*100)}%`,T("还差 {0}",fB(g.target-s,t))))}}
+    if(LIFE(t)&&H){
+      const soon=soonItems(t);if(soon.length){const r=recipeIdeas(t)[0];rows.push(row(id,'fridge','fridge','fridge',`${T("冰箱：{0} 快到期",soon.slice(0,3).map(x=>esc(x.name)).join('、'))}${soon.length>3?T(" 等 {0} 样",soon.length):''}`,r?T("今天可以煮：{0}",esc(r.name)):'','neg'))}
       for(const x of things(t).filter(x=>{const w=wtyDays(x);return w!=null&&w>=0&&w<=30}))rows.push(row(id,'fridge','things','tool',T("{0} 保修剩 {1} 天",esc(x.name),wtyDays(x)),''));
       {const nowT=new Date().toTimeString().slice(0,5),late=medToday(t).filter(m=>!m.done&&m.tm<=nowT);if(late.length)rows.push(row(id,'fridge','fam','pill',`💊 ${T("还没吃药：{0}",late.slice(0,2).map(m=>esc(pname(t,m.x.who))+' '+esc(m.x.name)).join('、'))}`,late.map(m=>m.tm).slice(0,3).join(' · '),'neg'))}
       for(const k of kids(t)){const v=nextVax(k);if(v&&v.due<=addDays(today(),7))rows.push(row(id,'fridge','fam','heart',`💉 ${esc(k.name)}：${esc(v.n)}`,v.due<today()?T("该打了"):whenTxt(v.due),'neg'))}
-      for(const x of debts(t)){const n=debtDays(x);if(n!=null&&n<=3)rows.push(row(id,'stats','','card',`${debtIc(x)} ${esc(x.name)}${x.pay?' · '+fB(x.pay,t):''}`,n<0?T("过了 {0} 天还没还",-n):n===0?T("今天要还"):T("{0} 天后要还",n),'neg'))}
       for(const u of upcoming(t,7).filter(u=>u.type==='car'||u.n<=3))rows.push(row(id,'fridge','cal','clock',`${u.ic} ${esc(u.name)}${u.sub?' · '+u.sub:''}`,whenTxt(u.d),u.n<=1?'neg':''));
-      {const me=S.me[id];for(const x of chores(t))if(choreWho(x)===me&&!choreDone(x))rows.push(row(id,'fridge','cal','check',`${x.icon||'🧹'} ${T("今天轮到你：{0}",esc(x.name))}`,''))}
-      for(const g of goals(t).slice(0,2)){const s=goalSaved(t,g);if(s<g.target)rows.push(row(id,'stats','','star',`${esc(g.name)} · ${Math.round(s/g.target*100)}%`,T("还差 {0}",fB(g.target-s,t))))}}
-    if(BIZ(t)){const inc=live(t).filter(e=>e.income&&e.date===d).reduce((a,e)=>a+baseTotal(e,t),0),c=ctrOf(t),n=Object.values(c.n).reduce((a,v)=>a+v,0);
+      {const me=S.me[id];for(const x of chores(t))if(choreWho(x)===me&&!choreDone(x))rows.push(row(id,'fridge','cal','check',`${x.icon||'🧹'} ${T("今天轮到你：{0}",esc(x.name))}`,''))}}
+    if(BIZ(t)&&M){const inc=live(t).filter(e=>e.income&&e.date===d).reduce((a,e)=>a+baseTotal(e,t),0),c=ctrOf(t),n=Object.values(c.n).reduce((a,v)=>a+v,0);
       if(inc||n)rows.push(row(id,'list','','store',`${T("今天营业额 {0}",fB(inc,t))}${nm(t)}`,n?T("开档计数：已卖 {0} 份",n):'','pos'))}}
-  if(!rows.length)return'';
+  if(!rows.length)return H?`<div class="card today"><h3>${T("今天")}</h3><p class="mut small" style="margin:4px 2px 0">${T("家里今天没什么要做的 ☕")}</p></div>`:'';
   return `<div class="card today"><h3>${T("今天")} <span class="mut small" style="font-weight:500">· ${new Intl.DateTimeFormat(LOC,{month:'long',day:'numeric',weekday:'short'}).format(new Date())}</span></h3>${rows.slice(0,8).join('')}</div>`}
-Object.assign(ACT,{goTo(el){S.cur=el.dataset.id;view={tab:el.dataset.t||'list',q:'',cat:'',fs:el.dataset.fs||undefined};animNext=true;persist();render();scrollTo(0,0);refreshCurrent();if(!S.me[S.cur])openWho()}});
+Object.assign(ACT,{side(el){S.prefs.side=el.dataset.v;persist();if(el.dataset.open){S.cur=el.dataset.open;view={tab:'stats',q:'',cat:''};render();scrollTo(0,0);refreshCurrent();return}render();scrollTo(0,0);buzz(6)},
+  homePick(el){S.prefs.homeId=el.dataset.id;persist();render()},
+  goTo(el){S.cur=el.dataset.id;view={tab:el.dataset.t||'list',q:'',cat:'',fs:el.dataset.fs||undefined};animNext=true;persist();render();scrollTo(0,0);refreshCurrent();if(!S.me[S.cur])openWho()}});
 /* ================= 订阅检测：从记录里找出每月固定扣钱的东西（Netflix、Spotify、健身房……） ================= */
 const SUBRE=/netflix|spotify|youtube|disney|hotstar|viu|iqiyi|apple\.com|icloud|apple music|apple one|google (?:one|storage|play)|chatgpt|openai|claude|anthropic|microsoft|office 365|xbox|playstation plus|ps plus|nintendo|adobe|canva|notion|dropbox|amazon prime|prime video|astro|unifi tv|gym|fitness|anytime|celebrity fitness|jetts|klcc club|grabunlimited|foodpanda pro|pandapro|shopee vip|lazada vip|tng goplus|subscription|langganan|订阅|会员/i;
 function subscriptions(t){if(!LIFE(t))return[];const ign=new Set(t.subIgnore||[]),billN=bills(t).map(b=>normM(b.name)),gen=genTitles(),by=new Map();
