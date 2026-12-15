@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#f6f7f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="合账">
+<meta name="apple-mobile-web-app-title" content="管家">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>合账 · 一起记账</title>
+<title>管家 Guanjia · 钱和家都管好</title>
 <style>
 :root{--pri:#2f6b5a;--pri2:#6f957f;--bg:var(--tbg,#eef2ee);--card:#ffffff;--ink:color-mix(in srgb,var(--pri) 28%,#141614);--mut:color-mix(in srgb,var(--pri) 32%,#6a6e6c);--line:color-mix(in srgb,var(--pri) 15%,var(--bg));--chip:color-mix(in srgb,var(--pri) 8%,var(--bg));--soft:color-mix(in srgb,var(--pri) 15%,#ffffff);--acc:var(--pri);--pos:#2f7d55;--neg:#c8643b;--display:"ZCOOL KuaiLe","PingFang SC","Hiragino Sans GB",sans-serif;--r:20px;--sh:0 1px 2px rgba(31,42,39,.04),0 4px 16px rgba(31,42,39,.06)}
 @media (prefers-color-scheme:dark){:root{--bg:color-mix(in srgb,var(--pri) 16%,#0d0f0e);--card:color-mix(in srgb,var(--pri) 14%,#181a19);--ink:color-mix(in srgb,var(--pri2) 12%,#eef1ef);--mut:color-mix(in srgb,var(--pri2) 35%,#8f9592);--line:color-mix(in srgb,var(--pri) 25%,#2a2d2b);--chip:color-mix(in srgb,var(--pri) 20%,#202321);--soft:color-mix(in srgb,var(--pri) 32%,#1a1d1b);--acc:color-mix(in srgb,var(--pri2) 75%,#ffffff);--pos:#7cc4a8;--neg:#e9a25f;--sh:none;color-scheme:dark}}
@@ -357,6 +357,12 @@ html.big .catchips .chip svg{width:24px;height:24px}
 .htile small.neg{color:var(--neg)}
 .tog{flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;transition:.2s}.tog i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
 .tog.on{background:var(--pri)}.tog.on i{left:21px}
+.wel{min-height:100vh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 18px 28px;max-width:560px;margin:0 auto}
+.wel h1{font-size:28px;margin:18px 0 4px}.wel .lead{color:var(--mut);font-size:16px;margin:0 0 18px}
+.welb{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 10px;box-shadow:var(--sh);cursor:pointer;color:var(--ink);font:inherit}
+.welb .e{font-size:34px;flex:none;width:48px;text-align:center}.welb b{display:block;font-size:17px}.welb small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px;line-height:1.35}
+.tips{background:color-mix(in srgb,var(--pri) 9%,var(--card));border-color:color-mix(in srgb,var(--pri) 25%,transparent)}
+.tips ol{margin:6px 0 0;padding-left:20px}.tips li{margin:6px 0;line-height:1.4}
 </style>
 </head>
 <body>
@@ -365,7 +371,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=28"></script>
+<script src="i18n.js?v=29"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -392,7 +398,7 @@ const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slic
 const now=()=>Date.now();
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const KEY='lvzhang.v1'; // 旧名字留着：改了会让大家手机里的数据读不到
-const APP_NAME=T("合账");
+const APP_NAME=T("管家");
 
 const CATS=[['food','🍜',T("餐饮")],['transport','🚕',T("交通")],['stay','🏨',T("住宿")],['ticket','🎫',T("门票")],['shop','🛍️',T("购物")],['fun','🎉',T("娱乐")],['grocery','🛒',T("超市")],['drink','🧋',T("饮品")],['other','📌',T("其他")]];
 const CATCOL={food:'#f97316',transport:'#3b82f6',stay:'#8b5cf6',ticket:'#ec4899',shop:'#eab308',fun:'#14b8a6',grocery:'#22c55e',drink:'#a16207',other:'#64748b'};
@@ -849,7 +855,7 @@ function homeSideView(){const L=S.order.filter(id=>LIFE(S.trips[id])),id=homeBoo
       ${inc?r(null,`💵 ${T("家里的收入")}`,'+'+fB(inc,t),'pos'):''}
       <div class="mrow" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span class="n"><b>${left<0?T("这个月多花了"):T("这个月剩下")}</b></span><b class="${left<0?'neg':'pos'}" style="font-size:18px">${fB(Math.abs(left),t)}</b></div></div>`})()}
   </main>`}
-function homeView(){if(sideOf()==='home')return homeSideView();
+function homeView(){if(!S.order.some(id=>S.trips[id])&&!S.prefs.onboarded)return welcomeView();if(sideOf()==='home')return homeSideView();
   const ids=S.order.filter(id=>S.trips[id]),th=theme();
   const cards=ids.map(id=>{const t=S.trips[id],me=S.me[id];
     const total=live(t).filter(e=>e.type!=='payment').reduce((a,e)=>a+baseTotal(e,t),0);
@@ -885,7 +891,7 @@ function _tripView(t){
   if(me&&life&&solo)meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}</span><b>${td?`${T("今天花了")} `+fB(td,t):T("今天还没花钱 👍")}</b></div>`;
   else if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${T("{0}{1}（我）",av(t,me),esc(mname(t,me)))}</span><b>${biz?(()=>{const h=funds(t).held[me]||0;return h<0?`${T("你自己垫了")} `+fB(-h,t):`${T("你手上资金")} `+fB(h,t)})():b>0?`${T("别人欠你")} `+fB(b,t)+' 💰':b<0?`${T("你欠别人")} `+fB(-b,t):T("已结清 ✓")}</b></div>`}
   const who=(t.cloud&&t.authErr?`<div class="banner" data-act="reauth" style="cursor:pointer">${T("🔒 需要")}<b>${T("重新输入房间密码")}</b>${T("才能继续同步（可能有人改了密码）›")}</div>`:'')+(me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>${T("先选一下你是谁")}</b>${T("，才能记账和还钱 ›")}</div>`);
-  const body={list:t=>withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+(LIFE(t)?`<button class="btn block rptbtn" data-act="yearReview">📈 ${T("年度总结")}</button>`:'')+(BIZ(t)?`<button class="btn block rptbtn" data-act="yearRpt">${ic('receipt',18)} ${T("年度报表 · 报税用")}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
+  const body={list:t=>tipsCard(t)+withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+(LIFE(t)?`<button class="btn block rptbtn" data-act="yearReview">📈 ${T("年度总结")}</button>`:'')+(BIZ(t)?`<button class="btn block rptbtn" data-act="yearRpt">${ic('receipt',18)} ${T("年度报表 · 报税用")}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
   const un=unreadCount(t);
   const nav=biz?[['list','receipt',T("流水")],['bal','swap',T("分账")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]]:life?[['list','receipt',T("账单")],['fridge','home',T("家里")],null,...(solo?[]:[['bal','swap',T("结余")]]),['stats','chart',T("统计")],['set','sliders',T("设置")]]:[['list','receipt',T("账单")],['bal','swap',T("结余")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]];
   return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
@@ -1270,7 +1276,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=60;
+const APP_VER=61;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2690,7 +2696,7 @@ Object.assign(ACT,{
      <tr class="tot"><td>${T("合计")}</td><td>${d.days}</td><td>${plain(d.tot.inc,t.base)}</td><td>${plain(d.tot.cost,t.base)}</td><td>${plain(d.tot.profit,t.base)}</td></tr></table>
      <h2>${T("成本按类别")}</h2><table>${Object.entries(d.byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<tr><td>${cat(c)[2]}</td><td>${plain(v,t.base)}</td></tr>`).join('')}</table>
      ${d.cap.length?`<h2>${T("本金 / 设备（不算成本）")}</h2><table>${d.cap.map(c=>`<tr><td>${c.date}</td><td>${esc(c.title)}</td><td>${plain(c.amt,t.base)}</td></tr>`).join('')}</table>`:''}
-     <p class="ft">${T("金额单位：{0}。由合账生成于 {1}。",t.base,today())}</p>`;
+     <p class="ft">${T("金额单位：{0}。由管家生成于 {1}。",t.base,today())}</p>`;
     const old=document.title;document.title=`${t.name}-${d.y}`;setTimeout(()=>{window.print();document.title=old},50)},
 });
 /* ================= 快速分账：不用开账本，拍账单 → 几个人 → 每人多少 → 发到 WhatsApp ================= */
@@ -3194,6 +3200,26 @@ Object.assign(ACT,{
 });
 document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset.vaxd&&el.dataset.kid){const t=trip(),k=kids(t).find(i=>i.id===el.dataset.kid);if(!k||!el.value)return;const c=el.dataset.vaxd;
   if(c[0]==='x'){const v=k.vaxCustom[+c.slice(1)];if(v)v.date=el.value}else k.vaxDate={...(k.vaxDate||{}),[c]:el.value};k.updatedAt=now();save();openVax(k.id)}});
+/* ================= 第一次打开：问一句想用来做什么，只帮他开那一样 ================= */
+function welcomeView(){return `<div class="wel"><div style="display:flex;justify-content:space-between;align-items:center"><img src="icon.svg" alt="" width="52" height="52" style="border-radius:14px"><div style="display:flex;gap:6px;align-items:center"><button class="icon bigtog ${S.prefs.big?'on':''}" data-act="toggleBig" aria-label="${T("大字模式")}">Aa</button>${langSwitch()}</div></div>
+  <h1>${T("欢迎来到{0} 👋",APP_NAME)}</h1><p class="lead">${T("钱和家里的事，一个 app 管好。你想先用来做什么？")}</p>
+  <button class="welb" data-act="welGo" data-g="life"><span class="e">🏠</span><span><b>${T("管好家里")}</b><small>${T("每月花多少、预算、账单，还有冰箱、家务、吃药、孩子")}</small></span></button>
+  <button class="welb" data-act="welGo" data-g="trip"><span class="e">✈️</span><span><b>${T("和朋友旅行分账")}</b><small>${T("谁付了钱、谁欠谁，回来一键算清楚")}</small></span></button>
+  <button class="welb" data-act="welGo" data-g="biz"><span class="e">🏪</span><span><b>${T("摆摊 / 小生意")}</b><small>${T("本金、营业额、利润、伙伴分红")}</small></span></button>
+  <button class="welb" data-act="welGo" data-g="qs"><span class="e">🍽️</span><span><b>${T("吃饭临时分一下")}</b><small>${T("拍账单，马上算出每个人给多少，不用开账本")}</small></span></button>
+  <button class="welb" data-act="welGo" data-g="join"><span class="e">🔑</span><span><b>${T("朋友 / 家人给了我房间码")}</b><small>${T("加入他们已经建好的账本")}</small></span></button>
+  <button class="btn ghost" data-act="welGo" data-g="skip" style="margin-top:6px">${T("先随便看看")}</button>
+  <p class="mut small" style="text-align:center;margin-top:auto;padding-top:16px">${T("不用注册，打开就能用。")} · <a href="privacy.html" style="color:inherit">${T("隐私")}</a></p></div>`}
+const TIPS={life:[T("按下面的 ＋ 记一笔花费，或者按「扫收据」拍照"),T("最上面切换到 🏠 家：冰箱、日历、家人、车子都在那里"),T("在「设置」可以邀请家人，也可以开 WhatsApp 记账")],
+  trip:[T("按 ＋ 记一笔，选谁付的钱、要分给谁"),T("在「设置」把房间码发给朋友，大家一起记"),T("回来后去「结余」，看谁该转多少给谁")],
+  biz:[T("先记本金：每个伙伴拿出多少钱"),T("每天收档记营业额，按 🎤 说一句也可以"),T("「统计」看利润，「结余」看怎么分红")]};
+function tipsCard(t){const m=LIFE(t)?'life':BIZ(t)?'biz':'trip';if(S.prefs.onboarded!==1||(S.prefs.tips||{})[m]||live(t).length>8)return'';
+  return `<div class="card tips"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">👋 ${T("开始用")}</h3><button class="xbtn" data-act="tipsOff" data-m="${m}" aria-label="${T("关闭")}">×</button></div><ol>${TIPS[m].map(x=>`<li>${x}</li>`).join('')}</ol></div>`}
+Object.assign(ACT,{
+  welGo(el){const g=el.dataset.g;S.prefs.onboarded=1;if(g==='life'){S.prefs.side='home'}else if(g!=='skip'&&g!=='join'&&g!=='qs')S.prefs.side='money';persist();render();
+    if(g==='qs')ACT.quickSplit();else if(g==='join')openJoin();else if(g!=='skip')openNewTrip({dataset:{m:g}})},
+  tipsOff(el){S.prefs.tips={...(S.prefs.tips||{}),[el.dataset.m]:1};persist();render()},
+});
 /* ================= WhatsApp 记账：在 WhatsApp 发「午餐 12」就记进这个账本 ================= */
 let waSt={},waTm=0;
 function waCard(t){if(!LIFE(t)&&!BIZ(t))return'';const me=S.me[t.id],st=waSt[t.id];
@@ -3210,7 +3236,7 @@ function waCard(t){if(!LIFE(t)&&!BIZ(t))return'';const me=S.me[t.id],st=waSt[t.i
      <p class="mut small" style="margin:8px 2px 0">${T("发完之后回「帮助」可以看用法；回「删除」撤销上一笔。")}</p>`
     :`<label class="fld"><span>${T("你的 WhatsApp 号码（机器人回复你用）")}</span><input id="wa-phone" inputmode="tel" placeholder="012-345 6789" value="${esc(localStorage.getItem('lvzhang.waphone')||'')}"></label>
      <button class="btn ${st.linked?'':'primary'} block" data-act="waLink">${st.linked?T("再连接一个号码"):T("连接 WhatsApp（记在 {0} 名下）",esc(mname(t,me)))}</button>`}
-   ${num?`<a class="btn block" style="margin-top:8px" href="${fnUrl()}?op=vcf" target="_blank" rel="noopener">${T("📇 存进通讯录（显示成「合账 hezhang」）")}</a>`:''}
+   ${num?`<a class="btn block" style="margin-top:8px" href="${fnUrl()}?op=vcf" target="_blank" rel="noopener">${T("📇 存进通讯录（显示成「管家 Guanjia」）")}</a>`:''}
    ${st.linked?`<button class="btn sm ghost" data-act="waOff" style="margin-top:8px;color:var(--neg)">${T("取消连接")}</button>`:''}</div>`}
 async function waStat(t){try{waSt[t.id]=await api('wastat',{trip_id:t.id,token:await ensureToken(t.id),member:S.me[t.id]})}catch(e){waSt[t.id]={ready:false}}if(view.tab==='set'&&S.cur===t.id)render()}
 Object.assign(ACT,{

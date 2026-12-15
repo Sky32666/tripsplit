@@ -1,6 +1,6 @@
 {
-  "name": "合账 · 一起记账",
-  "short_name": "合账",
+  "name": "管家 Guanjia",
+  "short_name": "管家",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

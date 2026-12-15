@@ -1,4 +1,4 @@
-// 合账 · 服务器函数（在 Supabase 里叫 hyper-function）
+// 管家 · 服务器函数（在 Supabase 里叫 hyper-function）
 // 数据库表已经锁上，前端的公开 key 碰不到；所有读写都经过这里，先检查房间钥匙或密码。
 //   create / join / setpw      —— 建房间、用房间码+密码加入（输错太多次会暂时锁住）、改密码
 //   pull / push                —— 读写账单（要房间钥匙）
@@ -116,7 +116,7 @@ async function hook(req: Request, url: URL) {
 const WA_VER = Deno.env.get("WA_VER") ?? "v27.0";
 const waLang = (s: string) => /[一-鿿]/.test(s) ? "zh" : /\b(makan|minyak|beli|bayar|semalam|padam|tolong|kedai|barang|tambang)\b/i.test(s) ? "ms" : "en";
 const WT: Record<string, Record<string, string>> = {
-  zh: { help: "发「项目 金额」就会记下来，例如：\n午餐 12\ngrab 15.50\n昨天 菜市场 38\n一条信息可以写好几行。\n\n回「删除」撤销上一笔。\n\n📷 也可以直接发账单照片，打开 App 确认金额。\n连着好几个账本：发「切换」换账本，或在前面加账本名字，例如「摆摊 面粉 30」。", linked: "✅ 已连接「{0}」。现在发「午餐 12」试试看。", badcode: "这个连接码不对或已经过期。请在 App 的设置里重新按「连接 WhatsApp」。", notlinked: "还没连接账本。在合账 App → 账本 → 设置 → WhatsApp 记账，按「连接」，再把连接码发过来。", saved: "✓ 记好了", today: "今天一共 {0}", undo: "↩︎ 已删除：{0}", nothing: "没有可以删除的。", noamt: "看不懂金额 🙏 例如：午餐 12", income: "收入", yest: "昨天" },
+  zh: { help: "发「项目 金额」就会记下来，例如：\n午餐 12\ngrab 15.50\n昨天 菜市场 38\n一条信息可以写好几行。\n\n回「删除」撤销上一笔。\n\n📷 也可以直接发账单照片，打开 App 确认金额。\n连着好几个账本：发「切换」换账本，或在前面加账本名字，例如「摆摊 面粉 30」。", linked: "✅ 已连接「{0}」。现在发「午餐 12」试试看。", badcode: "这个连接码不对或已经过期。请在 App 的设置里重新按「连接 WhatsApp」。", notlinked: "还没连接账本。在管家 App → 账本 → 设置 → WhatsApp 记账，按「连接」，再把连接码发过来。", saved: "✓ 记好了", today: "今天一共 {0}", undo: "↩︎ 已删除：{0}", nothing: "没有可以删除的。", noamt: "看不懂金额 🙏 例如：午餐 12", income: "收入", yest: "昨天" },
   en: { help: "Send \"item amount\" to record it, e.g.\nlunch 12\ngrab 15.50\nyesterday groceries 38\nYou can put several lines in one message.\n\nReply \"undo\" to remove the last one.\n\n📷 You can also send a photo of the bill, then confirm the amount in the app.\nSeveral books linked: send \"switch\" to change book, or start with the book name, e.g. \"stall flour 30\".", linked: "✅ Linked to \"{0}\". Try sending \"lunch 12\".", badcode: "That link code is wrong or expired. Tap \"Connect WhatsApp\" in the app settings again.", notlinked: "Not linked yet. In the app: book → Settings → WhatsApp, tap Connect and send the code here.", saved: "✓ Saved", today: "Today so far {0}", undo: "↩︎ Removed: {0}", nothing: "Nothing to undo.", noamt: "Couldn't find an amount 🙏 e.g. lunch 12", income: "income", yest: "yesterday" },
   ms: { help: "Hantar \"barang jumlah\" untuk rekod, cth.\nmakan tengah hari 12\ngrab 15.50\nsemalam pasar 38\nBoleh tulis beberapa baris dalam satu mesej.\n\nBalas \"padam\" untuk buang yang terakhir.\n\n📷 Anda juga boleh hantar gambar bil, kemudian sahkan jumlah dalam app.\nBanyak buku disambung: hantar \"tukar\" untuk tukar buku, atau mulakan dengan nama buku, cth. \"gerai tepung 30\".", linked: "✅ Disambung ke \"{0}\". Cuba hantar \"makan 12\".", badcode: "Kod sambungan salah atau tamat tempoh. Tekan \"Sambung WhatsApp\" dalam tetapan app sekali lagi.", notlinked: "Belum disambung. Dalam app: buku → Tetapan → WhatsApp, tekan Sambung dan hantar kod ke sini.", saved: "✓ Disimpan", today: "Jumlah hari ini {0}", undo: "↩︎ Dipadam: {0}", nothing: "Tiada untuk dipadam.", noamt: "Tak jumpa jumlah 🙏 cth. makan 12", income: "pendapatan", yest: "semalam" },
 };
@@ -200,7 +200,7 @@ async function wa(req: Request, url: URL) {
 // 一个 WhatsApp 可以连好几个账本：ts_wa 每个（号码, 账本）一行；ts_wa_cur 记「现在用的账本」、上一次记的几笔（撤销用）、切换清单
 type WaCur = { phone_hash: string; trip_id: string | null; last_ids: string[] | null; pick: string[] | null; pick_at: number | null; last_in?: number | null; phone_id?: string | null; ask_trip?: string | null; ask_at?: number | null };
 const WX: Record<string, Record<string, string>> = {
-  zh: { list: "你连着这些账本，回数字切换：", now: "现在记进「{0}」", tip: "\n\n临时记进别的账本：在前面加账本名字，例如「{0} 午餐 12」", into: "（{0}）", photo: "📷 收到照片，已放进「{0}」。打开合账 App 确认一下金额就记好了。", photoBig: "照片太大了，请截图或换一张小一点的。", linkedMore: "你现在连着 {0} 个账本，发「切换」可以换。" },
+  zh: { list: "你连着这些账本，回数字切换：", now: "现在记进「{0}」", tip: "\n\n临时记进别的账本：在前面加账本名字，例如「{0} 午餐 12」", into: "（{0}）", photo: "📷 收到照片，已放进「{0}」。打开管家 App 确认一下金额就记好了。", photoBig: "照片太大了，请截图或换一张小一点的。", linkedMore: "你现在连着 {0} 个账本，发「切换」可以换。" },
   en: { list: "Your linked books. Reply with a number to switch:", now: "Now recording into \"{0}\"", tip: "\n\nTo record into another book just once, start with its name, e.g. \"{0} lunch 12\"", into: " ({0})", photo: "📷 Photo received and saved to \"{0}\". Open the app to confirm the amount.", photoBig: "That photo is too large. Please send a screenshot or a smaller photo.", linkedMore: "You have {0} books linked. Send \"switch\" to change." },
   ms: { list: "Buku yang disambung. Balas dengan nombor untuk tukar:", now: "Kini merekod ke \"{0}\"", tip: "\n\nUntuk rekod ke buku lain sekali sahaja, mulakan dengan namanya, cth. \"{0} makan 12\"", into: " ({0})", photo: "📷 Gambar diterima dan disimpan ke \"{0}\". Buka app untuk sahkan jumlah.", photoBig: "Gambar terlalu besar. Sila hantar tangkapan skrin atau gambar lebih kecil.", linkedMore: "Anda ada {0} buku disambung. Hantar \"tukar\" untuk tukar." },
 };
@@ -239,7 +239,7 @@ async function waSummary(l: WaLink, lang: string, shift: number) {
       if (e.income) inc += v; else { out += v; const c = String(e.category ?? "other"); cat[c] = (cat[c] ?? 0) + v; } }
     return { inc, out, cat }; };
   const a = agg(m), p = agg(pm), money = (v: number) => `${cur === "MYR" ? "RM" : cur + " "}${(v / 100).toFixed(2)}`;
-  const head = X.t(l.tpl.name || "合账", m);
+  const head = X.t(l.tpl.name || "管家", m);
   if (!a.inc && !a.out) return `${head}\n${X.none}`;
   if (l.tpl.biz) return `${head}\n${X.inc} ${money(a.inc)}\n${X.cost} ${money(a.out)}\n${X.profit} ${money(a.inc - a.out)}`;
   const top = Object.entries(a.cat).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c, v]) => `${lang === "zh" ? WCN[c] ?? c : c} ${money(v)}`).join("、");
@@ -275,7 +275,7 @@ async function waHandle(phoneId: string, sender: string, text: string, msgId: st
     await waSetCur(ph, { ask_trip: null });
   }
   from = main.tpl?.reply || links.find((l) => l.tpl?.reply)?.tpl.reply || from; // 测试号码只能回复允许名单里的电话号码
-  const many = links.length > 1, nm = (l: WaLink) => l.tpl?.name || "合账";
+  const many = links.length > 1, nm = (l: WaLink) => l.tpl?.name || "管家";
   // 切换账本
   if (/^(切换|换账本|账本|switch|books?|tukar|buku)$/i.test(text)) {
     await waSetCur(ph, { trip_id: main.trip_id, pick: links.map((l) => l.trip_id), pick_at: now() });
@@ -371,12 +371,12 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const reqUrl = new URL(req.url);
   if (reqUrl.searchParams.get("op") === "wa") return wa(req, reqUrl);
-  // 联系人卡片：手机存了之后，WhatsApp 里显示「合账 hezhang」而不是 +1 555…
+  // 联系人卡片：手机存了之后，WhatsApp 里显示「管家 Guanjia」而不是 +1 555…
   if (reqUrl.searchParams.get("op") === "vcf") {
     const num = (Deno.env.get("WA_NUMBER") ?? "").replace(/[^\d+]/g, "");
     if (!num) return new Response("not ready", { status: 404 });
-    const v = ["BEGIN:VCARD", "VERSION:3.0", "N:hezhang;合账;;;", "FN:合账 hezhang", "ORG:合账", `TEL;TYPE=CELL:${num.startsWith("+") ? num : "+" + num}`, "NOTE:WhatsApp 记账：发「帮助」看用法", "END:VCARD", ""].join("\r\n");
-    return new Response(v, { headers: { "content-type": "text/vcard; charset=utf-8", "content-disposition": 'attachment; filename="hezhang.vcf"', "access-control-allow-origin": "*", "cache-control": "public, max-age=3600" } });
+    const v = ["BEGIN:VCARD", "VERSION:3.0", "N:Guanjia;管家;;;", "FN:管家 Guanjia", "ORG:管家", `TEL;TYPE=CELL:${num.startsWith("+") ? num : "+" + num}`, "NOTE:WhatsApp 记账：发「帮助」看用法", "END:VCARD", ""].join("\r\n");
+    return new Response(v, { headers: { "content-type": "text/vcard; charset=utf-8", "content-disposition": 'attachment; filename="guanjia.vcf"', "access-control-allow-origin": "*", "cache-control": "public, max-age=3600" } });
   }
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (reqUrl.searchParams.get("op") === "hook") return hook(req, reqUrl);
