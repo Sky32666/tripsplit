@@ -2,6 +2,9 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"回来了？还有 {0} 笔没还，记得结算哦 🧾":"Back home? {0} payments still owed — remember to settle up 🧾",
+"旅行结束了？还有 {0} 笔要还，一键发结算 ›":"Trip over? {0} payments still owed — send the settle-up in one tap ›",
+"回来了 · 待结算":"Back home · to settle",
 "🔍 搜或记：午餐 12":"🔍 Search or log: lunch 12",
 "小管":"Kuan",
 "今天还没打卡，点我一下 👋":"Haven't checked in today — tap me 👋",
@@ -2110,6 +2113,9 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"回来了？还有 {0} 笔没还，记得结算哦 🧾":"Sudah pulang? Ada {0} bayaran belum selesai — jangan lupa selesaikan 🧾",
+"旅行结束了？还有 {0} 笔要还，一键发结算 ›":"Percutian tamat? Ada {0} bayaran belum selesai — hantar penyelesaian sekali tekan ›",
+"回来了 · 待结算":"Sudah pulang · belum selesai",
 "🔍 搜或记：午餐 12":"🔍 Cari / rekod: makan 12",
 "小管":"Kuan",
 "今天还没打卡，点我一下 👋":"Belum daftar masuk hari ini — tekan saya 👋",

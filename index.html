@@ -443,7 +443,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=46"></script>
+<script src="i18n.js?v=47"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -974,7 +974,7 @@ function _tripView(t){
   const first=tripStart(t),dn=first?dayDiff(first,today())+1:0;
   const biz=BIZ(t),bs=biz?bizSum(t):null;
   const life=LIFE(t),solo=activeM(t).length<2,mt=life?monTot(t,thisMonth()):0,td=life?live(t).filter(e=>e.type!=='payment'&&e.date===today()).reduce((a,e)=>a+baseTotal(e,t),0):0;
-  const dayLbl=life?`${MON(new Date().getMonth()+1)}`:biz?(first&&dayDiff(first,today())>=0?`${T("开张第 {0} 天",dayDiff(first,today())+1)}`:T("准备开张")):!first?T("准备出发 ✈️"):dn>1?`Day ${dn}`:dn===1?T("Day 1 出发啦"):dn===0?T("明天出发 ✈️"):`${T("还有 {0} 天出发",-dn+1)}`;
+  const dayLbl=life?`${MON(new Date().getMonth()+1)}`:biz?(first&&dayDiff(first,today())>=0?`${T("开张第 {0} 天",dayDiff(first,today())+1)}`:T("准备开张")):!first?T("准备出发 ✈️"):tripDone(t)?(tripDone(t).n?T("回来了 · 待结算"):T("已结清 ✓")):dn>1?`Day ${dn}`:dn===1?T("Day 1 出发啦"):dn===0?T("明天出发 ✈️"):`${T("还有 {0} 天出发",-dn+1)}`;
   let meLine='';
   if(me&&life&&solo)meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}</span><b>${td?`${T("今天花了")} `+fB(td,t):T("今天还没花钱 👍")}</b></div>`;
   else if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${T("{0}{1}（我）",av(t,me),esc(mname(t,me)))}</span><b>${biz?(()=>{const h=funds(t).held[me]||0;return h<0?`${T("你自己垫了")} `+fB(-h,t):`${T("你手上资金")} `+fB(h,t)})():b>0?`${T("别人欠你")} `+fB(b,t)+' 💰':b<0?`${T("你欠别人")} `+fB(-b,t):T("已结清 ✓")}</b></div>`}
@@ -985,7 +985,7 @@ function _tripView(t){
   return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
   <button class="icon" data-act="bell" aria-label="${T("动态")}">${ic('bell',20)}${un?`<b class="badge">${un>9?'9+':un}</b>`:''}</button>
   <button class="icon" data-act="invite" title="${T("邀请朋友")}" id="syncdot">${syncIcon(t)}</button></header>
-  <main class="wrap">${who}<div id="pushban"></div>${view.tab==='list'?reportBanner(t):''}${life&&view.tab==='list'?billBanner(t):''}${life&&useOn('home')&&view.tab==='list'&&soonItems(t).length?`<div class="banner" data-act="tab" data-t="fridge" style="cursor:pointer">${T("冰箱有 {0} 样 3 天内到期",soonItems(t).length)} ›</div>`:''}${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">${T("💸 有")} <b>${T("{0} 笔{1}",pendingFor(t,me).length,PAYW(t))}</b>${T("等你确认收到 ›")}</div>`:''}
+  <main class="wrap">${who}<div id="pushban"></div>${view.tab==='list'?reportBanner(t):''}${life&&view.tab==='list'?billBanner(t):''}${view.tab==='list'&&(d=>d&&d.n?`<div class="banner" data-act="goBal" style="cursor:pointer">🏠 ${T("旅行结束了？还有 {0} 笔要还，一键发结算 ›",d.n)}</div>`:'')(tripDone(t))}${life&&useOn('home')&&view.tab==='list'&&soonItems(t).length?`<div class="banner" data-act="tab" data-t="fridge" style="cursor:pointer">${T("冰箱有 {0} 样 3 天内到期",soonItems(t).length)} ›</div>`:''}${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">${T("💸 有")} <b>${T("{0} 笔{1}",pendingFor(t,me).length,PAYW(t))}</b>${T("等你确认收到 ›")}</div>`:''}
   <section class="hero"${view.tab==='fridge'?' style="display:none"':''}>
    <div class="hero-row"><span class="stamp">${ic(biz?'store':life?'home':'plane',14)}${dayLbl}</span><span class="greet">${greeting(t)}</span></div>
    ${biz?`<div class="lbl">${bs.prior?`${T("连之前赚的一共{0}",bs.net<0?T("（亏本了）"):'')}`:`${T("利润{0}",bs.profit<0?T("（目前亏本）"):'')}`}</div>
@@ -1413,7 +1413,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=82;
+const APP_VER=83;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2489,6 +2489,7 @@ function petLines(t){const p=petSt(),L=[],m=petMood(t),f=petFood();
   if(!p.ck)return[T("今天还没打卡，点我一下 👋")];
   if(m==='hungry')L.push(T("好饿…今天记一笔，就有饭团喂我 🍙"));if(m==='sleepy')L.push(T("呼…夜深了，早点睡 💤"));if(m==='worried')L.push(T("这个月超出预算了，我们一起省一点 🥺"));
   if(f>0)L.push(T("你有 {0} 个饭团，喂我吧 😋",f));
+  if(t){const d=tripDone(t);if(d&&d.n)L.unshift(T("回来了？还有 {0} 笔没还，记得结算哦 🧾",d.n))}
   if(t&&LIFE(t))for(const b of dueBills(t).slice(0,2))L.push(b.auto?T("{0} {1}会自动扣款哦",b.name,billWhen(b)):T("{0} {1}要付哦",b.name,billWhen(b)));
   if(t)try{for(const[,x]of winsData(t).slice(0,3))L.push(x+' ✨')}catch{}
   if(!L.length)L.push(T("今天也辛苦了 ☺️"),T("记一笔，喂我一个饭团 🍙"),T("有问题可以问我哦 ✨"));return L}
@@ -2527,6 +2528,9 @@ function petSheet(){const t=trip(),p=petSt(),lv=petLvl(),f=petFood(),m=petMood(t
    <p class="mut small" style="margin:8px 4px">${T("每天打卡送 1 个；今天每记一笔多 1 个（每天最多 5 个）。")}</p>
    <div style="display:flex;gap:8px"><button class="btn block" data-act="petRec">＋ ${T("记一笔")}</button><button class="btn block" data-act="aiOpen">✨ ${T("问{0}",petName())}</button></div>
   </div>`)}
+// 旅行：超过 2 天没新账、还有人没还 → 大概回国了，提醒一键结算
+function tripDone(t){if(!TRIPM(t)||activeM(t).length<2)return null;const L=live(t).filter(e=>e.type!=='payment');if(L.length<3)return null;
+  const last=L.map(e=>e.date).sort().at(-1),gap=dayDiff(last,today());if(gap<2)return null;let n=0;try{n=simplify(balances(t)).filter(x=>x.amt>0).length}catch{}return{gap,n}}
 function billWhen(b){const d=billDays(b);return d<0?T("逾期 {0} 天",-d):d===0?T("今天"):d===1?T("明天"):T("{0} 天后",d)}
 function billBanner(t){const L=dueBills(t);if(!L.length)return'';
   return `<div class="card billdue"><div class="mut small" style="margin-bottom:6px">${T("快要付的账单")}</div>${L.map(b=>`<div class="mrow"><span class="pc-ic" style="width:32px;height:32px">${cat(b.cat)[1]}</span><div class="n"><b>${esc(b.name)}</b><div class="small ${billDays(b)<0?'neg':'mut'}">${billWhen(b)} · ${fB(b.amt,t)}</div></div>${b.auto?`<span class="autotag">🔁 ${T("会自动记")}</span>`:`${billUrl(b)?`<a class="btn sm" href="${esc(billUrl(b))}" target="_blank" rel="noopener" data-act="billGo" data-id="${b.id}" style="margin-right:6px">${T("去付 ↗")}</a>`:''}<button class="btn sm primary" data-act="billPay" data-id="${b.id}">${T("已付，记一笔")}</button>`}</div>`).join('')}</div>`}
