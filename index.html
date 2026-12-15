@@ -411,7 +411,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=41"></script>
+<script src="i18n.js?v=42"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -567,7 +567,7 @@ const cloudOn=!devNoCloud&&!!(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&
 let sb=null;try{if(cloudOn)sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{flowType:'pkce',persistSession:true,detectSessionInUrl:true}})}catch(e){console.warn(e)}
 let syncState='ok',flushTimer=null,flushing=false,chan=null,chanKey='';
 function rowsOf(t){
-  const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,products:t.products||[],payQr:t.payQr||null,budgets:t.budgets||null,bills:t.bills||[],subIgnore:t.subIgnore||[],createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
+  const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,products:t.products||[],payQr:t.payQr||null,budgets:t.budgets||null,bills:t.bills||[],subIgnore:t.subIgnore||[],tax:t.tax||{},createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
   t.members.forEach(m=>rows.push({id:m.id,trip_id:t.id,kind:'member',data:m,updated_at:m.updatedAt||0}));
   t.expenses.forEach(e=>rows.push({id:e.id,trip_id:t.id,kind:'expense',data:e,updated_at:e.updatedAt||0}));
   (t.items||[]).forEach(x=>rows.push({id:x.id,trip_id:t.id,kind:'item',data:x,updated_at:x.updatedAt||0}));
@@ -941,7 +941,7 @@ function _tripView(t){
   if(me&&life&&solo)meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${av(t,me)}${esc(mname(t,me))}</span><b>${td?`${T("今天花了")} `+fB(td,t):T("今天还没花钱 👍")}</b></div>`;
   else if(me){const b=balances(t)[me]||0;meLine=`<div class="me"><span data-act="avatar" style="display:flex;align-items:center;gap:6px;cursor:pointer">${T("{0}{1}（我）",av(t,me),esc(mname(t,me)))}</span><b>${biz?(()=>{const h=funds(t).held[me]||0;return h<0?`${T("你自己垫了")} `+fB(-h,t):`${T("你手上资金")} `+fB(h,t)})():b>0?`${T("别人欠你")} `+fB(b,t)+' 💰':b<0?`${T("你欠别人")} `+fB(-b,t):T("已结清 ✓")}</b></div>`}
   const who=(t.cloud&&t.authErr?`<div class="banner" data-act="reauth" style="cursor:pointer">${T("🔒 需要")}<b>${T("重新输入房间密码")}</b>${T("才能继续同步（可能有人改了密码）›")}</div>`:'')+(me?'':`<div class="banner" data-act="who" style="cursor:pointer">👋 <b>${T("先选一下你是谁")}</b>${T("，才能记账和还钱 ›")}</div>`);
-  const body={list:t=>guideCard(t)+withVC(t,listView),bal:t=>withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+(LIFE(t)?`<button class="btn block rptbtn" data-act="yearReview">📈 ${T("年度总结")}</button>`:'')+(BIZ(t)?`<button class="btn block rptbtn" data-act="yearRpt">${ic('receipt',18)} ${T("年度报表 · 报税用")}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
+  const body={list:t=>guideCard(t)+dayCard(t)+withVC(t,listView),bal:t=>kittyCard(t)+withVC(t,_balView),stats:t=>((LIFE(t)||BIZ(t))?`<button class="btn block rptbtn" data-act="report">${ic('chart',18)} ${T("{0}月报",MON(+lastMon().slice(5)))}</button>`:'')+(LIFE(t)?`<button class="btn block rptbtn" data-act="yearReview">📈 ${T("年度总结")}</button>`:'')+(BIZ(t)?`<button class="btn block rptbtn" data-act="yearRpt">${ic('receipt',18)} ${T("年度报表 · 报税用")}</button>`:'')+withVC(t,_statsView),feed:feedView,set:setView,fridge:fridgeTab}[view.tab==='fridge'&&!life?'list':view.tab](t);
   const un=unreadCount(t);
   const nav=biz?[['list','receipt',T("流水")],['bal','swap',T("分账")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]]:life?[['list','receipt',T("账单")],...(useOn('home')?[['fridge','home',T("家里")]]:[]),null,...(solo?[]:[['bal','swap',T("结余")]]),['stats','chart',T("统计")],['set','sliders',T("设置")]]:[['list','receipt',T("账单")],['bal','swap',T("结余")],null,['stats','chart',T("统计")],['set','sliders',T("设置")]];
   return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
@@ -969,7 +969,7 @@ function inboxOf(t){return items(t).filter(x=>x.status==='inbox'&&x.img)}
 function inboxBar(t){const n=inboxOf(t).length;return n?`<button class="inboxbar" data-act="inboxOpen">📷 <b>${T("WhatsApp 收到 {0} 张账单照片",n)}</b><span>${T("点这里确认")} ›</span></button>`:''}
 function listView(t){
   return `${inboxBar(t)}${counterBtn(t)}${bizTools(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜账单、备注、人名")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label><button class="scanbtn micq" data-act="voice">${T("🎤 说话")}</button></div>
-  ${LIFE(t)||BIZ(t)?`<label class="walletbtn adv">${ic('wallet',18)}<span>${BIZ(t)?T("导入 TNG 收款截图"):T("导入电子钱包截图")}</span><span class="mut small">${BIZ(t)?'DuitNow QR ›':'TNG · Grab · Boost ›'}</span><input type="file" accept="image/*" multiple id="wallet-in" hidden></label>`:''}
+  ${LIFE(t)||BIZ(t)?`<label class="walletbtn adv">${ic('wallet',18)}<span>${BIZ(t)?T("导入 TNG 收款截图"):T("导入电子钱包截图 / 银行月结单")}</span><span class="mut small">${BIZ(t)?'DuitNow QR ›':T("TNG · Grab · 银行 PDF ›")}</span><input type="file" accept="image/*,application/pdf,.pdf" multiple id="wallet-in" hidden></label>`:''}
   ${BIZ(t)?`<label class="walletbtn adv"><span class="ic" style="font-size:17px">🧾</span><span>${T("导入 POS 报表")}</span><span class="mut small">CSV · Excel ›</span><input type="file" accept=".csv,.xlsx,.xls,.txt,text/csv" id="posrep-in" hidden></label>`:''}
   <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">${T("全部")}</button>${(BIZ(t)?[['__in','💰',T("收入")],['__out','🧾',T("支出")],...(live(t).some(e=>e.capital)?[['capital','💼',T("投资")]]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:LIFE(t)?LIFE_CATS.filter(c=>live(t).some(e=>e.category===c[0])):CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
   <div id="explist" class="${animNext?'anim':''}">${listItems(t)}</div>`;
@@ -1163,7 +1163,7 @@ function _statsView(t){
     const show=ms.slice(-12),tots=show.map(m=>monTot(t,m)),mx=Math.max(1,...tots),pv=monTot(t,prevMon(mon)),cur=monTot(t,mon);
     monCard=budgetCard(t,mon)+goalsSection(t)+debtsSection(t)+hbCard(t)+`<div class="card"><h3>${T("每月花费")} <span class="mut small" style="font-weight:500">${T("· 点一下看那个月")}</span></h3><div class="days">${show.map((m,i)=>`<div data-act="statMon" data-m="${m}" style="cursor:pointer;${m===mon?'':'opacity:.55'}"><span style="margin-bottom:2px">${Math.round(fromMinor(vB(tots[i],t),vcOf(t)))}</span><i style="height:${tots[i]/mx*100}%"></i><span>${MONS(+m.slice(5))}</span></div>`).join('')}</div>
     ${pv?`<p class="mut small" style="margin:6px 2px 0">${mon===thisMonth()?T("这个月到今天，比上个月整月"):T("{0}比上个月",MON(+mon.slice(5)))}${cur>pv?`${T("多花了")} <b class="neg">${fB(cur-pv,t)}</b>（+${Math.round((cur-pv)/pv*100)}%）`:cur<pv?`${T("少花了")} <b class="pos">${fB(pv-cur,t)}</b>（−${Math.round((pv-cur)/pv*100)}%）`:T("花得一样")}</p>`:''}</div>`;
-    if(!ex.length)return monCard+`<div class="empty"><div class="e">📊</div><p>${T("{0}还没有记录",MON(+mon.slice(5)))}</p></div>`}
+    if(!ex.length)return monCard+`<div class="empty"><div class="e">📊</div><p>${T("{0}还没有记录",MON(+mon.slice(5)))}</p></div>`+subsCard(t)+taxCard(t)}
   if(!ex.length)return `${life?budgetCard(t,thisMonth())+goalsSection(t):''}<div class="empty"><div class="e">📊</div><p>${T("记几笔账之后这里会出现图表")}</p></div>`;
   const byCat={},byDay={},cons={},paid={};let total=0;
   for(const e of ex){const{T,paid:p,owed:o}=baseSplit(e,t);total+=T;byCat[e.category]=(byCat[e.category]||0)+T;byDay[e.date]=(byDay[e.date]||0)+T;
@@ -1182,7 +1182,7 @@ function _statsView(t){
   const dayBars=days.map(([d,v])=>`<div title="${d} ${fB(v,t)}"><span style="margin-bottom:2px">${Math.round(fromMinor(vB(v,t),vcOf(t)))}</span><i style="height:${v/maxD*100}%"></i><span>${+d.slice(5,7)}/${+d.slice(8)}</span></div>`).join('');
   if(life)return `${monCard}<div class="card"><div class="stat4"><div><span class="mut small">${T("{0}花了",MON(+mon.slice(5)))}</span><b>${fB(total,t)}</b></div>${n>1?`<div><span class="mut small">${T("人均")}</span><b>${fB(Math.round(total/n),t)}</b></div>`:''}<div><span class="mut small">${T("日均")}</span><b>${fB(Math.round(total/nd),t)}</b></div><div><span class="mut small">${T("笔数")}</span><b>${T("{0} 笔",ex.length)}</b></div></div></div>
   <div class="card"><h3>${T("钱花在哪")}</h3><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${donut}<div class="legend" style="flex:1;min-width:150px">${legend}</div></div></div>
-  ${merchCard(t,ex)}${subsCard(t)}
+  ${merchCard(t,ex)}${subsCard(t)}${taxCard(t)}
   ${n>1?`<div class="card"><h3>${T("每人消费 vs 垫付")}</h3>${ppl}</div>`:''}
   <div class="card"><h3>${T("{0}每天花费",MON(+mon.slice(5)))}</h3><div class="days">${dayBars}</div></div>`;
   return `<div class="card"><div class="stat4"><div><span class="mut small">${T("总花费")}</span><b>${fB(total,t)}</b></div><div><span class="mut small">${T("人均")}</span><b>${fB(Math.round(total/n),t)}</b></div><div><span class="mut small">${T("日均")}</span><b>${fB(Math.round(total/nd),t)}</b></div><div><span class="mut small">${T("账单数")}</span><b>${T("{0} 笔",ex.length)}</b></div></div></div>
@@ -1334,7 +1334,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=76;
+const APP_VER=77;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1746,7 +1746,7 @@ function mergeTrip(inc){
   const loc=S.trips[inc.id];
   if(!loc){S.trips[inc.id]=inc;if(!S.order.includes(inc.id))S.order.unshift(inc.id);return{isNew:true,added:inc.expenses.filter(e=>!e.deleted).length,updated:0}}
   if(inc.cloud)loc.cloud=true;
-  if((inc.metaAt||0)>(loc.metaAt||0)){for(const k of['name','base','start','emoji','code','pw','owner','simplify','budgets','bills','subIgnore'])if(k in inc)loc[k]=inc[k];loc.metaAt=inc.metaAt}
+  if((inc.metaAt||0)>(loc.metaAt||0)){for(const k of['name','base','start','emoji','code','pw','owner','simplify','budgets','bills','subIgnore','tax'])if(k in inc)loc[k]=inc[k];loc.metaAt=inc.metaAt}
   for(const m of inc.members){const lm=mem(loc,m.id);if(!lm)loc.members.push(m);else if((m.updatedAt||0)>(lm.updatedAt||0))Object.assign(lm,m)}
   let added=0,updated=0;
   for(const e of inc.expenses){const le=loc.expenses.find(x=>x.id===e.id);
@@ -2267,16 +2267,27 @@ const billMon=b=>b.paid&&b.paid>=thisMonth()?nextMon(b.paid):thisMonth();
 const billDue=b=>{const m=billMon(b);return`${m}-${String(Math.min(b.day,daysInMon(m))).padStart(2,'0')}`};
 const billDays=b=>Math.round((new Date(billDue(b))-new Date(today()))/864e5);
 const dueBills=(t,n=3)=>bills(t).filter(b=>billDays(b)<=n).sort((a,b)=>billDays(a)-billDays(b));
+// 常见账单的官方付款页：按一下直接去付，回来再问「付好了吗」
+const PAYLINK=[[/tnb|tenaga|电费/i,'https://www.mytnb.com.my/'],[/air selangor|syabas|水费/i,'https://www.airselangor.com/'],[/indah water|iwk/i,'https://www.iwk.com.my/'],
+ [/unifi|tm/i,'https://unifi.com.my/'],[/maxis|hotlink/i,'https://www.maxis.com.my/'],[/celcom|digi/i,'https://www.celcomdigi.com/'],[/u ?mobile/i,'https://www.u.com.my/'],
+ [/yes|ytl/i,'https://www.yes.my/'],[/time|time fibre/i,'https://www.time.com.my/'],[/astro/i,'https://www.astro.com.my/'],[/ptptn/i,'https://www.ptptn.gov.my/'],
+ [/cukai pintu|assessment|门牌税|地税|cukai tanah/i,'https://www.jompay.com.my/'],[/jompay/i,'https://www.jompay.com.my/']];
+const billUrl=b=>b.url||(PAYLINK.find(([re])=>re.test(b.name))||[])[1]||'';
+let _billGo=null;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!_billGo)return;const id=_billGo;_billGo=null;const t=trip(),b=t&&bills(t).find(x=>x.id===id);if(!b)return;
+  setTimeout(()=>openSheet(`<div class="sheet-head"><span style="width:40px"></span><b>${T("付好了吗？")}</b><button data-act="closeSheet">${T("还没")}</button></div>
+   <div class="sheet-body" style="text-align:center"><div style="font-size:20px;font-weight:700;margin:6px 0">${esc(b.name)}</div><div class="mut">${fB(b.amt,t)}</div>
+   <button class="btn primary block big" data-act="billPay" data-id="${b.id}" style="margin-top:14px">${T("付好了，记一笔")}</button></div>`),300)});
 function billWhen(b){const d=billDays(b);return d<0?T("逾期 {0} 天",-d):d===0?T("今天"):d===1?T("明天"):T("{0} 天后",d)}
 function billBanner(t){const L=dueBills(t);if(!L.length)return'';
-  return `<div class="card billdue"><div class="mut small" style="margin-bottom:6px">${T("快要付的账单")}</div>${L.map(b=>`<div class="mrow"><span class="pc-ic" style="width:32px;height:32px">${cat(b.cat)[1]}</span><div class="n"><b>${esc(b.name)}</b><div class="small ${billDays(b)<0?'neg':'mut'}">${billWhen(b)} · ${fB(b.amt,t)}</div></div><button class="btn sm primary" data-act="billPay" data-id="${b.id}">${T("已付，记一笔")}</button></div>`).join('')}</div>`}
+  return `<div class="card billdue"><div class="mut small" style="margin-bottom:6px">${T("快要付的账单")}</div>${L.map(b=>`<div class="mrow"><span class="pc-ic" style="width:32px;height:32px">${cat(b.cat)[1]}</span><div class="n"><b>${esc(b.name)}</b><div class="small ${billDays(b)<0?'neg':'mut'}">${billWhen(b)} · ${fB(b.amt,t)}</div></div>${billUrl(b)?`<a class="btn sm" href="${esc(billUrl(b))}" target="_blank" rel="noopener" data-act="billGo" data-id="${b.id}" style="margin-right:6px">${T("去付 ↗")}</a>`:''}<button class="btn sm primary" data-act="billPay" data-id="${b.id}">${T("已付，记一笔")}</button></div>`).join('')}</div>`}
 function billsCard(t){const L=bills(t).sort((a,b)=>a.day-b.day);
   return `<div class="card"><h3>${T("固定账单")}</h3><p class="mut small" style="margin:0 2px 8px">${T("房租、水电、网费、保险……到期前 3 天会提醒。")}</p>
    ${L.map(b=>`<div class="mrow" data-act="billEdit" data-id="${b.id}" style="cursor:pointer"><span class="pc-ic" style="width:32px;height:32px">${cat(b.cat)[1]}</span><div class="n">${esc(b.name)}<div class="mut small">${T("每月 {0} 号",b.day)} · ${billMon(b)>thisMonth()?T("下次 {0}",billDue(b).slice(5).replace('-','/')):billWhen(b)}</div></div><b class="small">${fB(b.amt,t)}</b></div>`).join('')}
    <button class="btn block" data-act="billEdit" style="margin-top:8px">${T("＋ 加固定账单")}</button></div>`}
 let bl=null;
 function openBill(id){const t=trip(),b=id?bills(t).find(x=>x.id===id):null;
-  bl=b?{id:b.id,name:b.name,amt:plain(b.amt,t.base),cat:b.cat,day:String(b.day),payer:b.payer||''}:{id:null,name:'',amt:'',cat:'bills',day:String(+today().slice(8)),payer:''};
+  bl=b?{id:b.id,name:b.name,amt:plain(b.amt,t.base),cat:b.cat,day:String(b.day),payer:b.payer||'',url:b.url||''}:{id:null,name:'',amt:'',cat:'bills',day:String(+today().slice(8)),payer:'',url:''};
   if(!LIFE_CATS.some(c=>c[0]===bl.cat))bl.cat=LIFE_CATS.at(-1)[0];renderBill()}
 function renderBill(){const t=trip(),M=activeM(t);
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${bl.id?T("固定账单"):T("新的固定账单")}</b><button class="go" data-act="billSave">${T("保存")}</button></div>
@@ -2285,6 +2296,7 @@ function renderBill(){const t=trip(),M=activeM(t);
    <label class="fld"><span>${T("名字")}</span><input data-bl="name" value="${esc(bl.name)}" placeholder="${T("例如：TNB 电费、房租、Unifi")}" maxlength="40"></label>
    <label class="fld"><span>${T("每个月大概多少（{0}）",t.base)}</span><input data-bl="amt" inputmode="decimal" value="${esc(bl.amt)}" placeholder="0.00"></label>
    <label class="fld"><span>${T("每个月几号要付")}</span><input data-bl="day" type="number" min="1" max="31" inputmode="numeric" value="${esc(bl.day)}"></label>
+   <label class="fld"><span>${T("付款网址（可选）")}</span><input data-bl="url" inputmode="url" value="${esc(bl.url||'')}" placeholder="${esc(billUrl({name:bl.name})||'https://')}"></label>
    <div class="fld"><span>${T("类别")}</span><div class="chips" style="flex-wrap:wrap">${LIFE_CATS.map(([k,i,n])=>`<button class="chip ${bl.cat===k?'on':''}" data-act="billCat" data-c="${k}">${i} ${n}</button>`).join('')}</div></div>
    ${M.length>1?`<div class="fld"><span>${T("通常谁付")}</span><div class="chips" style="flex-wrap:wrap"><button class="chip ${!bl.payer?'on':''}" data-act="billWho" data-m="">${T("不一定")}</button>${M.map(m=>`<button class="chip ${bl.payer===m.id?'on':''}" data-act="billWho" data-m="${m.id}">${esc(m.name)}</button>`).join('')}</div></div>`:''}
    ${bl.id?`<button class="btn block" data-act="billDel" style="margin-top:14px;color:var(--neg)">${T("删除这个账单")}</button>`:''}
@@ -2297,11 +2309,13 @@ Object.assign(ACT,{
   billSave(){const t=trip(),name=bl.name.trim(),amt=toMinor(bl.amt,t.base),day=Math.max(1,Math.min(31,parseInt(bl.day)||0));
     if(!name)return toast(T("写个名字"));if(!(amt>0))return toast(T("填一下金额"));if(!parseInt(bl.day))return toast(T("填一下几号"));
     t.bills=t.bills||[];let b=t.bills.find(x=>x.id===bl.id);
-    if(!b){b={id:uid()};const m=thisMonth();t.bills.push(b);if(day<+today().slice(8))b.paid=m} // 这个月的日子已经过了：当作这个月付过了，从下个月开始提醒
+    if(!b){b={id:uid()};const m=thisMonth();t.bills.push(b);if(day<+today().slice(8))b.paid=m}
+    {const u=String(bl.url||'').trim();if(/^https:\/\/[^\s<>"]+$/.test(u))b.url=u;else delete b.url} // 这个月的日子已经过了：当作这个月付过了，从下个月开始提醒
     Object.assign(b,{name:name.slice(0,40),amt,day,cat:bl.cat,payer:bl.payer||null});t.metaAt=now();save();closeSheet();render();toast(T("已保存 ✓"))},
   billDel(){const t=trip(),b=(t.bills||[]).find(x=>x.id===bl.id);if(!b)return;b.deleted=true;t.metaAt=now();save();closeSheet();render();
     toast(T("已删除"),()=>{b.deleted=false;t.metaAt=now();save();render()})},
-  billPay(el){const t=trip(),b=bills(t).find(x=>x.id===el.dataset.id);if(!b)return;openEditor(null);
+  billGo(el){_billGo=el.dataset.id},
+  billPay(el){const t=trip(),b=bills(t).find(x=>x.id===el.dataset.id);if(!b)return;closeSheet();openEditor(null);
     Object.assign(ed,{title:b.name,category:b.cat,amountStr:plain(b.amt,t.base),fromBill:b.id});
     if(b.payer&&activeM(t).some(m=>m.id===b.payer)){ed.payMode='single';ed.payer=b.payer}renderEditor()},
 });
@@ -2361,6 +2375,42 @@ const normM=s=>String(s||'').toLowerCase().replace(/[^a-z0-9一-鿿]+/g,' ').tri
 function guessCat(t,name){const k=normM(name);if(k){const old=[...live(t)].reverse().find(e=>e.type!=='payment'&&normM(e.title)===k);if(old&&LIFE_CATS.some(c=>c[0]===old.category))return old.category}
   for(const[re,c]of MERCH)if(re.test(name))return c;return 'other'}
 let wi=null;
+/* ---- 银行月结单 PDF（Maybank / CIMB / Public Bank / RHB…）：读文字 → 一行一笔 → 用余额变化判断进还是出 ---- */
+function loadPdfJs(){return window.pdfjsLib?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+  s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';ok()};s.onerror=()=>no(new Error('load'));document.head.append(s)})}
+async function pdfLines(f){await loadPdfJs();const task=pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())});
+  task.onPassword=(cb,reason)=>{const pw=prompt(reason===2?T("密码不对，再输入一次："):T("这份月结单有密码（通常是 IC 号码或生日），请输入："));if(pw==null){task.destroy();return}cb(pw)};
+  const doc=await task.promise,lines=[];
+  for(let i=1;i<=doc.numPages;i++){const c=await(await doc.getPage(i)).getTextContent(),rows=[];
+    for(const it of c.items){if(!it.str.trim())continue;const y=it.transform[5],x=it.transform[4];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r)rows.push(r={y,its:[]});r.its.push({x,s:it.str})}
+    rows.sort((a,b)=>b.y-a.y).forEach(r=>lines.push(r.its.sort((a,b)=>a.x-b.x).map(z=>z.s.trim()).join(' ').replace(/\s+/g,' ')))}
+  return lines}
+const ST_AMT=/(?<![\d.])(\d{1,3}(?:,\d{3})*|\d+)\.\d{2}(?:\s?(?:[+\-]|CR|DR)(?![\w]))?/gi;
+const ST_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function stDate(l,Y){let m=l.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?(?=\s|$)/);if(m){const y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):Y;if(+m[2]>=1&&+m[2]<=12&&+m[1]<=31)return `${y}-${pad2(m[2])}-${pad2(m[1])}`}
+  m=l.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[A-Za-z]*(?:[\s\-,]+(\d{2,4}))?(?=\s|$)/);if(m&&ST_MON[m[2].toLowerCase()]){const y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):Y;return `${y}-${pad2(ST_MON[m[2].toLowerCase()])}-${pad2(m[1])}`}return null}
+async function parseStatementPdf(f){const L=await pdfLines(f),all=L.join('\n'),wallet=walletName(all)||T("银行");
+  const ym=all.match(/(?:statement date|tarikh penyata|结单日期|date)[^\n]{0,30}?(20\d\d)/i)||all.match(/\b(20\d\d)\b/);const Y=ym?+ym[1]:+today().slice(0,4);
+  const val=t=>parseFloat(t.replace(/[^\d.]/g,'')),out=[];let prevBal=null,cur=null;
+  const SKIP=/opening balance|beginning balance|balance b\/?f|balance brought|baki awal|baki dibawa|closing balance|ending balance|total|jumlah|ledger balance/i;
+  for(const l of L){
+    const ob=l.match(/(?:opening|beginning) balance|balance b\/?f|balance brought forward|baki (?:awal|dibawa)/i);
+    const am=[...l.matchAll(ST_AMT)].map(x=>x[0]);
+    if(ob&&am.length){prevBal=val(am.at(-1))*(/DR|-$/.test(am.at(-1))?-1:1);continue}
+    const d=stDate(l,Y);
+    if(d&&am.length&&!SKIP.test(l)){
+      let tx=am.length>=2?am[am.length-2]:am[0],bal=am.length>=2?val(am.at(-1))*(/DR/i.test(am.at(-1))?-1:1):null,v=val(tx);if(!(v>0)||v>1e7)continue;
+      let incoming=null;if(/(\+|CR)$/i.test(tx.trim()))incoming=true;else if(/(-|DR)$/i.test(tx.trim()))incoming=false;
+      if(incoming==null&&bal!=null&&prevBal!=null){const diff=+(bal-prevBal).toFixed(2);if(Math.abs(Math.abs(diff)-v)<0.011)incoming=diff>0}
+      if(incoming==null)incoming=/deposit|credit|received|receive|transfer from|tfr from|from a\/c|salary|gaji|refund|interest|faedah|dividend|cash dep|inward|\bcr\b/i.test(l);
+      if(bal!=null)prevBal=bal;
+      let name=/^\d{1,2}[\s\-][A-Za-z]{3}/.test(l)?l.replace(/^\d{1,2}[\s\-][A-Za-z]{3}[A-Za-z]*(?:[\s\-,]+\d{2,4})?\s*/,''):l.replace(/^\S+\s*/,'');for(const a of am)name=name.replace(a,'');name=name.replace(/\s+/g,' ').trim();
+      cur={name:(name||wallet).slice(0,40),amount:v,date:d,time:null,incoming,wallet};out.push(cur);continue}
+    if(cur&&!am.length&&!d&&l.length<60&&!SKIP.test(l)&&!/page|muka surat|statement|penyata|account|akaun|date|tarikh|description|keterangan/i.test(l)){
+      // 下一行是商家名：把「DuitNow QR」这种通用字换成真正的名字
+      if(W_GENERIC.test(cur.name)||cur.name.length<4||/transfer|payment|purchase|pembayaran|pindahan|debit|card/i.test(cur.name))cur.name=(cur.name+' · '+l).slice(0,40)}
+    else if(d)cur=null}
+  return out}
 const txKey=r=>[r.date,r.time||'',r.amount.toFixed(2),r.incoming?'+':'-',normM(r.name)].join('|');
 async function importWallet(files){const t=trip();if(!t||!files.length)return;if(!S.me[t.id])return toast(T("👋 先在上面选一下你是谁"));
   const biz=BIZ(t);wi={rows:[],status:'reading',n:0,total:files.length,personal:!biz&&activeM(t).length>1,biz,group:true,wallets:new Set()};renderWallet();
@@ -2368,7 +2418,8 @@ async function importWallet(files){const t=trip();if(!t||!files.length)return;if
   _ocrProg=p=>{const el=$('#scan-prog');if(el)el.style.width=Math.round(((wi?wi.n:0)+p)/(wi?wi.total:1)*100)+'%'};
   const seen=new Set();
   for(const f of files){if(!wi)return;let rows=[];
-    try{rows=parseWallet(await ocr(f,'eng'))}catch(e){console.warn(e);wi.status='fail';renderWallet();return toast(T("识别失败（需要联网下载识别模型），请手动填写"))}
+    const isPdf=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name);
+    try{rows=isPdf?await parseStatementPdf(f):parseWallet(await ocr(f,'eng'))}catch(e){console.warn(e);wi.status='fail';renderWallet();return toast(isPdf?T("读不到这份 PDF（要联网；有密码的要输入对）"):T("识别失败（需要联网下载识别模型），请手动填写"))}
     for(const r of rows){const key=txKey(r);if(seen.has(key))continue;seen.add(key); // 截图有重叠时同一笔只算一次
       const dup=known.has(key)||(!biz&&live(t).some(e=>e.type!=='payment'&&e.date===r.date&&Math.abs(fromMinor(baseTotal(e,t),t.base)-r.amount)<0.005));
       if(r.wallet)wi.wallets.add(r.wallet);
@@ -2388,7 +2439,7 @@ function renderWallet(){const t=trip();if(!wi)return;const on=wi.rows.filter(r=>
      <div class="mid" data-act="wiTog" data-i="${i}" style="cursor:pointer"><div class="t">${esc(r.name)}</div><div class="s">${r.date.slice(5).replace('-','/')}${r.time?' '+r.time:''}${r.incoming?` · <span class="pos">${wi.biz?T("收款"):T("收入 / 充值")}</span>`:''}${r.dup?` · <span class="neg">${T("可能已记过")}</span>`:''}</div></div>
      <div style="text-align:right;flex:none"><b class="${r.incoming?'pos':''}">${r.incoming?'+':''}${fB(toMinor(r.amount,t.base),t)}</b><br><select data-wi="${i}" class="wisel">${(wi.biz?(r.incoming?BIZ_IN:BIZ_OUT):LIFE_CATS).map(([k,,n])=>`<option value="${k}" ${r.cat===k?'selected':''}>${n}</option>`).join('')}</select></div></div>`).join('')}</div>
    <p class="mut small" style="margin:12px 2px 0">${wi.biz?T("收款 {0}，成本 {1}",fB(toMinor(on.filter(r=>r.incoming).reduce((a,r)=>a+r.amount,0),t.base),t),fB(toMinor(on.filter(r=>!r.incoming).reduce((a,r)=>a+r.amount,0),t.base),t)):T("已选 {0} 笔，共 {1}",on.length,fB(toMinor(sum,t.base),t))}</p>`:''}
-   <label class="btn block" style="margin-top:12px">${T("＋ 再加截图")}<input type="file" accept="image/*" multiple id="wallet-more" hidden></label>
+   <label class="btn block" style="margin-top:12px">${T("＋ 再加截图")}<input type="file" accept="image/*,application/pdf,.pdf" multiple id="wallet-more" hidden></label>
    <p class="mut small" style="margin-top:10px">${T("截图只在你的手机上识别，不会上传。")}</p>
   </div>`)}
 Object.assign(ACT,{
@@ -2428,6 +2479,93 @@ function wiSaveBiz(){const t=trip(),me=S.me[t.id],rows=wi.rows.filter(r=>r.on),g
   save();closeSheet();view.tab='list';render();buzz();
   const tot=ins.reduce((s,r)=>s+toMinor(r.amount,t.base),0);toast(T("已导入 {0} 笔收款，共 {1}",ins.length,fB(tot,t)));
   pushTo(t,activeM(t).map(m=>m.id).filter(x=>x!==me),t.name,T("{0} 导入了 {1} 笔收款，共 {2}",mname(t,me),ins.length,fB(tot,t)),`?trip=${t.id}`,'wallet-'+t.id)}
+/* ================= 报税扣除清单（个人所得税 relief）：记账时自动认出能扣税的支出，年底一键整理 ================= */
+// YA2026 上限（来源：LHDN 指南整理；报税前请以 LHDN / MyTax 为准）
+const RELIEFS=[
+ ['life',T("生活（书、手机电脑、网络、课程）"),2500,/书|book|buku|手机|phone|iphone|samsung|xiaomi|huawei|oppo|vivo|laptop|电脑|computer|komputer|macbook|ipad|tablet|平板|internet|unifi|fibre|fiber|宽频|上网|课程|course|kursus|udemy|coursera|popular|mph|kinokuniya/i],
+ ['sport',T("运动（器材、健身房、场地）"),1000,/gym|健身|运动|sport|sukan|badminton|羽毛球|球拍|racket|swim|游泳|yoga|瑜伽|marathon|跑步|running|bicycle|脚踏车|basikal|decathlon|futsal|pickleball|匹克球|球场/i],
+ ['med',T("医药（重病、牙医、疫苗、体检、心理）"),10000,/dental|牙|疫苗|vaccin|vaksin|体检|check.?up|screening|筛检|心理|counsel|therapy|terapi|hospital|医院|fertility|生育/i],
+ ['parent',T("父母医药和照顾"),8000,null],
+ ['edumed',T("教育、医药保险"),4000,/medical card|医药卡|医疗保险|medical insurance|insurans perubatan|education insurance|教育保险/i],
+ ['lifeins',T("人寿保险 / Takaful"),3000,/人寿|life insurance|insurans hayat|takaful|prudential|\baia\b|great eastern|allianz|etiqa|tokio marine|zurich|manulife|hong leong assurance|保险|insurance|insurans/i],
+ ['sspn',T("SSPN 储蓄（存减提）"),8000,/sspn/i],
+ ['prs',T("私人退休计划 PRS"),3000,/\bprs\b|private retirement|persaraan swasta/i],
+ ['child',T("托儿所 / 幼儿园"),3000,/taska|tadika|幼儿园|托儿|daycare|day care|childcare|kindergarten|nursery|安亲/i],
+ ['tour',T("国内旅游门票"),1000,/门票|admission|tiket masuk|entrance|zoo|动物园|museum|博物馆|theme park|乐园|sunway lagoon|legoland|aquaria|bird park|鸟园|genting skyworlds/i],
+ ['green',T("电动车充电、厨余堆肥、CCTV"),2500,/ev charg|charging|充电桩|chargev|gentari|cctv|compost|堆肥|food waste/i],
+ ['bfeed',T("哺乳器材"),1000,/breast ?pump|吸奶器|pam susu/i],
+ ['study',T("自己的学费"),7000,/学费|tuition fee|yuran pengajian|degree|master|diploma|学位|硕士|文凭/i]];
+const PARENT_RE=/爸|妈|父母|岳父|岳母|公公|婆婆|parent|ibu|bapa|mak\b|ayah|老人/i;
+function taxAuto(e){const txt=`${e.title||''} ${e.note||''}`;if(PARENT_RE.test(txt)&&(e.category==='health'||RELIEFS[2][3].test(txt)||/clinic|klinik|医|药|看护|caregiver|jaga/i.test(txt)))return'parent';
+  if(RELIEFS[4][3].test(txt))return'edumed';for(const r of RELIEFS)if(r[3]&&r[0]!=='edumed'&&r[3].test(txt))return r[0];return null}
+const taxY=()=>{const d=new Date();return String(d.getMonth()<3?d.getFullYear()-1:d.getFullYear())}; // 1–3 月还在整理去年的
+let txY=null,txAll=false;
+function taxMine(t){const me=S.me[t.id];return(t.tax&&t.tax[me])||{}}
+function taxRows(t,y){const me=S.me[t.id],set=taxMine(t),out=[];if(!me)return out;
+  for(const e of live(t)){if(e.type==='payment'||e.income||!String(e.date).startsWith(y))continue;const paid=(baseSplit(e,t).paid||{})[me]||0;if(!paid)continue;
+    const k=set[e.id]||taxAuto(e);out.push({e,paid,k:k==='no'?null:k,auto:!set[e.id]&&!!k})}
+  return out.sort((a,b)=>b.e.date.localeCompare(a.e.date))}
+function taxSum(t,y){const by={};for(const r of taxRows(t,y))if(r.k)by[r.k]=(by[r.k]||0)+r.paid;
+  let claim=0;for(const[k,,lim]of RELIEFS)claim+=Math.min(by[k]||0,toMinor(lim,'MYR'));return{by,claim}}
+function taxCard(t){if(!LIFE(t)||t.base!=='MYR'||!S.me[t.id])return'';const y=taxY(),{by,claim}=taxSum(t,y),n=Object.keys(by).length;
+  return `<div class="card" data-act="taxOpen" style="cursor:pointer"><h3>${T("🧾 报税扣除 {0}",y)}</h3><p class="mut small" style="margin:0 2px">${claim?T("已经找到 {0} 可以扣税（{1} 项），报税时照着填",fB(claim,t),n):T("记账时会自动认出能扣税的支出：手机电脑、书、健身、牙医、疫苗、保险、SSPN、幼儿园……")}</p>
+   <div style="text-align:right;margin-top:6px"><b class="small" style="color:var(--pri)">${T("打开清单 ›")}</b></div></div>`}
+function taxText(t,y){const{by,claim}=taxSum(t,y),rows=taxRows(t,y);
+  return T("🧾 {0} 年报税扣除（{1}）",y,mname(t,S.me[t.id]))+'\n'+RELIEFS.filter(r=>by[r[0]]).map(([k,n,lim])=>`• ${n}：${fmt(Math.min(by[k],toMinor(lim,'MYR')),'MYR')} / ${T("上限")} RM${lim.toLocaleString()}\n`+rows.filter(r=>r.k===k).map(r=>`   - ${r.e.date} ${r.e.title} ${fmt(r.paid,'MYR')}`).join('\n')).join('\n')+'\n'+T("合计可扣 {0}",fmt(claim,'MYR'))+'\n'+T("（上限照 YA{0} 整理，报税前请在 MyTax 确认）",y)}
+function openTax(){const t=trip(),y=txY||taxY(),rows=taxRows(t,y),{by,claim}=taxSum(t,y);
+  const sel=r=>`<select class="taxsel" data-id="${r.e.id}" style="max-width:150px;font-size:12px"><option value="no">${T("不能扣")}</option>${RELIEFS.map(([k,n])=>`<option value="${k}" ${r.k===k?'selected':''}>${esc(n.replace(/（.*$/,''))}</option>`).join('')}</select>`;
+  const row=r=>`<div class="prrow"><div class="n">${esc(r.e.title)}<div class="mut small">${r.e.date}${r.auto?' · '+T("自动认出"):''}</div></div><div style="text-align:right"><b class="small">${fmt(r.paid,'MYR')}</b><br>${sel(r)}</div></div>`;
+  const ys=[...new Set(live(t).map(e=>String(e.date).slice(0,4)))].filter(Boolean).sort().reverse();
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("报税扣除清单")}</b><span style="width:40px"></span></div>
+  <div class="sheet-body">
+   ${ys.length>1?`<div class="chips" style="margin-bottom:8px">${ys.map(x=>`<button class="chip ${x===y?'on':''}" data-act="taxYear" data-y="${x}">${x}</button>`).join('')}</div>`:''}
+   <div class="card" style="text-align:center"><div class="mut small">${T("{0} 年找到可以扣税的",y)}</div><div style="font-size:28px;font-weight:800" class="pos">${fmt(claim,'MYR')}</div>
+    <div class="mut small">${T("只算你自己付的钱。报税前请在 MyTax 确认最新上限。")}</div></div>
+   ${RELIEFS.filter(r=>by[r[0]]).map(([k,n,lim])=>{const v=by[k],L=toMinor(lim,'MYR');return `<div class="card" style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b class="small">${esc(n)}</b><span class="small ${v>=L?'pos':'mut'}">${fmt(Math.min(v,L),'MYR')} / RM${lim.toLocaleString()}</span></div>
+     <div class="bbar" style="margin:6px 0"><i style="left:0;width:${Math.min(100,v/L*100)}%;background:var(--pos)"></i></div>${rows.filter(r=>r.k===k).map(row).join('')}
+     ${k==='med'?`<p class="mut small" style="margin:6px 0 0">${T("一般看医生、买药不能扣；重病、牙医、疫苗、体检、心理辅导才可以。")}</p>`:''}</div>`}).join('')}
+   <p class="mut small" style="margin:10px 2px">${T("EPF、SOCSO 看公司给的 EA 表格就好，这里不用记。")}</p>
+   <a class="btn block wabtn" href="https://wa.me/?text=${encodeURIComponent(taxText(t,y))}" target="_blank" rel="noopener">${WALOGO} ${T("WhatsApp 发给自己 / 会计")}</a>
+   <button class="btn block" data-act="taxCopy" style="margin-top:8px">${T("📋 复制清单")}</button>
+   <button class="btn ghost block" data-act="taxAllT" style="margin-top:8px">${txAll?T("收起其他支出"):T("漏了？从其他支出里加")}</button>
+   ${txAll?`<div class="card" style="margin-top:8px">${rows.filter(r=>!r.k).slice(0,150).map(row).join('')||`<p class="mut">${T("没有其他支出")}</p>`}</div>`:''}
+  </div>`)}
+Object.assign(ACT,{
+  taxOpen(){txAll=false;openTax()},taxYear(el){txY=el.dataset.y;openTax()},taxAllT(){txAll=!txAll;openTax()},
+  async taxCopy(){const t=trip();toast(await copy(taxText(t,txY||taxY()))?T("已复制"):T("复制失败"))},
+});
+document.addEventListener('change',ev=>{const el=ev.target;if(!el.classList||!el.classList.contains('taxsel'))return;const t=trip(),me=S.me[t.id];if(!me)return;
+  t.tax=t.tax||{};t.tax[me]={...(t.tax[me]||{}),[el.dataset.id]:el.value};t.metaAt=now();save();openTax();buzz(5)});
+/* ---- 旅行：今天花了多少一键发群；出发前大家交公款 ---- */
+const TRIPM=t=>!!t&&!LIFE(t)&&!BIZ(t);
+function dayText(t){const d=today(),es=live(t).filter(e=>e.type!=='payment'&&e.date===d),tot=es.reduce((a,e)=>a+baseTotal(e,t),0),all=live(t).filter(e=>e.type!=='payment').reduce((a,e)=>a+baseTotal(e,t),0),n=activeM(t).length;
+  return [T("✈️ {0} · {1}",t.name,d.slice(5).replace('-','/')),T("今天花了 {0}（{1} 笔）",fB(tot,t),es.length),...es.map(e=>`• ${e.title} ${fmt(e.amount,e.currency)} · ${Object.keys(payersOf(e)).map(k=>mname(t,k)).join('/')}`),'',T("到现在一共 {0}，人均 {1}",fB(all,t),fB(Math.round(all/Math.max(1,n)),t))].join('\n')}
+function dayCard(t){if(!TRIPM(t)||activeM(t).length<2||view.q)return'';const es=live(t).filter(e=>e.type!=='payment'&&e.date===today());if(!es.length)return'';const tot=es.reduce((a,e)=>a+baseTotal(e,t),0);
+  return `<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px"><div style="flex:1;min-width:0"><b>${T("今天花了 {0}",fB(tot,t))}</b><div class="mut small">${T("{0} 笔 · 一键发到群里，大家都知道",es.length)}</div></div>
+   <a class="btn sm wabtn" href="https://wa.me/?text=${encodeURIComponent(dayText(t))}" target="_blank" rel="noopener" style="flex:none">${WALOGO} ${T("发群")}</a></div>`}
+function kittyOf(t){const ks=live(t).filter(e=>e.type==='payment'&&e.kitty);if(!ks.length)return null;const h=ks[0].to,since=ks.map(e=>e.date).sort()[0];
+  const got=ks.filter(e=>e.to===h).reduce((a,e)=>a+baseTotal(e,t),0)+0,spent=live(t).filter(e=>e.type!=='payment'&&!e.income&&e.date>=since).reduce((a,e)=>a+((baseSplit(e,t).paid||{})[h]||0),0);
+  return{h,got,spent,left:got-spent,n:ks.length}}
+function kittyCard(t){if(!TRIPM(t)||activeM(t).length<2)return'';const k=kittyOf(t);
+  if(!k)return `<div class="card"><h3>${T("💰 公款")}</h3><p class="mut small" style="margin:0 2px 8px">${T("出发前大家先交一笔给一个人管，吃饭、车费都从这里付，回来再结算。")}</p><button class="btn block" data-act="kittyNew">${T("大家交公款")}</button></div>`;
+  return `<div class="card"><h3>${T("💰 公款 · {0} 管",esc(mname(t,k.h)))}</h3><div class="stat4" style="margin:6px 0;grid-template-columns:repeat(3,minmax(0,1fr))"><div><span class="mut small">${T("收了")}</span><b>${fB(k.got,t)}</b></div><div><span class="mut small">${T("用了")}</span><b>${fB(k.spent,t)}</b></div><div><span class="mut small">${T("还剩")}</span><b class="${k.left<0?'neg':'pos'}">${fB(k.left,t)}</b></div></div>
+   <p class="mut small" style="margin:0 2px 8px">${T("用公款付的，记账时「谁付的」选 {0}。",esc(mname(t,k.h)))}${k.left<0?' '+T("公款不够了，可以再交一次。"):''}</p><button class="btn block" data-act="kittyNew">${T("再交一次公款")}</button></div>`}
+let kt=null;
+function renderKitty(){const t=trip(),M=activeM(t);
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${T("大家交公款")}</b><button class="go" data-act="kittySave">${T("记好")}</button></div>
+  <div class="sheet-body"><div class="fld"><span>${T("谁管公款")}</span><div class="chips" style="flex-wrap:wrap">${M.map(m=>`<button class="chip ${kt.h===m.id?'on':''}" data-act="kittyH" data-m="${m.id}">${esc(m.name)}</button>`).join('')}</div></div>
+   <label class="fld"><span>${T("每人交多少（{0}）",t.base)}</span><input id="kt-amt" inputmode="decimal" value="${esc(kt.amt)}" placeholder="500"></label>
+   <div class="fld"><span>${T("谁交了")}</span>${M.filter(m=>m.id!==kt.h).map(m=>`<label class="prrow"><input type="checkbox" class="ktchk" data-m="${m.id}" ${kt.who.includes(m.id)?'checked':''}><div class="n">${esc(m.name)}</div></label>`).join('')}</div>
+   <p class="mut small">${T("{0} 自己那份不用记，钱本来就在 TA 手上。",esc(mname(t,kt.h)))}</p></div>`)}
+Object.assign(ACT,{
+  kittyNew(){const t=trip(),k=kittyOf(t),me=S.me[t.id];if(!me)return toast(T("👋 先在上面选一下你是谁"));const h=k?k.h:me;kt={h,amt:'',who:activeM(t).map(m=>m.id).filter(x=>x!==h)};renderKitty()},
+  kittyH(el){const t=trip();kt.amt=$('#kt-amt')?.value||kt.amt;kt.h=el.dataset.m;kt.who=activeM(t).map(m=>m.id).filter(x=>x!==kt.h);renderKitty()},
+  kittySave(){const t=trip(),me=S.me[t.id],a=toMinor($('#kt-amt')?.value||'',t.base),who=[...document.querySelectorAll('.ktchk:checked')].map(x=>x.dataset.m);
+    if(!(a>0))return toast(T("填一下金额"));if(!who.length)return toast(T("选一下谁交了"));
+    for(const f of who)t.expenses.push({id:uid(),createdAt:now(),type:'payment',from:f,to:kt.h,amount:a,currency:t.base,title:T("交公款"),category:'settle',date:today(),updatedAt:now(),by:me,createdBy:me,status:'confirmed',kitty:true});
+    const h=kt.h;kt=null;save();closeSheet();render();buzz();toast(T("已记下：{0} 人交了 {1}",who.length,fB(a,t)));
+    pushTo(t,activeM(t).map(m=>m.id),`${tEmoji(t)} ${t.name}`,T("公款已记好：每人 {0}，{1} 管",fB(a,t),mname(t,h)),`?trip=${t.id}&tab=bal`,'kitty-'+t.id)},
+});
 /* ---- 结账一键：每个人上传自己的收款码，欠钱的人一按就看到、扫码还 ---- */
 Object.assign(ACT,{
   qrPay(el){const t=trip(),m=t.members.find(x=>x.id===el.dataset.to);if(!m||!m.qr)return;const d=el.dataset;
@@ -2579,6 +2717,14 @@ function reportData(t,m){const ex=live(t).filter(e=>e.type!=='payment'&&!e.capit
   const it=items(t).filter(x=>x.doneAt&&ym(x.doneAt)===m),used=it.filter(x=>x.status==='used').length,toss=it.filter(x=>x.status==='tossed'),waste=toss.reduce((a,x)=>a+(x.price||0),0);
   const b=budOf(t),cons={};if(activeM(t).length>1)for(const e of spend){const{owed}=baseSplit(e,t);for(const k in owed)cons[k]=(cons[k]||0)+owed[k]}
   return{biz:false,n:spend.length,tot,prev,top,big,places,used,tossed:toss.length,waste,budget:b&&b.total?b.total:0,cons,days:daysInMon(m)}}
+function rptText(t,m){const r=reportData(t,m),M=MON(+m.slice(5),+m.slice(0,4)),f=v=>fB(v,t);
+  if(r.biz)return [T("📊 {0} · {1}",t.name,M),T("营业额 {0}",f(r.inc)),T("成本 {0}",f(r.cost)),T("利润 {0}",f(r.profit))+(r.pProfit?` (${r.profit>=r.pProfit?'▲':'▼'} ${f(Math.abs(r.profit-r.pProfit))})`:''),r.best?T("最好的一天：{0} {1}",r.best[0].slice(5),f(r.best[1])):''].filter(Boolean).join('\n');
+  const L=[T("📊 {0} · {1}",t.name,M),T("一共花了 {0}（{1} 笔）",f(r.tot),r.n)];
+  if(r.prev)L.push(r.tot>r.prev?T("比上个月多 {0}",f(r.tot-r.prev)):T("比上个月少 {0} 👍",f(r.prev-r.tot)));
+  if(r.budget)L.push(T("预算 {0}，{1}",f(r.budget),r.tot<=r.budget?T("没超支 ✓"):T("超支 {0}",f(r.tot-r.budget))));
+  if(r.top.length)L.push(T("花最多：{0}",r.top.map(([k,v])=>`${cat(k)[2]} ${f(v)}`).join('、')));
+  if(Object.keys(r.cons).length)L.push(T("每个人：{0}",Object.entries(r.cons).map(([k,v])=>`${mname(t,k)} ${f(v)}`).join('、')));
+  return L.join('\n')}
 function reportView(t,m){const r=reportData(t,m),pm=prevMon(m),M=MON(+m.slice(5),+m.slice(0,4)),line=(k,v,cls='')=>`<div class="mrow"><div class="n">${k}</div><b class="${cls}">${v}</b></div>`;
   const vs=(a,b)=>{const p=pct(a,b);return p==null?'':p>0?`<span class="neg">↑ ${p}%</span>`:p<0?`<span class="pos">↓ ${-p}%</span>`:T("持平")};
   if(!r.n)return `<div class="empty"><p>${T("{0}没有记录",M)}</p></div>`;
@@ -2601,7 +2747,8 @@ function openReport(m){const t=trip();if(!t)return;m=m||lastMon();view.rmon=m;
   const ms=[...new Set(live(t).filter(e=>e.type!=='payment').map(e=>ym(e.date)))].filter(x=>x<thisMonth()||x===thisMonth()).sort().reverse();if(!ms.includes(m))ms.unshift(m);
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("月报")}</b><span style="width:44px"></span></div>
   <div class="sheet-body"><div class="chips" style="margin-bottom:12px">${ms.slice(0,12).map(x=>`<button class="chip ${x===m?'on':''}" data-act="rptMon" data-m="${x}">${MON(+x.slice(5),x.slice(0,4)!==thisMonth().slice(0,4)?+x.slice(0,4):0)}</button>`).join('')}</div>
-  ${reportView(t,m)}</div>`);
+  ${reportView(t,m)}
+  <a class="btn block wabtn" href="https://wa.me/?text=${encodeURIComponent(rptText(t,m))}" target="_blank" rel="noopener" style="margin-top:12px">${WALOGO} ${LIFE(t)&&activeM(t).length>1?T("WhatsApp 发到家庭群"):BIZ(t)?T("WhatsApp 发到伙伴群"):T("WhatsApp 分享月报")}</a></div>`);
   const seen=JSON.parse(localStorage.getItem('lvzhang.rpt')||'{}');seen[t.id]=m>(seen[t.id]||'')?m:seen[t.id];localStorage.setItem('lvzhang.rpt',JSON.stringify(seen))}
 Object.assign(ACT,{report(el){openReport(el&&el.dataset&&el.dataset.m)},rptMon(el){openReport(el.dataset.m)}});
 // 每月 1–7 号：账单页顶上提醒上个月月报（看过就不再提醒）
@@ -3232,10 +3379,14 @@ function subscriptions(t){if(!LIFE(t))return[];const ign=new Set(t.subIgnore||[]
     const last=es.map(e=>e.date).sort().at(-1),gap=dayDiff(last,today());
     out.push({k,name:es.at(-1).title,amt:med,months:months.size,last,day:+last.slice(8),cat:es.at(-1).category,stale:gap>45,known})}
   return out.sort((a,b)=>b.amt-a.amt)}
+const SUBCANCEL=[[/netflix/i,'https://www.netflix.com/cancelplan'],[/spotify/i,'https://www.spotify.com/account/subscription/'],[/youtube/i,'https://www.youtube.com/paid_memberships'],
+ [/disney/i,'https://www.disneyplus.com/account'],[/icloud|apple|app store/i,'https://apps.apple.com/account/subscriptions'],[/google one|google storage|google play/i,'https://play.google.com/store/account/subscriptions'],
+ [/chatgpt|openai/i,'https://chatgpt.com/#settings/Subscription'],[/prime video|amazon prime/i,'https://www.primevideo.com/settings'],[/canva/i,'https://www.canva.com/settings/billing-and-teams'],[/viu/i,'https://www.viu.com/'],[/iqiyi|爱奇艺/i,'https://www.iq.com/']];
+const subUrl=n=>(SUBCANCEL.find(([re])=>re.test(n))||[])[1]||'';
 function subsCard(t){const L=subscriptions(t);if(!L.length)return'';const live_=L.filter(s=>!s.stale),m=live_.reduce((a,s)=>a+s.amt,0);
   return `<div class="card"><h3>${T("订阅和固定扣款")}</h3><p class="mut small" style="margin:0 2px 8px">${T("每个月大约 {0}，一年 {1}。还在用的才留着。",fB(m,t),fB(m*12,t))}</p>
    ${L.map(s=>`<div class="mrow" style="gap:10px;align-items:flex-start"><span class="pc-ic" style="width:32px;height:32px">${cat(s.cat)[1]}</span><div class="n">${esc(s.name)}<div class="mut small">${T("约 {0} / 月",fB(s.amt,t))} · ${s.months>1?T("扣了 {0} 个月",s.months):T("最近 {0}",s.last.slice(5).replace('-','/'))}${s.stale?` · <span class="neg">${T("45 天没扣，可能已取消")}</span>`:''}</div>
-     <div style="display:flex;gap:6px;margin-top:6px"><button class="btn sm" data-act="subBill" data-k="${esc(s.k)}">${T("加成固定账单")}</button><button class="btn sm ghost" data-act="subIgn" data-k="${esc(s.k)}">${T("不是订阅")}</button></div></div><b class="small">${fB(s.amt*12,t)}<span class="mut" style="font-weight:400">${T("/年")}</span></b></div>`).join('')}</div>`}
+     <div style="display:flex;gap:6px;margin-top:6px"><button class="btn sm" data-act="subBill" data-k="${esc(s.k)}">${T("加成固定账单")}</button><button class="btn sm ghost" data-act="subIgn" data-k="${esc(s.k)}">${T("不是订阅")}</button>${subUrl(s.name)?`<a class="btn sm ghost" href="${subUrl(s.name)}" target="_blank" rel="noopener">${T("去取消 ↗")}</a>`:''}</div></div><b class="small">${fB(s.amt*12,t)}<span class="mut" style="font-weight:400">${T("/年")}</span></b></div>`).join('')}</div>`}
 Object.assign(ACT,{
   subBill(el){const t=trip(),s=subscriptions(t).find(x=>x.k===el.dataset.k);if(!s)return;t.bills=t.bills||[];
     const b={id:uid(),name:s.name.slice(0,40),amt:s.amt,day:s.day,cat:s.cat,payer:null,paid:ym(s.last)};t.bills.push(b);t.metaAt=now();save();render();toast(T("已加成固定账单，每月 {0} 号提醒",s.day))},
