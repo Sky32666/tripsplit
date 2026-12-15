@@ -311,6 +311,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .bbar2 i.amber{background:#d08a1e}.bbar2 i.red{background:#c2453b}
 .budrow{margin-top:14px}.budh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}.budh span:first-child{display:inline-flex;align-items:center;gap:6px}.budh .ic{width:16px;height:16px;color:var(--mut)}
 .billdue .mrow+.mrow{border-top:1px solid var(--line)}.billdue .mrow{gap:10px}
+.prrow{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line,#eee);cursor:pointer}.prrow .n{flex:1;min-width:0}.prrow input{width:20px;height:20px;flex:none}.prcol{width:100%;min-width:0}
 .walletbtn{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:11px 14px;margin:-2px 0 12px;cursor:pointer;font-weight:600;font-size:14px}
 .walletbtn .ic{color:var(--pri);flex:none}.walletbtn>span:nth-of-type(1){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.walletbtn .mut{margin-left:auto;font-weight:400;font-size:11.5px;white-space:nowrap;flex:none}
 .shoprow.off .mid,.shoprow.off b{opacity:.45}.wisel{border:0;background:var(--chip);border-radius:8px;font-size:12px;padding:3px 4px;margin-top:4px;color:inherit;max-width:120px}
@@ -410,7 +411,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=39"></script>
+<script src="i18n.js?v=40"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -969,6 +970,7 @@ function inboxBar(t){const n=inboxOf(t).length;return n?`<button class="inboxbar
 function listView(t){
   return `${inboxBar(t)}${counterBtn(t)}${bizTools(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜账单、备注、人名")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label><button class="scanbtn micq" data-act="voice">${T("🎤 说话")}</button></div>
   ${LIFE(t)||BIZ(t)?`<label class="walletbtn adv">${ic('wallet',18)}<span>${BIZ(t)?T("导入 TNG 收款截图"):T("导入电子钱包截图")}</span><span class="mut small">${BIZ(t)?'DuitNow QR ›':'TNG · Grab · Boost ›'}</span><input type="file" accept="image/*" multiple id="wallet-in" hidden></label>`:''}
+  ${BIZ(t)?`<label class="walletbtn adv"><span class="ic" style="font-size:17px">🧾</span><span>${T("导入 POS 报表")}</span><span class="mut small">CSV · Excel ›</span><input type="file" accept=".csv,.xlsx,.xls,.txt,text/csv" id="posrep-in" hidden></label>`:''}
   <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">${T("全部")}</button>${(BIZ(t)?[['__in','💰',T("收入")],['__out','🧾',T("支出")],...(live(t).some(e=>e.capital)?[['capital','💼',T("投资")]]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:LIFE(t)?LIFE_CATS.filter(c=>live(t).some(e=>e.category===c[0])):CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
   <div id="explist" class="${animNext?'anim':''}">${listItems(t)}</div>`;
 }
@@ -1329,7 +1331,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=74;
+const APP_VER=75;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2399,7 +2401,9 @@ document.addEventListener('change',ev=>{const el=ev.target;
   if(el.classList&&el.classList.contains('wisel')&&wi){const r=wi.rows[+el.dataset.wi];if(r){r.cat=el.value;const k=normM(r.name);wi.rows.forEach(x=>{if(normM(x.name)===k)x.cat=el.value});renderWallet()}}
   if((el.id==='wallet-in'||el.id==='wallet-more')&&el.files.length){const fs=[...el.files];el.value='';
     if(el.id==='wallet-more'&&wi&&wi.status!=='reading'){const old=wi.rows;importWallet(fs).then(()=>{if(wi){wi.rows=[...old,...wi.rows].sort((a,b)=>b.date.localeCompare(a.date));renderWallet()}})}
-    else if(el.id==='wallet-in')importWallet(fs)}});
+    else if(el.id==='wallet-in')importWallet(fs)}
+  if(el.id==='posrep-in'&&el.files.length){const f=el.files[0];el.value='';importPosReport(f)}
+  if(el.classList&&el.classList.contains('prcol')&&pr){pr[el.dataset.k]=+el.value;prBuild();renderPosRep()}});
 // 摆摊账本：收到的钱 → 营业额（可以每天合成一笔），付出去的 → 成本。分摊方式用账本平常的设定（edCompute 算）
 function bizTemplate(income){openEditor(null);ed.income=income;ed.capital=false;ed.prior=false;ed.amountStr='1';ed.title='x';const c=edCompute().e;closeSheet();ed=null;return c}
 function wiSaveBiz(){const t=trip(),me=S.me[t.id],rows=wi.rows.filter(r=>r.on),group=wi.group,wname=[...wi.wallets][0]||'TNG';if(!rows.length||!me)return;wi=null;
@@ -2416,6 +2420,80 @@ function wiSaveBiz(){const t=trip(),me=S.me[t.id],rows=wi.rows.filter(r=>r.on),g
   save();closeSheet();view.tab='list';render();buzz();
   const tot=ins.reduce((s,r)=>s+toMinor(r.amount,t.base),0);toast(T("已导入 {0} 笔收款，共 {1}",ins.length,fB(tot,t)));
   pushTo(t,activeM(t).map(m=>m.id).filter(x=>x!==me),t.name,T("{0} 导入了 {1} 笔收款，共 {2}",mname(t,me),ins.length,fB(tot,t)),`?trip=${t.id}`,'wallet-'+t.id)}
+/* ================= 导入别家 POS 的报表（StoreHub / Loyverse / Square / Qashier… 下载的 CSV / Excel）→ 每天一笔营业额 ================= */
+let pr=null;
+function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.append(s)})}
+function csvRows(txt){txt=txt.replace(/^﻿/,'');const first=txt.split(/\r?\n/)[0]||'';const d=[',',';','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const out=[];let row=[],cell='',q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"')q=true;else if(c===d){row.push(cell);cell=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(cell);out.push(row);row=[];cell=''}else cell+=c}
+  if(cell||row.length){row.push(cell);out.push(row)}return out.filter(r=>r.some(x=>String(x).trim()))}
+const prAmt=v=>{if(typeof v==='number')return v;let x=String(v??'').trim();if(!x)return NaN;const neg=/^\(.*\)$/.test(x)||/^-/.test(x.replace(/^[^\d(-]+/,''));
+  x=x.replace(/[^\d.,]/g,'');if(/,\d{2}$/.test(x)&&!/\./.test(x))x=x.replace(/\./g,'').replace(',','.');else x=x.replace(/,/g,'');const n=parseFloat(x);return isNaN(n)?NaN:(neg?-n:n)};
+const PMON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function prDate(v,order){if(v instanceof Date&&!isNaN(v)){const u=new Date(v.getTime()+30e3);return `${u.getFullYear()}-${String(u.getMonth()+1).padStart(2,'0')}-${String(u.getDate()).padStart(2,'0')}`}
+  if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
+  const s=String(v??'').trim();let m;const p2=n=>String(n).padStart(2,'0'),Y=y=>(+y<100?2000+ +y:+y);
+  if((m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/)))return `${m[1]}-${p2(m[2])}-${p2(m[3])}`;
+  if((m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/))){const[a,b]=order==='mdy'?[m[2],m[1]]:[m[1],m[2]];if(+b>12||+a>31)return null;return `${Y(m[3])}-${p2(b)}-${p2(a)}`}
+  if((m=s.match(/^(\d{1,2})[\s-]([A-Za-z]{3})[A-Za-z]*[\s-,]+(\d{2,4})/))&&PMON[m[2].toLowerCase()])return `${Y(m[3])}-${p2(PMON[m[2].toLowerCase()])}-${p2(m[1])}`;
+  if((m=s.match(/^([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{1,2}),?\s+(\d{2,4})/))&&PMON[m[1].toLowerCase()])return `${Y(m[3])}-${p2(PMON[m[1].toLowerCase()])}-${p2(m[2])}`;
+  return null}
+const PR_DATE=/date|日期|tarikh|time|时间|created|closed|opened/i,PR_PAY=/payment|tender|付款|支付|bayaran|method|kaedah/i,PR_STAT=/status|状态|receipt type|transaction type|type|jenis/i;
+const PR_AMT=[/net\s*sales|nett\s*sales|净销售|净额|jualan\s*bersih/i,/grand\s*total|total\s*sales|gross\s*sales|总销售|营业额|jumlah\s*jualan/i,/^total$|total\s*\(|total\s*amount|总额|合计|jumlah/i,/amount|金额|amaun|paid|collected/i,/total/i];
+const PR_NOT=/tax|sst|gst|discount|折扣|diskaun|cost|成本|kos|profit|margin|qty|quantity|数量|count|rounding|service charge|tip|refund\s*amount|subtotal/i;
+async function importPosReport(f){const t=trip();if(!t)return;if(!S.me[t.id])return toast(T("👋 先在上面选一下你是谁"));
+  let rows;try{if(/\.(xlsx|xls)$/i.test(f.name)){await loadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+      const ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''})}
+    else rows=csvRows(await f.text())}catch(e){console.warn(e);return toast(T("读不到这个文件，请下载 CSV 或 Excel 格式的报表"))}
+  rows=rows.map(r=>r.map(x=>x instanceof Date?x:(typeof x==='string'?x.trim():x)));
+  let hi=rows.slice(0,15).findIndex(r=>r.some(x=>PR_DATE.test(x))&&r.some(x=>typeof x==='string'&&PR_AMT.some(re=>re.test(x))));if(hi<0)hi=0;
+  const head=rows[hi].map(x=>String(x||'')),body=rows.slice(hi+1).filter(r=>!/^(total|合计|总计|jumlah)/i.test(String(r[0]||''))&&!/^(total|合计|总计)$/i.test(String(r[1]||'')));
+  const fit=(i,fn)=>body.filter(r=>fn(r[i])).length;
+  const di=head.map((h,i)=>[i,(PR_DATE.test(h)?1000:0)+fit(i,v=>prDate(v,'dmy'))]).sort((a,b)=>b[1]-a[1])[0]?.[0]??0;
+  let ai=-1;for(const re of PR_AMT){ai=head.findIndex((h,i)=>i!==di&&re.test(h)&&!PR_NOT.test(h)&&fit(i,v=>!isNaN(prAmt(v)))>0);if(ai>=0)break}
+  if(ai<0)ai=head.map((h,i)=>[i,i===di?-1:fit(i,v=>!isNaN(prAmt(v))&&String(v).trim()!=='')]).sort((a,b)=>b[1]-a[1])[0][0];
+  pr={name:f.name,head,body,di,ai,pi:head.findIndex(h=>PR_PAY.test(h)),si:head.findIndex(h=>PR_STAT.test(h)&&!PR_DATE.test(h)),days:[]};prBuild();
+  if(!pr.days.length){pr=null;return toast(T("这个文件里找不到日期和金额，请下载「销售报表」或「收据」的 CSV"))}
+  renderPosRep()}
+function prBuild(){const t=trip(),{body,di,ai,pi,si}=pr;
+  const order=body.some(r=>{const m=String(r[di]??'').match(/^(\d{1,2})[-/.](\d{1,2})[-/.]/);return m&&+m[2]>12})?'mdy':'dmy';
+  const by=new Map();
+  for(const r of body){const d=prDate(r[di],order),a=prAmt(r[ai]);if(!d||isNaN(a)||!a)continue;
+    const st=si>=0?String(r[si]||''):'';if(/void|cancel|作废|取消|batal/i.test(st))continue;
+    const refund=/refund|return|退款|退货|bayaran balik/i.test(st),v=refund&&a>0?-a:a;
+    const x=by.get(d)||by.set(d,{date:d,amt:0,n:0,pay:{}}).get(d);x.amt+=v;if(!refund)x.n++;
+    if(pi>=0){const k=String(r[pi]||'').trim()||'?';x.pay[k]=(x.pay[k]||0)+v}}
+  const known=new Set(live(t).flatMap(e=>e.txKeys||[]));
+  pr.days=[...by.values()].filter(x=>x.amt>0).sort((a,b)=>b.date.localeCompare(a.date)).map(x=>{const key='pos|'+x.date+'|'+x.amt.toFixed(2);
+    const dup=known.has(key)||live(t).some(e=>e.src==='pos'&&e.date===x.date);return{...x,key,dup,on:!dup}})}
+function renderPosRep(){const t=trip();if(!pr)return;const on=pr.days.filter(d=>d.on),sum=on.reduce((a,d)=>a+d.amt,0);
+  const opt=(k,cur)=>`<select class="prcol" data-k="${k}">${pr.head.map((h,i)=>`<option value="${i}" ${i===cur?'selected':''}>${esc(h||T("第 {0} 栏",i+1))}</option>`).join('')}</select>`;
+  const fm=a=>fB(toMinor(a,t.base),t);
+  openSheet(`<div class="sheet-head"><button data-act="prClose">${T("取消")}</button><b>${T("导入 POS 报表")}</b><button class="go" data-act="prSave" ${on.length?'':'disabled'}>${T("导入 {0} 天",on.length)}</button></div>
+  <div class="sheet-body">
+   <div class="banner small">${T("每天合计成一笔营业额。别家 POS 收的钱就不用再打一次。")}<br><span class="mut">${esc(pr.name)}</span></div>
+   <div class="card" style="margin:10px 0;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;font-size:14px">
+    <span class="mut">${T("日期栏")}</span>${opt('di',pr.di)}<span class="mut">${T("金额栏")}</span>${opt('ai',pr.ai)}</div>
+   <p class="mut small" style="margin:0 0 8px">${T("数字不对？换一下金额栏（选「净销售 / Net sales」最准）")}</p>
+   ${pr.days.length?pr.days.map((d,i)=>`<label class="prrow"><input type="checkbox" class="prchk" data-i="${i}" ${d.on?'checked':''}><div class="n">${esc(d.date)}${d.dup?` <span class="mut small">${T("· 已经导入过")}</span>`:''}
+     <div class="small mut">${T("{0} 单",d.n)}${Object.keys(d.pay).length>1||(Object.keys(d.pay)[0]&&Object.keys(d.pay)[0]!=='?')?' · '+Object.entries(d.pay).map(([k,v])=>`${esc(k)} ${fm(v)}`).join(' · '):''}</div></div><b>${fm(d.amt)}</b></label>`).join('')
+   :`<div class="empty" style="padding:16px 0"><p>${T("这两栏读不到数字，换一栏试试")}</p></div>`}
+   ${on.length?`<div class="card" style="margin-top:10px;display:flex;justify-content:space-between"><b>${T("合计")}</b><b class="pos">${fm(sum)}</b></div>`:''}
+  </div>`)}
+document.addEventListener('click',ev=>{const el=ev.target.closest&&ev.target.closest('.prchk');if(el&&pr){pr.days[+el.dataset.i].on=el.checked;renderPosRep()}});
+Object.assign(ACT,{
+  prClose(){pr=null;closeSheet()},
+  prSave(){const t=trip(),me=S.me[t.id],ds=pr?pr.days.filter(d=>d.on):[];if(!ds.length||!me)return;const fn=pr.name;pr=null;
+    const tp=bizTemplate(true);let tot=0;
+    for(const d of ds){const a=toMinor(d.amt,t.base);tot+=a;const pays=Object.entries(d.pay).filter(([k])=>k!=='?');
+      const e={id:uid(),createdAt:now(),...JSON.parse(JSON.stringify(tp)),amount:a,payers:Object.fromEntries(Object.keys(tp.payers).map(k=>[k,a])),
+        title:T("POS 营业额（{0} 单）",d.n),category:'sales',date:d.date,note:pays.map(([k,v])=>`${k} ${fB(toMinor(v,t.base),t)}`).join(' · '),src:'pos',txKeys:[d.key],updatedAt:now(),by:me,createdBy:me};
+      t.expenses.push(e);flashIds.add(e.id)}
+    save();closeSheet();view.tab='list';render();buzz();toast(T("已导入 {0} 天营业额，共 {1}",ds.length,fB(tot,t)));
+    pushTo(t,activeM(t).map(m=>m.id),`${tEmoji(t)} ${t.name}`,T("{0} 导入了 POS 报表：{1} 天，共 {2}",mname(t,me),ds.length,fB(tot,t)),`?trip=${t.id}`,'posrep-'+t.id)},
+});
 /* ================= 摆摊自动记账：TNG「收到 RM…」通知 → 手机自动化 → 服务器 → 当天营业额 ================= */
 const hookKeys=()=>{try{return JSON.parse(localStorage.getItem('lvzhang.hooks')||'{}')}catch{return{}}};
 const hookUrl=(t,k)=>`${fnUrl()}?op=hook&t=${t.id}&k=${k}`;
