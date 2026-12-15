@@ -1506,7 +1506,15 @@ en:{
 "家里的收入": "Home income",
 "这个月多花了": "Overspent this month",
 "这个月剩下": "Left this month",
-"包括旅行、摆摊账本里的 {0}": "Includes {0} from trip and stall books"
+"包括旅行、摆摊账本里的 {0}": "Includes {0} from trip and stall books",
+"哪些账本算进家里": "Books counted at home",
+"打开的账本，会算进「全家这个月」和车子的油钱。只改你这部手机，不影响其他人。": "Books switched on count towards \"The whole family this month\" and car costs. This only changes your phone, not anyone else's.",
+"货币不一样（{0}），不能算进来": "Different currency ({0}), can't be added",
+"算赚了多少": "Counts the profit",
+"算你那一份": "Counts your share",
+"把旅行、摆摊也算进家里": "Count trips and the stall at home too",
+"选择": "Choose",
+"选择账本": "Choose books"
 },
 ms:{
 "账本": "buku",
@@ -3013,5 +3021,13 @@ ms:{
 "家里的收入": "Pendapatan rumah",
 "这个月多花了": "Terlebih belanja bulan ini",
 "这个月剩下": "Baki bulan ini",
-"包括旅行、摆摊账本里的 {0}": "Termasuk {0} dari buku percutian dan gerai"
+"包括旅行、摆摊账本里的 {0}": "Termasuk {0} dari buku percutian dan gerai",
+"哪些账本算进家里": "Buku dikira di rumah",
+"打开的账本，会算进「全家这个月」和车子的油钱。只改你这部手机，不影响其他人。": "Buku yang dihidupkan dikira dalam \"Seisi keluarga bulan ini\" dan kos kereta. Hanya telefon anda yang berubah.",
+"货币不一样（{0}），不能算进来": "Mata wang berbeza ({0}), tidak boleh dikira",
+"算赚了多少": "Kira keuntungan",
+"算你那一份": "Kira bahagian anda",
+"把旅行、摆摊也算进家里": "Kira percutian dan gerai di rumah juga",
+"选择": "Pilih",
+"选择账本": "Pilih buku"
 }};
