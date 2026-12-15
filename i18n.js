@@ -2,6 +2,11 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"{0}（剩 {1} {2}）": "{0} ({1} {2} left)",
+"要补货：{0}": "Restock needed: {0}",
+"📦 {0} 要补货：": "📦 {0} needs restocking:",
+"WhatsApp 发补货清单": "Send restock list on WhatsApp",
+"选伙伴群组或供应商就发出去": "Pick your partners' group or your supplier to send it",
 "商品图片": "Product photo",
 "加商品图片": "Add a product photo",
 "收银台会显示这张图，客人和你都一看就知道": "Shown on the till so you and your customers recognise it at a glance",
@@ -1899,6 +1904,11 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"{0}（剩 {1} {2}）": "{0} (tinggal {1} {2})",
+"要补货：{0}": "Perlu tambah stok: {0}",
+"📦 {0} 要补货：": "📦 {0} perlu tambah stok:",
+"WhatsApp 发补货清单": "Hantar senarai stok di WhatsApp",
+"选伙伴群组或供应商就发出去": "Pilih kumpulan rakan atau pembekal untuk hantar",
 "商品图片": "Gambar produk",
 "加商品图片": "Tambah gambar produk",
 "收银台会显示这张图，客人和你都一看就知道": "Dipaparkan di kaunter supaya anda dan pelanggan kenal sekali pandang",

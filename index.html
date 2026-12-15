@@ -410,7 +410,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=38"></script>
+<script src="i18n.js?v=39"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -766,7 +766,7 @@ async function pushDiag(){
   if(local&&joined&&server<joined)savePushRows(local).then(()=>{if($('#push-diag'))pushDiag()}).catch(()=>{});
 }
 function openFromUrl(q){const p=new URLSearchParams(q),id=p.get('trip'),tab=p.get('tab');
-  if(id&&S.trips[id]){S.cur=id;view={tab:tab||'list',q:'',cat:'',fs:p.get('fs')||undefined};animNext=true;persist();render();refreshCurrent();const rm=p.get('report');if(rm&&/^\d{4}-\d{2}$/.test(rm))setTimeout(()=>openReport(rm),300);if(p.get('inbox'))setTimeout(()=>ACT.inboxOpen(),400);if(p.get('add')==='inc'&&BIZ(S.trips[id])&&S.me[id])setTimeout(()=>{openEditor(null);ed.income=true;renderEditor()},400);return true}
+  if(id&&S.trips[id]){S.cur=id;view={tab:tab||'list',q:'',cat:'',fs:p.get('fs')||undefined};animNext=true;persist();render();refreshCurrent();const rm=p.get('report');if(rm&&/^\d{4}-\d{2}$/.test(rm))setTimeout(()=>openReport(rm),300);if(p.get('inbox'))setTimeout(()=>ACT.inboxOpen(),400);if(p.get('stk'))setTimeout(()=>openStock(),400);if(p.get('add')==='inc'&&BIZ(S.trips[id])&&S.me[id])setTimeout(()=>{openEditor(null);ed.income=true;renderEditor()},400);return true}
   if(tab&&trip()){view.tab=tab;render();return true}return false}
 const joinLink=t=>location.origin+location.pathname+'#join='+t.id;
 let view={tab:'list',q:'',cat:''};
@@ -1329,7 +1329,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=72;
+const APP_VER=73;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2856,7 +2856,8 @@ function openStock(){const t=trip(),L=stks(t).sort((a,b)=>(stkLow(b)-stkLow(a))|
   const val=L.reduce((a,x)=>a+Math.round((+x.qty||0)*(+x.cost||0)),0),low=L.filter(stkLow);
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("📦 库存")}</b><button class="go" data-act="stkEdit">${T("＋ 加")}</button></div>
   <div class="sheet-body">
-   ${low.length?`<div class="card" style="background:color-mix(in srgb,var(--neg) 10%,var(--card));margin-bottom:10px"><b class="neg">${T("⚠️ 快没货了：")}</b> ${low.map(x=>esc(x.name)).join('、')}</div>`:''}
+   ${low.length?`<div class="card" style="background:color-mix(in srgb,var(--neg) 10%,var(--card));margin-bottom:10px"><b class="neg">${T("⚠️ 快没货了：")}</b> ${low.map(x=>esc(x.name)).join('、')}
+     <a class="btn block wabtn" href="https://wa.me/?text=${encodeURIComponent(stkWaText(t))}" target="_blank" rel="noopener" style="margin-top:10px">${WALOGO} ${T("WhatsApp 发补货清单")}</a><div class="mut small" style="margin-top:6px">${T("选伙伴群组或供应商就发出去")}</div></div>`:''}
    <div style="display:flex;gap:8px;margin-bottom:10px"><input id="stk-code" placeholder="${T("扫码枪 / 输入条码找货")}" style="flex:1;min-width:0"><button class="btn sm" data-act="stkScan">${T("📷 扫码")}</button></div>
    ${L.length?L.map(x=>`<div class="mrow stkrow"><div class="n" data-act="stkEdit" data-id="${x.id}" style="cursor:pointer">${esc(x.name)}${x.pid?` <span class="mut small">${T("· 卖出自动扣")}</span>`:''}<div class="small ${stkLow(x)?'neg':'mut'}">${T("剩 {0} {1}",+(+x.qty||0).toFixed(2),esc(x.unit||''))}${x.low!==''&&x.low!=null?` · ${T("少过 {0} 提醒",x.low)}`:''}</div></div>
      <button class="stkb" data-act="stkAdj" data-id="${x.id}" data-d="-1" aria-label="−">−</button><button class="stkb" data-act="stkAdj" data-id="${x.id}" data-d="1" aria-label="+">＋</button><button class="btn sm" data-act="stkIn" data-id="${x.id}">${T("进货")}</button></div>`).join('')
@@ -2883,12 +2884,19 @@ function openStkIn(id){const t=trip(),x=stks(t).find(i=>i.id===id);if(!x)return;
       if(v.rec==='1'&&a>0)bizRecord(t,false,a,T("进货 · {0} × {1}",x.name,q),'stock','');setTimeout(openStock,0)}})}
 // 卖出（收档）时按商品扣库存
 function stkDeduct(t,sold){for(const x of stks(t))if(x.pid&&sold[x.pid]){x.qty=+((+x.qty||0)-sold[x.pid]*(+x.per||1)).toFixed(3);x.updatedAt=now()}
-  const low=stks(t).filter(x=>x.pid&&sold[x.pid]&&stkLow(x));if(low.length)setTimeout(()=>toast(T("⚠️ 快没货了：{0}",low.map(x=>x.name).join('、'))),1800)}
+  const low=stks(t).filter(x=>x.pid&&sold[x.pid]&&stkLow(x));if(low.length)setTimeout(()=>toast(T("⚠️ 快没货了：{0}",low.map(x=>x.name).join('、'))),1800);stkAlert(t)}
+// 快没货：每样东西每天只提醒一次 —— 锁屏通知给其他伙伴 + 管家 WhatsApp（连了 WhatsApp 的伙伴）
+const stkLine=x=>T("{0}（剩 {1} {2}）",x.name,+(+x.qty||0).toFixed(2),x.unit||'');
+function stkAlert(t){const L=stks(t).filter(x=>stkLow(x)&&x.alerted!==today());if(!L.length)return;
+  for(const x of L){x.alerted=today();x.updatedAt=now()}save();
+  const others=activeM(t).map(m=>m.id);pushTo(t,others,`📦 ${t.name}`,T("要补货：{0}",L.map(stkLine).join('、')),`?trip=${t.id}&tab=list&stk=1`,'stk'+today());
+  if(sb&&t.cloud&&S.tok[t.id])api('stkalert',{trip_id:t.id,token:S.tok[t.id],items:L.map(x=>({n:String(x.name).slice(0,40),q:+(+x.qty||0).toFixed(2),u:String(x.unit||'').slice(0,10)}))}).catch(()=>{})}
+function stkWaText(t){const L=stks(t).filter(stkLow);return `${T("📦 {0} 要补货：",t.name)}\n${L.map(x=>'• '+stkLine(x)).join('\n')}`}
 Object.assign(ACT,{
   stkOpen(){openStock()},
   stkEdit(el){openStkEdit(el.dataset.id)},
   stkIn(el){openStkIn(el.dataset.id)},
-  stkAdj(el){const t=trip(),x=stks(t).find(i=>i.id===el.dataset.id);if(!x)return;x.qty=+((+x.qty||0)+(+el.dataset.d)).toFixed(3);x.updatedAt=now();save();buzz(8);openStock()},
+  stkAdj(el){const t=trip(),x=stks(t).find(i=>i.id===el.dataset.id);if(!x)return;x.qty=+((+x.qty||0)+(+el.dataset.d)).toFixed(3);x.updatedAt=now();save();buzz(8);if(+el.dataset.d<0)stkAlert(t);openStock()},
   stkScan(){const t=trip();scanCode(c=>{stkFind(t,c)})},
 });
 function stkFind(t,c){const x=stks(t).find(i=>i.code&&String(i.code).trim()===c);if(x)openStkEdit(x.id);else{toast(T("没有这个条码的货品，帮你新加一个"));openStkEdit(null,c)}}

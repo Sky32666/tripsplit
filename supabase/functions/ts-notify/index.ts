@@ -279,13 +279,14 @@ async function waHandle(phoneId: string, sender: string, text: string, msgId: st
     if (!c || c.expires < now()) return waSend(phoneId, from, L.badcode);
     const to = c.tpl?.reply || from;
     await sb.from("ts_wa_codes").delete().eq("code", code);
-    await sb.from("ts_wa").upsert({ phone_hash: ph, trip_id: c.trip_id, member: c.member, tpl: c.tpl, created: now() });
+    await sb.from("ts_wa").upsert({ phone_hash: ph, trip_id: c.trip_id, member: c.member, tpl: c.tpl, created: now(), wa_to: to, wa_phone: phoneId });
     await waSetCur(ph, { trip_id: c.trip_id, pick: null });
     const n = (await waLinks(ph)).length;
     return waSend(phoneId, to, wf(L.linked, c.tpl?.name ?? "") + (n > 1 ? "\n" + wf(X.linkedMore, n) : "") + "\n\n" + L.help);
   }
   const links = await waLinks(ph);
   if (!links.length) return waSend(phoneId, from, L.notlinked);
+  for (const l of links) if (!(l as unknown as { wa_to?: string }).wa_to) await sb.from("ts_wa").update({ wa_to: l.tpl?.reply || sender, wa_phone: phoneId }).eq("phone_hash", ph).eq("trip_id", l.trip_id);
   const cur = await waCur(ph);
   await waSetCur(ph, { last_in: now(), phone_id: phoneId }); // 24 小时内才能主动发信息给对方
   let main = links.find((l) => l.trip_id === cur.trip_id) ?? links[0];
@@ -494,6 +495,41 @@ Deno.serve(async (req) => {
       tpl: { payer: member, currency: tpl.currency, split: tpl.split, splitIn: tpl.splitIn ?? null, biz: !!tpl.biz, name: clip(tpl.name, 40), reply: /^\d{8,15}$/.test(String(tpl.reply ?? "")) ? String(tpl.reply) : null } });
     if (error) return json({ error: "db" }, 500);
     return json({ code, ready, number, linked: count ?? 0 });
+  }
+
+  // ---------- 快没货：用 WhatsApp 模板提醒连了 WhatsApp 的伙伴（模板要先经 Meta 审核） ----------
+  if (op === "stkalert") {
+    const r = await authed(body.trip_id, body.token);
+    if (!r) return json({ error: "unauthorized" }, 401);
+    const tok = Deno.env.get("WA_TOKEN"), tplName = Deno.env.get("WA_TPL_STOCK") ?? "";
+    if (!tok || !tplName) return json({ ok: true, sent: 0, why: "no template" });
+    const items = (Array.isArray(body.items) ? body.items : []).slice(0, 8).map((x: Record<string, unknown>) => `${clip(x.n, 40)}（${Number(x.q) || 0} ${clip(x.u, 10)}）`).join("、");
+    if (!items) return json({ error: "bad request" }, 400);
+    const { data: rows } = await sb.from("ts_rows").select("data").eq("id", r.trip_id).maybeSingle();
+    const name = clip((rows?.data as Record<string, unknown> | undefined)?.name ?? "管家", 40);
+    const { data: links } = await sb.from("ts_wa").select("wa_to,wa_phone").eq("trip_id", r.trip_id);
+    let sent = 0;
+    for (const l of links ?? []) {
+      if (!l.wa_to || !l.wa_phone) continue;
+      const res = await fetch(`https://graph.facebook.com/${WA_VER}/${l.wa_phone}/messages`, { method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ messaging_product: "whatsapp", to: l.wa_to, type: "template", template: { name: tplName, language: { code: "zh_CN" }, components: [{ type: "body", parameters: [{ type: "text", text: name }, { type: "text", text: items }] }] } }) });
+      if (res.ok) sent++; else console.error("stk tpl", res.status, (await res.text()).slice(0, 300));
+    }
+    return json({ ok: true, sent });
+  }
+  if (op === "watpl") {
+    const ck = Deno.env.get("CRON_KEY");
+    if (!ck || !same(String(body.key ?? ""), ck)) return json({ error: "unauthorized" }, 401);
+    const waba = String(body.waba ?? ""), tok = Deno.env.get("WA_TOKEN");
+    if (!/^\d{6,20}$/.test(waba) || !tok) return json({ error: "bad request" }, 400);
+    const H = { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" };
+    if (body.create) {
+      const r = await fetch(`https://graph.facebook.com/${WA_VER}/${waba}/message_templates`, { method: "POST", headers: H, body: JSON.stringify({ name: "stock_alert", language: "zh_CN", category: "UTILITY",
+        components: [{ type: "BODY", text: "📦 {{1}} 库存提醒：{{2}} 快没了，记得补货。", example: { body_text: [["绿豆与茶", "牛乳（剩 2 盒）"]] } }] }) });
+      return json({ status: r.status, body: (await r.text()).slice(0, 600) });
+    }
+    const r = await fetch(`https://graph.facebook.com/${WA_VER}/${waba}/message_templates?name=stock_alert&fields=name,status,language,category`, { headers: H });
+    return json({ status: r.status, body: (await r.text()).slice(0, 600) });
   }
 
   // ---------- 管理员：检查 / 修好 WhatsApp 账号有没有订阅这个 App（要 CRON_KEY） ----------

@@ -25,3 +25,6 @@ alter table ts_accounts enable row level security;
 alter table ts_login enable row level security;
 alter table ts_sess enable row level security;
 revoke all on ts_accounts, ts_login, ts_sess from anon, authenticated;
+-- 补货等主动提醒：记住怎么联系连了 WhatsApp 的人（号码或 Meta 的用户 ID）和用哪个号码发
+alter table ts_wa add column if not exists wa_to text;
+alter table ts_wa add column if not exists wa_phone text;
