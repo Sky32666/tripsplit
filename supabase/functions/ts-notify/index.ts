@@ -53,7 +53,13 @@ async function authed(trip_id: unknown, token: unknown) {
 }
 
 // Google 登录的用户：前端把 Supabase 的登录凭证（JWT）放在 body.ujwt，这里向 Supabase 核实是谁
-async function userOf(jwt: unknown): Promise<null | { id: string; email: string }> {
+async function userOf(body: Record<string, unknown>): Promise<null | { id: string; email: string }> {
+  const ss = body.usess;
+  if (typeof ss === "string" && ss.length >= 20 && ss.length <= 200) {
+    const { data } = await sb.from("ts_sess").select("uid").eq("sess_hash", await sha("sess|" + ss)).maybeSingle();
+    return data ? { id: String(data.uid), email: "" } : null;
+  }
+  const jwt = body.ujwt;
   if (typeof jwt !== "string" || jwt.length < 20 || jwt.length > 4000) return null;
   try { const { data, error } = await sb.auth.getUser(jwt); if (error || !data?.user) return null; return { id: data.user.id, email: data.user.email ?? "" }; }
   catch { return null; }
@@ -258,6 +264,14 @@ async function waHandle(phoneId: string, sender: string, text: string, msgId: st
   let from = sender;
   const lang = waLang(text), L = WT[lang], X = WX[lang], ph = await sha("wa|" + sender);
   console.log("wa handle", /^(?:link|连接|sambung)\s*[A-Za-z0-9]{6}$/i.test(text) ? "link" : image ? "image" : "other", text.length);
+  const lg = text.match(/^(?:login|登录|登入|log\s*masuk|masuk)\s*(\d{6})$/i);
+  if (lg) {
+    const { data: l } = await sb.from("ts_login").select("code,expires,uid").eq("code", lg[1]).maybeSingle();
+    const msg = { zh: ["✓ 已登录管家，回到 App 就好。", "这个登录码过期了，请在 App 里重新按「用 WhatsApp 登录」。"], en: ["✓ Signed in to Guanjia. Go back to the app.", "This sign-in code has expired. Tap \"Sign in with WhatsApp\" in the app again."], ms: ["✓ Log masuk ke Guanjia. Kembali ke app.", "Kod log masuk ini telah tamat. Tekan \"Log masuk dengan WhatsApp\" dalam app sekali lagi."] }[lang] ?? [];
+    if (!l || l.expires < now() || l.uid) return waSend(phoneId, from, msg[1]);
+    await sb.from("ts_login").update({ uid: "wa:" + ph, label: "WhatsApp ••" + sender.slice(-4) }).eq("code", l.code);
+    return waSend(phoneId, from, msg[0]);
+  }
   const lk = text.match(/^(?:link|连接|sambung)\s*([A-Za-z0-9]{6})$/i);
   if (lk) {
     const code = lk[1].toUpperCase();
@@ -497,9 +511,40 @@ Deno.serve(async (req) => {
     return json({ before, fix, reg, phones });
   }
 
+  // ---------- WhatsApp 登录：拿码 / 等用户在 WhatsApp 发出去 / 退出 ----------
+  if (op === "walogin") {
+    const nonce = String(body.nonce ?? "");
+    if (nonce.length < 20 || nonce.length > 100) return json({ error: "bad request" }, 400);
+    const ready = !!(Deno.env.get("WA_TOKEN") && Deno.env.get("WA_APP_SECRET")), number = Deno.env.get("WA_NUMBER") ?? "";
+    if (!ready || !number) return json({ error: "not ready" }, 503);
+    await sb.from("ts_login").delete().lt("expires", now());
+    for (let i = 0; i < 5; i++) {
+      const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+      const { error } = await sb.from("ts_login").insert({ code, nonce_hash: await sha("nonce|" + nonce), expires: now() + 15 * 60e3 });
+      if (!error) return json({ code, number });
+    }
+    return json({ error: "busy" }, 503);
+  }
+  if (op === "walogin_poll") {
+    const code = String(body.code ?? ""), nonce = String(body.nonce ?? "");
+    if (!/^\d{6}$/.test(code)) return json({ error: "bad request" }, 400);
+    const { data: l } = await sb.from("ts_login").select("*").eq("code", code).maybeSingle();
+    if (!l || l.expires < now()) return json({ error: "expired" }, 404);
+    if (!same(l.nonce_hash, await sha("nonce|" + nonce))) return json({ error: "unauthorized" }, 401);
+    if (!l.uid) return json({ wait: true });
+    const sess = newToken();
+    await sb.from("ts_sess").insert({ sess_hash: await sha("sess|" + sess), uid: l.uid, label: l.label, created: now() });
+    await sb.from("ts_login").delete().eq("code", code);
+    return json({ sess, uid: l.uid, label: l.label });
+  }
+  if (op === "walogout") {
+    if (typeof body.usess === "string") await sb.from("ts_sess").delete().eq("sess_hash", await sha("sess|" + body.usess));
+    return json({ ok: true });
+  }
+
   // ---------- 账号：记住这个 Google 账号有哪些账本（换手机登录就回来） ----------
   if (op === "acct_add" || op === "acct_list" || op === "acct_del") {
-    const me = await userOf(body.ujwt);
+    const me = await userOf(body);
     if (!me) return json({ error: "login" }, 401);
     if (op === "acct_list") {
       const { data } = await sb.from("ts_accounts").select("trip_id,token").eq("uid", me.id).limit(200);
@@ -548,7 +593,7 @@ Deno.serve(async (req) => {
     // 认证过的名字（成员绑了 Google 账号 uid）：只有那个账号本人能改绑定；别人上传的成员资料保留原来的 uid
     const mem = ok.filter((x: { kind: string }) => x.kind === "member");
     if (mem.length) {
-      const me = await userOf(body.ujwt);
+      const me = await userOf(body);
       const { data: old } = await sb.from("ts_rows").select("id,data").in("id", mem.map((x: { id: string }) => x.id)).eq("trip_id", r.trip_id);
       const was = new Map((old ?? []).map((x: { id: string; data: Record<string, unknown> }) => [x.id, x.data?.uid ?? null]));
       for (const x of mem as { id: string; data: Record<string, unknown> }[]) {

@@ -367,6 +367,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 .gnext,.gstep{display:flex;align-items:center;gap:10px}.gstep{padding:10px 4px;border-bottom:1px solid var(--line)}.gstep:last-child{border-bottom:0}.gstep.done b{color:var(--mut);text-decoration:line-through}
 .gnum{flex:none;width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}.gstep.done .gnum{background:var(--pos)}
 .vf{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#1d9bf0;color:#fff;font-size:10px;font-weight:900;margin-left:4px;vertical-align:1px}
+.wabtn{display:flex;align-items:center;justify-content:center;gap:8px;background:#25d366;color:#fff;border:0;font-weight:700;text-decoration:none}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#1f1f1f;border:1px solid #dadce0}
 .qrbox{display:flex;justify-content:center;margin:14px auto 6px}.qrbox svg{width:190px;height:190px;background:#fff;border-radius:12px;padding:6px}
 .welb.pick{border-width:2px}.welb.pick.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card))}.welb .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}.welb.pick.on .ck{background:var(--pri);border-color:var(--pri)}.btsel{margin:-2px 0 12px;padding:0 6px}
@@ -385,7 +386,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=34"></script>
+<script src="i18n.js?v=35"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -551,8 +552,8 @@ function pendingRows(){const out=[];for(const id in S.trips){const t=S.trips[id]
 function scheduleFlush(){if(!sb)return;clearTimeout(flushTimer);flushTimer=setTimeout(flush,300)}
 /* ---- 服务器接口：数据库已锁上，读写都经过服务器函数，凭「房间钥匙」 ---- */
 async function api(op,body){
-  const uj=ME_U?await ujwt():null;
-  const r=await fetch(fnUrl(),{method:'POST',headers:fnHeaders(),body:JSON.stringify({op,...body,...(uj?{ujwt:uj}:{})})});
+  const ws=ME_U&&ME_U.via==='wa'?waSess():null,uj=ME_U&&!ws?await ujwt():null;
+  const r=await fetch(fnUrl(),{method:'POST',headers:fnHeaders(),body:JSON.stringify({op,...body,...(ws?{usess:ws.sess}:uj?{ujwt:uj}:{})})});
   let j={};try{j=await r.json()}catch{}
   if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.status=r.status;e.body=j;throw e}return j}
 const pwhOf=async t=>S.pw[t.id]&&t.code?hashPw(t.code,S.pw[t.id]):t.pw;
@@ -1301,7 +1302,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=67;
+const APP_VER=68;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1383,7 +1384,7 @@ function openWho(){
   <div class="sheet-body"><p class="mut" style="text-align:center;margin-top:0">${T("「{0}」里的哪一位？",esc(t.name))}</p>
    <div class="whogrid">${activeM(t).map(m=>{const lock=m.device&&m.device!==DEV;return `<button class="who${lock?' lock':''}" data-act="pickMe" data-id="${m.id}">${av(t,m.id,'lg')}<b>${esc(m.name)}${verified(m)}</b>${lock&&!m.uid?`<small>${T("🔒 已有人")}</small>`:''}</button>`}).join('')}</div>
    <div class="mem" style="margin-top:14px"><input id="who-new" placeholder="${T("名单里没有我？输入名字")}"><button class="btn sm primary" data-act="whoAdd">${T("加入")}</button></div>
-   ${GOK()&&!ME_U&&activeM(t).some(m=>m.uid)?`<button class="btn ghost block gbtn" data-act="login" style="margin-top:10px">${GLOGO} ${T("我的名字有 ✓？用 Google 登录")}</button>`:''}</div>`);
+   ${WOK()&&!ME_U&&activeM(t).some(m=>m.uid)?`<button class="btn block wabtn" data-act="waLogin" style="margin-top:10px">${WALOGO} ${T("我的名字有 ✓？先登录")}</button>`:''}</div>`);
 }
 function claimMe(t,m){const old=S.me[t.id]&&mem(t,S.me[t.id]);if(old&&old.id!==m.id&&old.device===DEV){old.device=null;old.updatedAt=now()}
   m.device=DEV;if(ME_U&&t.cloud&&!m.uid)m.uid=ME_U.id;m.updatedAt=now();if(ME_U)setTimeout(acctSync,1500);S.me[t.id]=m.id;save();closeSheet();render();pushSyncMe();toast(`${T("👋 欢迎，{0}",m.name)}`)}
@@ -1885,7 +1886,7 @@ ${T("之前「按股份」分的收入和支出也会一起按新股份算。")}
   doJoin(){doJoin()},
   who(){openWho()},
   pickMe(el){const t=trip(),m=mem(t,el.dataset.id);if(!m)return;
-    if(m.uid&&(!ME_U||m.uid!==ME_U.id)){toast(ME_U?T("「{0}」已经认证给另一个 Google 账号了",m.name):T("「{0}」已经认证了，是本人的话先在下面用 Google 登录",m.name));return}
+    if(m.uid&&(!ME_U||m.uid!==ME_U.id)){toast(ME_U?T("「{0}」已经认证给另一个 Google 账号了",m.name):T("「{0}」已经认证了，是本人的话先在下面登录",m.name));return}
     if(m.device&&m.device!==DEV&&!confirm(`${T("「{0}」已经在另一台手机上了。\n只有你本人换了手机才选这个，确定是你吗？",m.name)}`))return;claimMe(t,m)},
   whoAdd(){const t=trip(),n=($('#who-new').value||'').trim();if(!n)return toast(T("输入你的名字"));
     if(activeM(t).some(m=>m.name===n))return toast(T("名单里已经有「")+n+T("」了，直接点它"));
@@ -3503,17 +3504,40 @@ document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset.vaxd&&e
   if(c[0]==='x'){const v=k.vaxCustom[+c.slice(1)];if(v)v.date=el.value}else k.vaxDate={...(k.vaxDate||{}),[c]:el.value};k.updatedAt=now();save();openVax(k.id)}});
 /* ================= 第一次打开：问一句想用来做什么，只帮他开那一样 ================= */
 /* ================= Google 登录（可选）：换手机找回账本 + 名字认证 ================= */
-let ME_U=null;const GOK=()=>!!(sb&&CFG.googleLogin);
+let ME_U=null;const GOK=()=>!!(sb&&CFG.googleLogin),WOK=()=>!!(sb&&CFG.waLogin),LOK=()=>GOK()||WOK();
+const waSess=()=>{try{return JSON.parse(localStorage.getItem('lvzhang.sess')||'null')}catch{return null}};
 const userOfSess=s=>s&&s.user?{id:s.user.id,email:s.user.email||'',name:(s.user.user_metadata||{}).full_name||(s.user.user_metadata||{}).name||'',pic:(s.user.user_metadata||{}).avatar_url||''}:null;
-async function ujwt(){if(!sb)return null;try{const{data}=await sb.auth.getSession();return data.session?data.session.access_token:null}catch{return null}}
+async function ujwt(){if(!sb)return null;if(waSess())return null;try{const{data}=await sb.auth.getSession();return data.session?data.session.access_token:null}catch{return null}}
 function authInit(){if(!sb)return;
+  const ws=waSess();if(ws&&ws.uid){ME_U={id:ws.uid,email:'',name:ws.label||'WhatsApp',pic:'',via:'wa'};setTimeout(acctSync,2500);return}
   sb.auth.getSession().then(({data})=>{ME_U=userOfSess(data.session);if(ME_U){render();setTimeout(acctSync,2500)}}).catch(()=>{});
-  sb.auth.onAuthStateChange((ev,s)=>{const was=ME_U&&ME_U.id;ME_U=userOfSess(s);
+  sb.auth.onAuthStateChange((ev,s)=>{if(waSess())return;const was=ME_U&&ME_U.id;ME_U=userOfSess(s);
     if(ev==='SIGNED_IN'&&ME_U&&was!==ME_U.id){if(/[?&]code=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);acctSync(true)}
     if(ev==='SIGNED_OUT')render()})}
 async function login(){if(!sb)return toast(T("没有连上云端"));
   try{const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error}
   catch(e){toast(T("现在不能用 Google 登录：")+(e.message||e))}}
+/* WhatsApp 登录：App 拿码 → 打开 WhatsApp 已经写好「登录 123456」→ 用户按发送 → App 等到就登录 */
+let wl=null;
+async function waLogin(){if(!sb)return toast(T("没有连上云端"));
+  const nonce=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
+  let j;try{j=await api('walogin',{nonce})}catch(e){return toast(e.status===503?T("WhatsApp 登录还没开好，请稍后再试"):T("连接失败：")+(e.message||e))}
+  wl={code:j.code,nonce,until:Date.now()+15*60e3,num:String(j.number).replace(/\D/g,'')};
+  const url=`https://wa.me/${wl.num}?text=${encodeURIComponent(T("登录")+' '+wl.code)}`;
+  openSheet(`<div class="sheet-head"><button data-act="waLoginX">${T("取消")}</button><b>${T("用 WhatsApp 登录")}</b><span style="width:44px"></span></div>
+  <div class="sheet-body" style="text-align:center"><div style="font-size:44px">💬</div>
+   <p>${T("在 WhatsApp 按「发送」，然后回到这里。")}</p>
+   <div class="mut small">${T("登录码")}</div><div style="font-family:var(--display);font-size:38px;letter-spacing:6px">${esc(wl.code)}</div>
+   <a class="btn primary block big wabtn" href="${esc(url)}" target="_blank" rel="noopener" style="margin-top:14px">${T("打开 WhatsApp")}</a>
+   <p class="mut small" id="wl-st" style="margin-top:12px">${T("等你发送中…")}</p>
+   <p class="mut small">${T("在别的手机？用 WhatsApp 发「登录 {0}」到 +{1}",wl.code,wl.num)}</p></div>`);
+  wlPoll()}
+async function wlPoll(){const me=wl;if(!me)return;
+  while(wl===me&&Date.now()<me.until){await new Promise(r=>setTimeout(r,document.visibilityState==='visible'?2500:6000));if(wl!==me)return;
+    try{const r=await api('walogin_poll',{code:me.code,nonce:me.nonce});
+      if(r.sess){wl=null;localStorage.setItem('lvzhang.sess',JSON.stringify({sess:r.sess,uid:r.uid,label:r.label}));ME_U={id:r.uid,email:'',name:r.label||'WhatsApp',pic:'',via:'wa'};closeSheet();buzz(20);acctSync(true);return}}
+    catch(e){if(e.status===404||e.status===401){wl=null;const st=$('#wl-st');if(st)st.textContent=T("登录码过期了，请重新来一次");return}}}
+  if(wl===me){wl=null;const st=$('#wl-st');if(st)st.textContent=T("登录码过期了，请重新来一次")}}
 // 登录后：把这台手机的账本记到账号上；账号上有、这台手机没有的账本拿回来；自己的名字绑上账号
 async function acctSync(loud){if(!sb||!ME_U)return;
   try{for(const id in S.trips){const t=S.trips[id],m=S.me[id]&&mem(t,S.me[id]);if(t.cloud&&m&&!m.uid){m.uid=ME_U.id;m.updatedAt=now()}}
@@ -3528,20 +3552,26 @@ async function acctSync(loud){if(!sb||!ME_U)return;
     if(loud)toast(got?T("✓ 已登录，找回 {0} 个账本",got):T("✓ 已登录 {0}",ME_U.email))}
   catch(e){if(loud)toast(T("登录了，但同步账本失败：")+(e.message||e))}}
 const verified=m=>m&&m.uid?`<span class="vf" title="${T("已认证")}">✓</span>`:'';
-function acctCard(){if(!GOK())return'';
+function acctCard(){if(!LOK()&&!ME_U)return'';
   if(ME_U)return `<div class="card"><h3>${T("👤 账户")}</h3><div style="display:flex;align-items:center;gap:12px">${ME_U.pic?`<img src="${esc(ME_U.pic)}" alt="" width="44" height="44" style="border-radius:50%" referrerpolicy="no-referrer">`:`<span class="avatar lg">${esc(Array.from(ME_U.name||ME_U.email||'?')[0])}</span>`}
-    <div style="flex:1;min-width:0"><b>${esc(ME_U.name||ME_U.email)}</b> <span class="vf">✓</span><div class="mut small" style="overflow:hidden;text-overflow:ellipsis">${esc(ME_U.email)}</div></div><button class="btn sm" data-act="logout">${T("退出")}</button></div>
-    <p class="mut small" style="margin:8px 0 0">${T("换手机时用同一个 Google 账号登录，账本会自动回来。")}</p></div>`;
-  return `<div class="card"><h3>${T("👤 账户")}</h3><p class="mut small" style="margin-top:0">${T("用 Google 登录后：换手机也能找回所有账本；你的名字会有 ✓ 认证，别人不能冒充你。")}</p>
-    <button class="btn block gbtn" data-act="login">${GLOGO} ${T("用 Google 登录")}</button>
+    <div style="flex:1;min-width:0"><b>${esc(ME_U.name||ME_U.email)}</b> <span class="vf">✓</span><div class="mut small" style="overflow:hidden;text-overflow:ellipsis">${ME_U.via==='wa'?T("用 WhatsApp 登录"):esc(ME_U.email)}</div></div><button class="btn sm" data-act="logout">${T("退出")}</button></div>
+    <p class="mut small" style="margin:8px 0 0">${(ME_U.via==='wa'?T("换手机时用同一个 WhatsApp 号码登录，账本会自动回来。"):T("换手机时用同一个 Google 账号登录，账本会自动回来。"))}</p></div>`;
+  return `<div class="card"><h3>${T("👤 账户")}</h3><p class="mut small" style="margin-top:0">${T("登录后：换手机也能找回所有账本；你的名字会有 ✓ 认证，别人不能冒充你。")}</p>
+    ${WOK()?`<button class="btn block wabtn" data-act="waLogin">${WALOGO} ${T("用 WhatsApp 登录")}</button>`:''}
+    ${GOK()?`<button class="btn block gbtn" data-act="login" style="margin-top:8px">${GLOGO} ${T("用 Google 登录")}</button>`:''}
     <p class="mut small" style="margin:8px 0 0">${T("只是一起分钱的朋友不用登录，扫二维码就能加入。")}</p></div>`}
+const WALOGO='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
 const GLOGO='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 7-10.3 7-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-2.9-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
 /* 二维码：朋友用手机相机一扫就加入（房间码和密码都在里面） */
 function loadQrLib(){return window.qrcode?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 async function drawQr(el,text){try{await loadQrLib();const q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag(5,2)}catch{el.innerHTML=`<p class="mut small">${T("二维码载入失败，请用复制邀请")}</p>`}}
 Object.assign(ACT,{
   login(){buzz(8);login()},
-  async logout(){if(!confirm(T("退出 Google 账号？这台手机上的账本还在。")))return;try{await sb.auth.signOut()}catch{}ME_U=null;render();toast(T("已退出"))},
+  waLogin(){buzz(8);waLogin()},
+  waLoginX(){wl=null;closeSheet()},
+  async logout(){if(!confirm(T("退出登录？这台手机上的账本还在。")))return;const ws=waSess();
+    if(ws){try{await api('walogout',{usess:ws.sess})}catch{}localStorage.removeItem('lvzhang.sess')}else{try{await sb.auth.signOut()}catch{}}
+    ME_U=null;render();toast(T("已退出"))},
 });
 
 /* ================= 新手指南：按用户选的功能，一步一步教，做完自动打勾 ================= */
@@ -3615,10 +3645,11 @@ function welcomeView(){return `<div class="wel"><div style="display:flex;justify
   ${usePicker()}
   <button class="btn primary block big" data-act="welStart" ${wsel().size?'':'disabled'} style="margin-top:6px;color:#fff">${wsel().size?T("开始用"):T("先选一样")}</button>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" data-act="welGo" data-g="join" style="flex:1">🔑 ${T("我有房间码")}</button><button class="btn sm" data-act="welGo" data-g="qs" style="flex:1">🍽️ ${T("吃饭临时分一下")}</button></div>
+  ${WOK()?`<button class="btn block wabtn" data-act="waLogin" style="margin-top:8px">${WALOGO} ${T("用过了？用 WhatsApp 登录找回账本")}</button>`:''}
   ${GOK()?`<button class="btn block gbtn" data-act="login" style="margin-top:8px">${GLOGO} ${T("用过了？用 Google 登录找回账本")}</button>`:''}
   <button class="btn ghost" data-act="welGo" data-g="skip" style="margin-top:6px">${T("先随便看看")}</button>
   ${!standalone()&&(isIOS||isAnd)?`<button class="btn ghost" data-act="install" style="margin-top:6px">📲 ${T("先把 {0} 装到手机",APP_NAME)}</button>`:''}
-  <p class="mut small" style="text-align:center;margin-top:auto;padding-top:16px">${GOK()?T("不用注册，打开就能用；登录只是为了换手机找回。"):T("不用注册，打开就能用。")} · <a href="privacy.html" style="color:inherit">${T("隐私")}</a></p></div>`}
+  <p class="mut small" style="text-align:center;margin-top:auto;padding-top:16px">${LOK()?T("不用注册，打开就能用；登录只是为了换手机找回。"):T("不用注册，打开就能用。")} · <a href="privacy.html" style="color:inherit">${T("隐私")}</a></p></div>`}
 const TIPS={life:[T("按下面的 ＋ 记一笔花费，或者按「扫收据」拍照"),T("最上面切换到 🏠 家：冰箱、日历、家人、车子都在那里"),T("在「设置」可以邀请家人，也可以开 WhatsApp 记账")],
   trip:[T("按 ＋ 记一笔，选谁付的钱、要分给谁"),T("在「设置」把房间码发给朋友，大家一起记"),T("回来后去「结余」，看谁该转多少给谁")],
   biz:[T("先记本金：每个伙伴拿出多少钱"),T("每天收档记营业额，按 🎤 说一句也可以"),T("「统计」看利润，「结余」看怎么分红")]};
