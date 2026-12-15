@@ -370,6 +370,27 @@ html.big .catchips .chip svg{width:24px;height:24px}
 .wabtn{display:flex;align-items:center;justify-content:center;gap:8px;background:#25d366;color:#fff;border:0;font-weight:700;text-decoration:none}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#1f1f1f;border:1px solid #dadce0}
 .qrbox{display:flex;justify-content:center;margin:14px auto 6px}.qrbox svg{width:190px;height:190px;background:#fff;border-radius:12px;padding:6px}
+.posv{position:fixed;inset:0;z-index:15;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.phead{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--pri);color:#fff}.phead .btn{background:rgba(255,255,255,.18);color:#fff;border:0}
+.pbtn{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:20px;font-weight:700}.phead .pbtn{background:rgba(255,255,255,.18);border:0;color:#fff}
+.pmain{flex:1;display:flex;min-height:0}.pleft{flex:1;overflow:auto;padding:12px 12px 150px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.ptile{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px 10px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:inherit;min-height:118px;font:inherit}
+.ptile.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 9%,var(--card))}.ptile.out{opacity:.5}.ptile:active{transform:scale(.96)}
+.ptile .pe{font-size:34px;line-height:1.1}.ptile .pn{font-weight:700;font-size:14px;text-align:center;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.ptile .pp{font-size:13px;color:var(--mut)}.ptile .pl{font-size:11px;color:var(--mut)}
+.ptile .pq{position:absolute;top:-8px;right:-6px;min-width:28px;height:28px;border-radius:14px;background:var(--pri);color:#fff;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 6px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.ptile.padd{border-style:dashed;color:var(--mut)}
+.pright{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.08);padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column;max-height:70vh}
+.pcarthd{display:none}.pcartbody{display:none;overflow:auto;padding:10px 14px}.pright.open .pcartbody{display:block}
+.pline{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pbar{display:flex;align-items:center;gap:12px;padding:12px 14px}.pbar .btn{min-width:120px}
+.pcartbtn{flex:none;width:56px;height:56px;border-radius:16px;border:0;background:var(--chip);font-size:20px;color:inherit}
+.ppay{position:fixed;inset:0;z-index:16;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.ppaybox{width:100%;max-width:520px;background:var(--bg);border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:94vh;overflow:auto}
+.ptot{font-family:var(--display);font-size:46px;font-weight:800;text-align:center;margin:4px 0}.pchg{font-size:30px;font-weight:800;color:var(--pos);text-align:center;margin:8px 0 12px}
+.pquick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.pquick .btn{padding:12px 4px}
+.pqr{width:min(78vw,300px);border-radius:16px;background:#fff;padding:8px}.pqrup{display:flex;flex-direction:column;align-items:center;gap:4px;padding:28px 12px;border:2px dashed var(--line);border-radius:18px;font-weight:700;text-align:center}
+@media(min-width:760px){.pleft{padding-bottom:20px}.pright{position:static;width:340px;max-height:none;border-top:0;border-left:1px solid var(--line);box-shadow:none}.pcarthd{display:flex;gap:8px;align-items:center;padding:14px}.pcartbody{display:block;flex:1}.pcartbtn{display:none}}
 .welb.pick{border-width:2px}.welb.pick.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card))}.welb .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}.welb.pick.on .ck{background:var(--pri);border-color:var(--pri)}.btsel{margin:-2px 0 12px;padding:0 6px}
 .welb{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 10px;box-shadow:var(--sh);cursor:pointer;color:var(--ink);font:inherit}
 .welb .e{font-size:34px;flex:none;width:48px;text-align:center}.welb b{display:block;font-size:17px}.welb small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px;line-height:1.35}
@@ -386,7 +407,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=35"></script>
+<script src="i18n.js?v=36"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -542,7 +563,7 @@ const cloudOn=!devNoCloud&&!!(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&
 let sb=null;try{if(cloudOn)sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{flowType:'pkce',persistSession:true,detectSessionInUrl:true}})}catch(e){console.warn(e)}
 let syncState='ok',flushTimer=null,flushing=false,chan=null,chanKey='';
 function rowsOf(t){
-  const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,products:t.products||[],budgets:t.budgets||null,bills:t.bills||[],subIgnore:t.subIgnore||[],createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
+  const rows=[{id:t.id,trip_id:t.id,kind:'trip',data:{name:t.name,base:t.base,start:t.start,emoji:t.emoji,code:t.code,pw:t.pw,owner:t.owner,simplify:t.simplify,rates:t.rates||{},mode:t.mode||'trip',shares:t.shares||{},sharesOk:!!t.sharesOk,products:t.products||[],payQr:t.payQr||null,budgets:t.budgets||null,bills:t.bills||[],subIgnore:t.subIgnore||[],createdAt:t.createdAt,metaAt:t.metaAt||0},updated_at:t.metaAt||0}];
   t.members.forEach(m=>rows.push({id:m.id,trip_id:t.id,kind:'member',data:m,updated_at:m.updatedAt||0}));
   t.expenses.forEach(e=>rows.push({id:e.id,trip_id:t.id,kind:'expense',data:e,updated_at:e.updatedAt||0}));
   (t.items||[]).forEach(x=>rows.push({id:x.id,trip_id:t.id,kind:'item',data:x,updated_at:x.updatedAt||0}));
@@ -1182,7 +1203,7 @@ function setView(t){
 }
 /* ================= Sheet / 工具 ================= */
 function openSheet(html){const r=$('#sheet-root');r.innerHTML=`<div class="backdrop" data-act="closeSheet"></div><div class="sheet" id="sheet">${html}</div>`;r.classList.add('open');document.body.style.overflow='hidden'}
-function closeSheet(){const r=$('#sheet-root');r.classList.remove('open');r.innerHTML='';document.body.style.overflow='';ed=null;pe=null}
+function closeSheet(){const r=$('#sheet-root');r.classList.remove('open');r.innerHTML='';document.body.style.overflow=$('#pos-root')?'hidden':'';ed=null;pe=null;if($('#pos-root'))setTimeout(renderPOS,0)}
 let _tt;function toast(m,undo){const el=$('#toast');el.textContent='';const sp=document.createElement('span');sp.textContent=m;el.append(sp);
   if(undo){const b=document.createElement('button');b.textContent=T("撤销");b.onclick=()=>{el.classList.remove('show');undo()};el.append(b)}
   el.style.pointerEvents=undo?'auto':'none';el.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),undo?4500:2400)}
@@ -1302,7 +1323,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=68;
+const APP_VER=69;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2622,7 +2643,7 @@ function openCounter(){const t=trip(),c=ctrOf(t),ps=t.products||[],tot=ps.reduce
    <button class="btn primary block big" data-act="ctrClose" ${tot?'':'disabled'} style="margin-top:12px">${tng?T("收档：记份数，再加现金 {0}",fB(Math.max(0,tot-tng),t)):T("收档：记成营业额 {0}",fB(tot,t))}</button>
    <button class="btn ghost block" data-act="ctrReset" style="margin-top:6px">${T("清零重来")}</button></div>`)}
 Object.assign(ACT,{
-  ctrOpen(){openCounter()},
+  ctrOpen(){openPOS()},
   ctrAdd(el){ctrBump(el.dataset.id,1);buzz(8);openCounter()},
   ctrSub(el){ctrBump(el.dataset.id,-1);openCounter()},
   ctrNext(){const t=trip(),c=ctrOf(t);c.cur={};c.give='';ctrPut(t,c);openCounter()},
@@ -2638,6 +2659,79 @@ Object.assign(ACT,{
     t.expenses.push(e);flashIds.add(e.id);stkDeduct(t,sold);ctrPut(t,{date:today(),n:{}});save();closeSheet();view.tab='list';render();buzz();toast(T("已记下：卖了 {0} 份",n));
     pushExpense(t,e,T("记了一笔"))},
 });
+/* ================= 小 POS：全屏收银（点商品 → 收款 现金/扫码 → 下一位；收档一次记账） ================= */
+let posPay=null,posCart=false;
+const posOrders=c=>c.orders||[];
+function posTotals(t,c){const O=posOrders(c).filter(o=>!o.void);return{n:O.length,cash:O.filter(o=>o.pay==='cash').reduce((a,o)=>a+o.tot,0),qr:O.filter(o=>o.pay==='qr').reduce((a,o)=>a+o.tot,0),all:O.reduce((a,o)=>a+o.tot,0)}}
+function openPOS(){const t=trip();if(!t)return;let r=$('#pos-root');if(!r){r=document.createElement('div');r.id='pos-root';document.body.appendChild(r)}
+  r.className='posv';document.body.style.overflow='hidden';renderPOS()}
+function closePOS(){const r=$('#pos-root');if(r)r.remove();posPay=null;posCart=false;document.body.style.overflow='';render()}
+function renderPOS(){const r=$('#pos-root'),t=trip();if(!r||!t)return;const c=ctrOf(t),ps=t.products||[],cur=c.cur||{},L=ps.filter(p=>cur[p.id]>0);
+  const tot=L.reduce((a,p)=>a+cur[p.id]*pPrice(t,p),0),qty=L.reduce((a,p)=>a+cur[p.id],0),S0=posTotals(t,c),hasCode=ps.some(p=>p.code);
+  const tile=p=>{const sk=stks(t).find(x=>x.pid===p.id),left=sk?Math.max(0,Math.floor(((+sk.qty||0)-(c.n[p.id]||0)*(+sk.per||1))/(+sk.per||1))):null;
+    return `<button class="ptile ${cur[p.id]?'on':''} ${left===0?'out':''}" data-act="posAdd" data-id="${p.id}"><span class="pe">${esc(p.emoji||'🛍️')}</span><span class="pn">${esc(p.name)}</span><span class="pp">${fB(pPrice(t,p),t)}</span>${cur[p.id]?`<i class="pq">${cur[p.id]}</i>`:''}${left!=null?`<span class="pl ${left<=3?'neg':''}">${T("剩 {0}",left)}</span>`:''}</button>`};
+  const cartList=L.length?L.map(p=>`<div class="pline"><div style="flex:1;min-width:0"><b>${esc(p.name)}</b><div class="mut small">${fB(pPrice(t,p),t)} × ${cur[p.id]}</div></div><button class="pbtn" data-act="posSub" data-id="${p.id}">−</button><b style="min-width:22px;text-align:center">${cur[p.id]}</b><button class="pbtn" data-act="posAdd" data-id="${p.id}">＋</button></div>`).join('')+`<button class="btn ghost sm block" data-act="posClear" style="margin-top:8px">${T("清空这单")}</button>`:`<p class="mut" style="text-align:center;padding:20px 0">${T("点商品加进这单")}</p>`;
+  r.innerHTML=`<div class="phead"><button class="pbtn" data-act="posX" aria-label="${T("关闭")}">✕</button><div style="flex:1;min-width:0"><b>${esc(t.name)}</b><div class="small" style="opacity:.85">${T("今天 {0} 单 · {1}",S0.n,fB(S0.all,t))}</div></div><button class="btn sm" data-act="posOrders">${T("订单")}</button><button class="btn sm" data-act="posEnd">${T("收档")}</button></div>
+   <div class="pmain"><div class="pleft">
+    ${hasCode?`<div style="display:flex;gap:8px;margin-bottom:10px"><input id="pos-code" placeholder="${T("扫码枪 / 输入条码")}" style="flex:1;min-width:0"><button class="btn sm" data-act="posScan">${T("📷 扫码")}</button></div>`:''}
+    <div class="pgrid">${ps.map(tile).join('')}<button class="ptile padd" data-act="posProd"><span class="pe">＋</span><span class="pn">${T("加商品")}</span></button></div></div>
+    <div class="pright ${posCart?'open':''}"><div class="pcarthd" data-act="posCartT"><b>${T("这一单")}</b><span class="mut small">${T("{0} 件",qty)}</span><b style="margin-left:auto">${fB(tot,t)}</b></div><div class="pcartbody">${cartList}</div>
+     <div class="pbar"><button class="pcartbtn" data-act="posCartT">🛒 <b>${qty}</b></button><div style="flex:1;min-width:0"><div class="small mut">${T("要收")}</div><b style="font-size:22px">${fB(tot,t)}</b></div><button class="btn primary big" data-act="posPayGo" ${tot?'':'disabled'} style="color:#fff">${T("收款")}</button></div></div></div>
+   ${posPay?posPayHtml(t,tot):''}`;
+  const ci=$('#pos-code');if(ci&&!posPay&&!document.querySelector('#sheet-root.open'))setTimeout(()=>ci.focus({preventScroll:true}),30)}
+function posPayHtml(t,tot){const P=posPay,give=toMinor(P.give||0,t.base);
+  if(P.done)return `<div class="ppay"><div class="ppaybox" style="text-align:center"><div style="font-size:64px">✅</div><h2 style="margin:6px 0">${T("收好了 {0}",fB(P.done.tot,t))}</h2>
+    ${P.done.chg>0?`<div class="pchg">${T("找 {0}",fB(P.done.chg,t))}</div>`:''}<p class="mut small">${P.done.pay==='qr'?T("扫码付款"):T("现金")}</p>
+    <button class="btn primary block big" data-act="posNext" style="color:#fff">${T("下一位客人")}</button><button class="btn block" data-act="posRcpt" style="margin-top:8px">${T("🧾 开收据给客人")}</button></div></div>`;
+  const up=m=>Math.ceil(tot/m)*m,quick=[...new Set([tot,up(500),up(1000),up(5000),up(10000),up(10000)+5000,up(10000)+10000].filter(v=>v>=tot))].slice(0,4);
+  return `<div class="ppay"><div class="ppaybox"><div style="display:flex;justify-content:space-between;align-items:center"><button class="btn sm ghost" data-act="posPayX">${T("返回")}</button><span class="mut small">${T("要收")}</span></div>
+   <div class="ptot">${fB(tot,t)}</div>
+   <div class="seg" style="margin:10px 0"><button class="${P.m==='cash'?'on':''}" data-act="posM" data-m="cash">💵 ${T("现金")}</button><button class="${P.m==='qr'?'on':''}" data-act="posM" data-m="qr">📱 ${T("扫码 DuitNow / TNG")}</button></div>
+   ${P.m==='cash'?`<div class="pquick">${quick.map(v=>`<button class="btn" data-act="posGive" data-v="${plain(v,t.base)}">${v===tot?T("刚好"):String(v/100)}</button>`).join('')}</div>
+     <label class="fld"><span>${T("客人给")}</span><input id="pos-give" inputmode="decimal" value="${esc(P.give||'')}" placeholder="${plain(quick[1]||tot,t.base)}"></label>
+     <div class="pchg" id="pos-chg">${give>=tot&&give?T("找 {0}",fB(give-tot,t)):'&nbsp;'}</div>
+     <button class="btn primary block big" data-act="posDone" style="color:#fff">${T("✓ 收到钱了")}</button>`
+   :`${t.payQr?`<div style="text-align:center"><img src="${t.payQr}" alt="" class="pqr"><p class="mut small" style="margin:6px 0">${T("给客人扫，看到付款成功再按下面")}</p><label class="mut small" style="text-decoration:underline">${T("换二维码")}<input type="file" accept="image/*" id="pos-qrup" hidden></label></div>`
+      :`<label class="pqrup">${T("📷 上传你的 DuitNow / TNG 收款二维码")}<small>${T("截图或拍照都可以，只要上传一次")}</small><input type="file" accept="image/*" id="pos-qrup" hidden></label>`}
+     <button class="btn primary block big" data-act="posDone" style="color:#fff;margin-top:10px">${T("✓ 客人付好了")}</button>`}</div></div>`}
+function posAddOne(id,d){const t=trip(),c=ctrOf(t);c.cur=c.cur||{};c.cur[id]=Math.max(0,(c.cur[id]||0)+d);if(!c.cur[id])delete c.cur[id];ctrPut(t,c)}
+Object.assign(ACT,{
+  posX(){closePOS()},
+  posAdd(el){posAddOne(el.dataset.id,1);buzz(6);renderPOS()},
+  posSub(el){posAddOne(el.dataset.id,-1);renderPOS()},
+  posClear(){const t=trip(),c=ctrOf(t);c.cur={};ctrPut(t,c);posCart=false;renderPOS()},
+  posCartT(){posCart=!posCart;renderPOS()},
+  posProd(){ACT.prodEdit({dataset:{}})},
+  posScan(){const t=trip();scanCode(code=>{const p=prodByCode(t,code);if(!p)return T("没有这个条码的商品（在商品里填条码）");posAddOne(p.id,1);renderPOS();return T("+1 {0}",p.name)},true)},
+  posPayGo(){posPay={m:(ctrOf(trip()).lastPay)||'cash',give:''};posCart=false;renderPOS()},
+  posPayX(){posPay=null;renderPOS()},
+  posM(el){posPay.m=el.dataset.m;renderPOS()},
+  posGive(el){posPay.give=el.dataset.v;renderPOS()},
+  posDone(){const t=trip(),c=ctrOf(t),cur=c.cur||{},ps=t.products||[],items=Object.fromEntries(Object.entries(cur).filter(([,v])=>v>0));
+    const tot=ps.reduce((a,p)=>a+(items[p.id]||0)*pPrice(t,p),0);if(!tot)return;
+    const give=posPay.m==='cash'?toMinor(posPay.give||0,t.base):0;if(posPay.m==='cash'&&give&&give<tot)return toast(T("客人给的不够"));
+    for(const[id,q]of Object.entries(items))c.n[id]=(c.n[id]||0)+q;
+    c.orders=[...posOrders(c),{id:uid(),at:now(),items,tot,pay:posPay.m,give}];c.lastPay=posPay.m;c.last={...items};c.cur={};ctrPut(t,c);
+    posPay={done:{tot,pay:posPay.m,chg:give?give-tot:0}};buzz(25);renderPOS()},
+  posNext(){posPay=null;renderPOS()},
+  posRcpt(){const t=trip(),c=ctrOf(t);if(!meOk(t))return;const it=c.last||{};const L=(t.products||[]).filter(p=>it[p.id]>0).map(p=>({n:p.name,q:String(it[p.id]),p:String(p.price||'')}));if(!L.length)return;iv=newInv(t,L,true);invEditor()},
+  posOrders(){const t=trip(),c=ctrOf(t),O=posOrders(c).slice().reverse(),ps=t.products||[],S0=posTotals(t,c);
+    openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("今天的订单")}</b><span style="width:44px"></span></div><div class="sheet-body">
+     <div class="card"><div class="mrow"><div class="n">${T("{0} 单",S0.n)}</div><b>${fB(S0.all,t)}</b></div><div class="mrow"><div class="n">💵 ${T("现金")}</div><b>${fB(S0.cash,t)}</b></div><div class="mrow"><div class="n">📱 ${T("扫码")}</div><b>${fB(S0.qr,t)}</b></div></div>
+     ${O.length?O.map((o,i)=>`<div class="card" style="${o.void?'opacity:.45':''}"><div class="mrow"><div class="n"><b>#${O.length-i}</b> <span class="mut small">${new Date(o.at).toTimeString().slice(0,5)} · ${o.pay==='qr'?T("扫码"):T("现金")}</span><div class="mut small">${ps.filter(p=>o.items[p.id]).map(p=>`${esc(p.name)} × ${o.items[p.id]}`).join(' · ')}</div></div><b>${o.void?T("已作废"):fB(o.tot,t)}</b></div>${o.void?'':`<button class="btn sm ghost" data-act="posVoid" data-id="${o.id}">${T("作废这单")}</button>`}</div>`).join(''):`<p class="mut" style="text-align:center">${T("今天还没有订单")}</p>`}</div>`)},
+  posVoid(el){const t=trip(),c=ctrOf(t),o=posOrders(c).find(x=>x.id===el.dataset.id);if(!o||o.void||!confirm(T("作废这单？卖出的数量会扣回来。")))return;
+    o.void=1;for(const[id,q]of Object.entries(o.items))c.n[id]=Math.max(0,(c.n[id]||0)-q);ctrPut(t,c);ACT.posOrders();renderPOS()},
+  posEnd(){const t=trip(),c=ctrOf(t),S0=posTotals(t,c),n=Object.values(c.n).reduce((a,v)=>a+v,0);if(!n)return toast(T("今天还没有卖出东西"));
+    if(!confirm(T("收档了吗？\n{0} 单 · 现金 {1} · 扫码 {2}\n会记成今天的营业额，并扣库存。",S0.n,fB(S0.cash,t),fB(S0.qr,t))))return;
+    const note=S0.n?T("POS {0} 单 · 现金 {1} · 扫码 {2}",S0.n,fB(S0.cash,t),fB(S0.qr,t)):'';
+    closePOS();ACT.ctrClose();const e=live(t).filter(x=>x.sold&&x.date===today()).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
+    if(e&&note){e.note=(e.note?e.note+'\n':'')+note;e.updatedAt=now();save()}},
+});
+document.addEventListener('input',ev=>{if(ev.target.id!=='pos-give'||!posPay)return;posPay.give=ev.target.value;const t=trip(),c=ctrOf(t),cur=c.cur||{},tot=(t.products||[]).reduce((a,p)=>a+(cur[p.id]||0)*pPrice(t,p),0),g=toMinor(posPay.give||0,t.base),o=$('#pos-chg');if(o)o.innerHTML=g>=tot&&g?T("找 {0}",fB(g-tot,t)):'&nbsp;'});
+document.addEventListener('keydown',ev=>{if(ev.key!=='Enter'||ev.target.id!=='pos-code')return;ev.preventDefault();const t=trip(),code=ev.target.value.trim();if(!code)return;const p=prodByCode(t,code);if(!p)return toast(T("没有这个条码的商品（在商品里填条码）"));posAddOne(p.id,1);buzz(8);renderPOS()});
+document.addEventListener('change',async ev=>{if(ev.target.id!=='pos-qrup')return;const f=ev.target.files[0];if(!f)return;const t=trip();
+  try{const cv=await imgToCanvas(f,700);t.payQr=cv.toDataURL('image/jpeg',.82);t.metaAt=now();save();toast(T("✓ 收款二维码存好了"));renderPOS()}catch{toast(T("图片读不了，换一张试试"))}});
+
 // 统计：每样卖了多少、赚多少，下次准备多少（看最近 4 次有计数的开档日）
 function sellCard(t){if(!BIZ(t))return'';const ps=t.products||[];if(!ps.length)return'';
   const ev=live(t).filter(e=>e.sold&&e.income).sort((a,b)=>a.date.localeCompare(b.date));
@@ -3599,7 +3693,7 @@ function guideSecs(){const B=m=>{const id=bookOf(m);return id?S.trips[id]:null},
   if(useOn('biz'))S0.push({k:'biz',m:'biz',e:'🏪',n:T("小生意"),steps:[
     [T("建一个生意账本"),T("合伙的话把伙伴也加进来"),!!biz,()=>goBook('biz')],
     [T("加商品和价钱"),T("填材料还会算出每份成本、赚多少"),!!(biz&&(biz.products||[]).length),()=>goBook('biz','stats',()=>ACT.prodEdit({dataset:{}}))],
-    btOn('ctr')?[T("开档用收银"),T("每卖一份点一下，收档按一下就记成营业额"),!!(biz&&ex(biz).some(e=>e.income)),()=>goBook('biz','list',()=>(trip().products||[]).length?openCounter():ACT.add())]
+    btOn('ctr')?[T("开档用收银"),T("每卖一份点一下，收档按一下就记成营业额"),!!(biz&&ex(biz).some(e=>e.income)),()=>goBook('biz','list',()=>(trip().products||[]).length?openPOS():ACT.add())]
       :[T("记第一笔营业额"),T("按 ＋ 选「收入」"),!!(biz&&ex(biz).some(e=>e.income)),()=>goBook('biz','list',()=>ACT.add())],
     [T("记一笔支出"),T("进货、租金、包装，按 ＋ 选「支出」"),!!(biz&&ex(biz).some(e=>!e.income&&e.category!=='capital')),()=>goBook('biz','list',()=>ACT.add())],
     btOn('stk')&&[T("加库存货品"),T("卖出去自动扣，快没货会提醒"),!!(biz&&stks(biz).length),()=>goBook('biz','list',()=>openStkEdit())],
