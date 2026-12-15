@@ -6,7 +6,7 @@ window.LVZHANG = {
   // Google 登录：在 Supabase 开好 Google 登录之后改成 true
   googleLogin: false,
   // WhatsApp 登录：服务器更新好之后改成 true
-  waLogin: false,
+  waLogin: true,
   // 推送通知的公钥（对应的私钥只放在 Supabase 的 Secrets 里）
   vapidPublicKey: "BATzKm9xTAFpau6jvjnjZA8lgXA7YGORyHVrMpz_d-9wcqHVoFwg401qZptb8Ad0yRTRhp60dv0kiEcQbnmyNgw"
 };
