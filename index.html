@@ -311,6 +311,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .bbar2 i.amber{background:#d08a1e}.bbar2 i.red{background:#c2453b}
 .budrow{margin-top:14px}.budh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}.budh span:first-child{display:inline-flex;align-items:center;gap:6px}.budh .ic{width:16px;height:16px;color:var(--mut)}
 .billdue .mrow+.mrow{border-top:1px solid var(--line)}.billdue .mrow{gap:10px}
+.subbtns .btn{white-space:nowrap;flex:none}.prrow input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;min-height:0;padding:0;margin:0;border:0;flex:none;box-shadow:none}
 .prrow{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line,#eee);cursor:pointer}.prrow .n{flex:1;min-width:0}.prrow input{width:20px;height:20px;flex:none}.prcol{width:100%;min-width:0}
 .walletbtn{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:11px 14px;margin:-2px 0 12px;cursor:pointer;font-weight:600;font-size:14px}
 .walletbtn .ic{color:var(--pri);flex:none}.walletbtn>span:nth-of-type(1){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.walletbtn .mut{margin-left:auto;font-weight:400;font-size:11.5px;white-space:nowrap;flex:none}
@@ -1334,7 +1335,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=77;
+const APP_VER=78;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2548,7 +2549,7 @@ function kittyOf(t){const ks=live(t).filter(e=>e.type==='payment'&&e.kitty);if(!
   return{h,got,spent,left:got-spent,n:ks.length}}
 function kittyCard(t){if(!TRIPM(t)||activeM(t).length<2)return'';const k=kittyOf(t);
   if(!k)return `<div class="card"><h3>${T("💰 公款")}</h3><p class="mut small" style="margin:0 2px 8px">${T("出发前大家先交一笔给一个人管，吃饭、车费都从这里付，回来再结算。")}</p><button class="btn block" data-act="kittyNew">${T("大家交公款")}</button></div>`;
-  return `<div class="card"><h3>${T("💰 公款 · {0} 管",esc(mname(t,k.h)))}</h3><div class="stat4" style="margin:6px 0;grid-template-columns:repeat(3,minmax(0,1fr))"><div><span class="mut small">${T("收了")}</span><b>${fB(k.got,t)}</b></div><div><span class="mut small">${T("用了")}</span><b>${fB(k.spent,t)}</b></div><div><span class="mut small">${T("还剩")}</span><b class="${k.left<0?'neg':'pos'}">${fB(k.left,t)}</b></div></div>
+  return `<div class="card"><h3>${T("💰 公款 · {0} 管",esc(mname(t,k.h)))}</h3><div class="stat4" style="margin:6px 0;grid-template-columns:repeat(3,minmax(0,1fr))"><div><span class="mut small">${T("收了")}</span><b style="font-size:14px">${fB(k.got,t)}</b></div><div><span class="mut small">${T("用了")}</span><b style="font-size:14px">${fB(k.spent,t)}</b></div><div><span class="mut small">${T("还剩")}</span><b style="font-size:14px" class="${k.left<0?'neg':'pos'}">${fB(k.left,t)}</b></div></div>
    <p class="mut small" style="margin:0 2px 8px">${T("用公款付的，记账时「谁付的」选 {0}。",esc(mname(t,k.h)))}${k.left<0?' '+T("公款不够了，可以再交一次。"):''}</p><button class="btn block" data-act="kittyNew">${T("再交一次公款")}</button></div>`}
 let kt=null;
 function renderKitty(){const t=trip(),M=activeM(t);
@@ -3386,7 +3387,7 @@ const subUrl=n=>(SUBCANCEL.find(([re])=>re.test(n))||[])[1]||'';
 function subsCard(t){const L=subscriptions(t);if(!L.length)return'';const live_=L.filter(s=>!s.stale),m=live_.reduce((a,s)=>a+s.amt,0);
   return `<div class="card"><h3>${T("订阅和固定扣款")}</h3><p class="mut small" style="margin:0 2px 8px">${T("每个月大约 {0}，一年 {1}。还在用的才留着。",fB(m,t),fB(m*12,t))}</p>
    ${L.map(s=>`<div class="mrow" style="gap:10px;align-items:flex-start"><span class="pc-ic" style="width:32px;height:32px">${cat(s.cat)[1]}</span><div class="n">${esc(s.name)}<div class="mut small">${T("约 {0} / 月",fB(s.amt,t))} · ${s.months>1?T("扣了 {0} 个月",s.months):T("最近 {0}",s.last.slice(5).replace('-','/'))}${s.stale?` · <span class="neg">${T("45 天没扣，可能已取消")}</span>`:''}</div>
-     <div style="display:flex;gap:6px;margin-top:6px"><button class="btn sm" data-act="subBill" data-k="${esc(s.k)}">${T("加成固定账单")}</button><button class="btn sm ghost" data-act="subIgn" data-k="${esc(s.k)}">${T("不是订阅")}</button>${subUrl(s.name)?`<a class="btn sm ghost" href="${subUrl(s.name)}" target="_blank" rel="noopener">${T("去取消 ↗")}</a>`:''}</div></div><b class="small">${fB(s.amt*12,t)}<span class="mut" style="font-weight:400">${T("/年")}</span></b></div>`).join('')}</div>`}
+     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px" class="subbtns"><button class="btn sm" data-act="subBill" data-k="${esc(s.k)}">${T("加成固定账单")}</button><button class="btn sm ghost" data-act="subIgn" data-k="${esc(s.k)}">${T("不是订阅")}</button>${subUrl(s.name)?`<a class="btn sm ghost" href="${subUrl(s.name)}" target="_blank" rel="noopener">${T("去取消 ↗")}</a>`:''}</div></div><b class="small">${fB(s.amt*12,t)}<span class="mut" style="font-weight:400">${T("/年")}</span></b></div>`).join('')}</div>`}
 Object.assign(ACT,{
   subBill(el){const t=trip(),s=subscriptions(t).find(x=>x.k===el.dataset.k);if(!s)return;t.bills=t.bills||[];
     const b={id:uid(),name:s.name.slice(0,40),amt:s.amt,day:s.day,cat:s.cat,payer:null,paid:ym(s.last)};t.bills.push(b);t.metaAt=now();save();render();toast(T("已加成固定账单，每月 {0} 号提醒",s.day))},
