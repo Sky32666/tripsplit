@@ -363,6 +363,9 @@ html.big .catchips .chip svg{width:24px;height:24px}
 .welb .e{font-size:34px;flex:none;width:48px;text-align:center}.welb b{display:block;font-size:17px}.welb small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px;line-height:1.35}
 .tips{background:color-mix(in srgb,var(--pri) 9%,var(--card));border-color:color-mix(in srgb,var(--pri) 25%,transparent)}
 .tips ol{margin:6px 0 0;padding-left:20px}.tips li{margin:6px 0;line-height:1.4}
+.inst-step{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px}.inst-step .no{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;font-weight:800;display:grid;place-items:center}
+.inst-step .tx{flex:1;font-size:16px;line-height:1.45}.inst-pic{margin-top:8px;background:var(--chip);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:15px}
+.inst-pic svg{flex:none}.inst-row{background:var(--card);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;flex:1;box-shadow:var(--sh)}
 </style>
 </head>
 <body>
@@ -371,7 +374,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=29"></script>
+<script src="i18n.js?v=30"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -703,6 +706,7 @@ async function renderPushBox(){
     unsupported:T("这个手机/浏览器收不到锁屏通知，打开 App 时仍会提醒你。"),nocloud:T("连不上云端，暂时不能开启通知。")}[st];
   el.innerHTML=`<div class="mut small">${msg}</div>
    ${st==='off'||st==='denied'?`<button class="btn primary block" data-act="pushOn">${T("🔔 开启通知")}</button>`:''}
+   ${st==='home'?`<button class="btn primary block" data-act="install" style="color:#fff">📲 ${T("看怎么装到手机")}</button>`:''}
    ${st==='on'?`<div style="text-align:right"><button class="btn sm ghost" data-act="pushReset" style="margin-top:8px">${T("收不到？重新连接")}</button></div>`:''}
    <div id="push-msg" class="small" style="text-align:center"></div>`;
 }
@@ -710,7 +714,7 @@ async function pushBanner(){
   const el=$('#pushban'),t=trip();if(!el||!t||!S.me[t.id]||S.prefs.pushNo)return;
   const st=await pushState().catch(()=>'x');
   if(st==='off')el.innerHTML=`<div class="banner" style="display:flex;align-items:center;gap:8px">🔔<span style="flex:1">${T("开启通知，有人记账或还钱时提醒你")}</span><button class="btn sm primary" data-act="pushOn">${T("开启")}</button><button class="btn sm" data-act="pushNo" aria-label="${T("不用")}">✕</button></div>`;
-  else if(st==='home')el.innerHTML=`<div class="banner" style="display:flex;align-items:center;gap:8px">📲<span style="flex:1">${T("添加到主屏幕后就能收到通知（Safari 分享 → 添加到主屏幕）")}</span><button class="btn sm" data-act="pushNo" aria-label="${T("知道了")}">✕</button></div>`;
+  else if(st==='home')el.innerHTML=`<div class="banner" style="display:flex;align-items:center;gap:8px">📲<span style="flex:1">${T("添加到主屏幕后就能收到通知（Safari 分享 → 添加到主屏幕）")}</span><button class="btn sm primary" data-act="install" style="color:#fff">${T("怎么装")}</button><button class="btn sm" data-act="pushNo" aria-label="${T("知道了")}">✕</button></div>`;
 }
 async function pushDiag(){
   const el=$('#push-diag');if(!el)return;const ok=b=>b?'✓':'✗',parts=[];
@@ -830,7 +834,7 @@ function homeSideView(){const L=S.order.filter(id=>LIFE(S.trips[id])),id=homeBoo
     vax=kids(t).some(k=>{const v=nextVax(k);return v&&v.due<=addDays(today(),7)}),cs=cars(t),carSoon=upcoming(t,30).some(u=>u.type==='car'),th=things(t).length;
   const tile=(fs,e,name,sub,neg)=>`<div class="htile" data-act="goTo" data-id="${id}" data-t="fridge" data-fs="${fs}"><div class="e">${e}</div><b>${name}</b><small class="${neg?'neg':''}">${sub}</small></div>`;
   const link=[['grocery','🥬',T("买菜")],['health','💊',T("医疗")],['transport','🚗',T("油钱 / 车")],['kids','🧒',T("孩子")],['bills','💡',T("水电网")]].map(([k,e,n])=>[e,n,c(k)]).filter(x=>x[2]>0);
-  return head+`<main class="wrap">${sideSw()}
+  return head+`<main class="wrap">${sideSw()}${instBanner()}
    ${L.length>1?`<div class="chips" style="margin:-4px 0 12px">${L.map(x=>`<button class="chip ${x===id?'on':''}" data-act="homePick" data-id="${x}">🏠 ${esc(S.trips[x].name)}</button>`).join('')}</div>`:''}
    <div class="hello-card">${greeting(t)}<div class="mut small" style="margin-top:4px">${avStack(t)} ${esc(t.name)}</div></div>
    ${todayCard('home',id)}
@@ -865,9 +869,9 @@ function homeView(){if(!S.order.some(id=>S.trips[id])&&!S.prefs.onboarded)return
       <div class="pc-body"><div class="pc-head"><span class="pc-ic">${ic(MODEIC(t))}</span><div class="pc-name">${esc(t.name)}${un?` <span class="badge" style="position:static;display:inline-block;border:0">${un}</span>`:''}</div>${t.code?`<span class="pc-code">${esc(t.code)}</span>`:''}</div>
       <div class="pc-meta">${avStack(t)}<span>${BIZ(t)?(z=>z.prior?`${T("🏪 连之前赚的 {0}",fmt(z.net,t.base))}`:`${T("🏪 利润 {0}",fmt(z.profit,t.base))}`)(bizSum(t)):LIFE(t)?`${T("🏠 这个月 {0}",fmt(monTot(t,thisMonth()),t.base))}`:`${T("{0} 人 · 一共 {1}",activeM(t).length,fmt(total,t.base))}`}</span></div>
       <div class="pc-bal">${bal}</div>${LIFE(t)&&dueBills(t).length?`<div class="small neg" style="margin-top:4px">${T("{0} 个账单快要付",dueBills(t).length)}</div>`:''}</div></div>`}).join('');
-  return `<header class="top"><div class="brand">${APP_NAME}<small>${T("旅行、日常、做生意，都算清楚")}</small></div><button class="icon bigtog ${S.prefs.big?'on':''}" data-act="toggleBig" aria-label="${T("大字模式")}">Aa</button>${langSwitch()}</header>
+  return `<header class="top"><div class="brand">${APP_NAME}<small>${T("钱和家，一起管好")}</small></div><button class="icon bigtog ${S.prefs.big?'on':''}" data-act="toggleBig" aria-label="${T("大字模式")}">Aa</button>${langSwitch()}</header>
   <main class="wrap">
-  ${sideSw()}
+  ${sideSw()}${instBanner()}
   <div class="hello-card">${greeting()}</div>
   ${todayCard('money')}
   ${cards||`<div class="empty"><img src="icon.svg" alt="" width="64" height="64" style="display:block;margin:0 auto 14px;border-radius:16px"><p>${T("和朋友出去玩，谁付了钱、谁欠谁")}<br>${T("自己或和家人的日常开销，每月花多少")}<br>${T("和伙伴摆摊，本金、利润、分红")}<br>${T("都交给 {0} 算清楚 🎉",APP_NAME)}</p></div>`}
@@ -1148,7 +1152,7 @@ function setView(t){
   ${BIZ(t)&&activeM(t).length>1?`<div class="card"><h3>${T("🤝 股份（怎么分利润）")}</h3><div class="mut small" style="margin:-4px 0 8px">${T("填份数，例如 2 : 1 就是一个拿 2/3、一个拿 1/3。收入和支出默认按这个分；改了股份，之前按股份分的也会一起更新。")}</div>${Object.keys(capOf(t)).length?`<button class="btn sm" data-act="sharesByCap" style="margin:0 0 6px">${T("💼 按每人投资比例设")}</button>`:''}${activeM(t).map(m=>{const tot=activeM(t).reduce((a,x)=>a+shareOf(t,x.id),0)||1;return `<div class="mrow">${av(t,m.id)}<div class="n">${esc(m.name)}</div><input data-ts="share" data-id="${m.id}" inputmode="decimal" value="${shareOf(t,m.id)}" style="width:70px"><span class="u">${T("份 · {0}%",Math.round(shareOf(t,m.id)/tot*100))}</span></div>`}).join('')}</div>`:''}
   ${LIFE(t)?billsCard(t):''}${BIZ(t)?hookCard(t):''}${waCard(t)}
   ${LIFE(t)?`<div class="card"><h3>${T("每月预算")}</h3><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="mut small">${budOf(t)&&t.budgets.total?T("每个月 {0}",fB(t.budgets.total,t)):T("还没设")}</span><button class="btn sm" data-act="budEdit">${budOf(t)?T("修改"):T("设预算")}</button></div></div>`:''}
-  <div class="card"><h3>${T("🔔 通知")}</h3><div id="push-box"><div class="mut small">${T("检查中…")}</div></div></div>
+  <div class="card"><h3>${T("🔔 通知")}</h3>${!standalone()?`<button class="btn block" data-act="install" style="margin-bottom:10px">📲 ${T("装到手机")}</button>`:''}<div id="push-box"><div class="mut small">${T("检查中…")}</div></div></div>
   <div class="card"><h3>${T("👓 大字 · 简单模式")}</h3><div style="display:flex;align-items:center;gap:12px"><span class="mut small" style="flex:1">${T("字和按钮变大，收起不常用的功能。适合爸妈、长辈，或想看得轻松一点。")}</span><button class="btn ${S.prefs.big?'primary':''}" data-act="toggleBig">${S.prefs.big?T("已开启"):T("开启")}</button></div></div>
   <div class="card"><h3>${T("🎨 我的主题色")}</h3><div class="mut small" style="margin:-4px 0 8px">${T("只改你自己手机上的颜色")}</div><div class="themes">${themesHTML(S.prefs.theme||'mountain','setTheme')}</div></div>
   <div class="card"><button class="btn block" data-act="exportCSV" style="margin:0">${T("📄 下载账单（Excel）")}</button></div>
@@ -1276,7 +1280,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=61;
+const APP_VER=62;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -3209,6 +3213,7 @@ function welcomeView(){return `<div class="wel"><div style="display:flex;justify
   <button class="welb" data-act="welGo" data-g="qs"><span class="e">🍽️</span><span><b>${T("吃饭临时分一下")}</b><small>${T("拍账单，马上算出每个人给多少，不用开账本")}</small></span></button>
   <button class="welb" data-act="welGo" data-g="join"><span class="e">🔑</span><span><b>${T("朋友 / 家人给了我房间码")}</b><small>${T("加入他们已经建好的账本")}</small></span></button>
   <button class="btn ghost" data-act="welGo" data-g="skip" style="margin-top:6px">${T("先随便看看")}</button>
+  ${!standalone()&&(isIOS||isAnd)?`<button class="btn ghost" data-act="install" style="margin-top:6px">📲 ${T("先把 {0} 装到手机",APP_NAME)}</button>`:''}
   <p class="mut small" style="text-align:center;margin-top:auto;padding-top:16px">${T("不用注册，打开就能用。")} · <a href="privacy.html" style="color:inherit">${T("隐私")}</a></p></div>`}
 const TIPS={life:[T("按下面的 ＋ 记一笔花费，或者按「扫收据」拍照"),T("最上面切换到 🏠 家：冰箱、日历、家人、车子都在那里"),T("在「设置」可以邀请家人，也可以开 WhatsApp 记账")],
   trip:[T("按 ＋ 记一笔，选谁付的钱、要分给谁"),T("在「设置」把房间码发给朋友，大家一起记"),T("回来后去「结余」，看谁该转多少给谁")],
@@ -3219,6 +3224,42 @@ Object.assign(ACT,{
   welGo(el){const g=el.dataset.g;S.prefs.onboarded=1;if(g==='life'){S.prefs.side='home'}else if(g!=='skip'&&g!=='join'&&g!=='qs')S.prefs.side='money';persist();render();
     if(g==='qs')ACT.quickSplit();else if(g==='join')openJoin();else if(g!=='skip')openNewTrip({dataset:{m:g}})},
   tipsOff(el){S.prefs.tips={...(S.prefs.tips||{}),[el.dataset.m]:1};persist();render()},
+});
+/* ================= 装到手机：iPhone（Safari 加到主屏幕）、Android（Chrome 安装）、WhatsApp 里打开的先换浏览器 ================= */
+let instEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;if(!S.cur)render()});
+addEventListener('appinstalled',()=>{instEvt=null;S.prefs.instDone=1;persist();toast(T("✓ 装好了！在主屏幕找「{0}」",APP_NAME))});
+const UA=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isAnd=/Android/.test(UA);
+const inAppBr=/FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|WhatsApp|TikTok|musical_ly|; wv\)/.test(UA),iosOther=isIOS&&/CriOS|FxiOS|EdgiOS|OPiOS/.test(UA);
+const appUrl=()=>location.origin+location.pathname;
+const SHARE_SVG='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+const ADD_SVG='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+const DOTS_SVG='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+const instWanted=()=>!standalone()&&!S.prefs.instNo&&!S.prefs.instDone&&(isIOS||isAnd);
+function instBanner(){if(!instWanted())return'';
+  return `<div class="banner" style="display:flex;align-items:center;gap:10px;margin:0 0 12px">📲<span style="flex:1">${T("装到手机，像 app 一样用，还能收通知")}</span><button class="btn sm primary" data-act="install" style="color:#fff">${T("怎么装")}</button><button class="xbtn" data-act="instNo" aria-label="${T("关闭")}">×</button></div>`}
+function openInstall(){const step=(n,html,pic)=>`<div class="inst-step"><span class="no">${n}</span><div class="tx">${html}${pic?`<div class="inst-pic">${pic}</div>`:''}</div></div>`;let body='';
+  if(standalone())body=`<p style="font-size:17px">✅ ${T("已经装好了，你现在就是从主屏幕打开的。")}</p>`;
+  else if(inAppBr)body=step(1,T("你现在是在 WhatsApp / Facebook 里面打开的，这里装不了。先换去手机的浏览器："),`${DOTS_SVG}<span>${isIOS?T("点右上角或右下角的 ··· 或指南针，选「在 Safari 中打开」"):T("点右上角 ⋮，选「在 Chrome 中打开」")}</span>`)
+    +`<button class="btn block" data-act="instCopy">📋 ${T("或者复制链接，自己贴到 {0}",isIOS?'Safari':'Chrome')}</button>`;
+  else if(isIOS)body=(iosOther?`<p class="mut small" style="margin:0 2px 12px">${T("用 Safari 打开最稳。如果你用的是 Chrome，步骤也差不多：分享按钮在网址栏旁边。")}</p>`:'')
+    +step(1,T("点浏览器的 <b>分享</b> 按钮"),`${SHARE_SVG}<span>${T("在屏幕底部（新的 iPhone 先点右下角 ··· 才看到「分享」）")}</span>`)
+    +step(2,T("往下滑，点 <b>添加到主屏幕</b>"),`<div class="inst-row"><span>${T("添加到主屏幕")}</span>${ADD_SVG}</div>`)
+    +step(3,T("右上角点 <b>添加</b>"),'')
+    +step(4,T("回到主屏幕，点「{0}」图标打开。以后都从这里打开，才收得到通知。",APP_NAME),`<img src="icon-180.png" width="44" height="44" style="border-radius:11px" alt=""><b>${APP_NAME}</b>`);
+  else if(isAnd)body=(instEvt?`<button class="btn primary block big" data-act="instGo" style="color:#fff;margin-bottom:14px">📲 ${T("一键安装")}</button><p class="mut small" style="margin:0 2px 12px">${T("按了没反应的话，照下面做：")}</p>`:'')
+    +step(1,T("用 <b>Chrome</b> 打开，点右上角 <b>⋮</b>"),`${DOTS_SVG}<span>${T("右上角三个点")}</span>`)
+    +step(2,T("点 <b>安装应用</b>（有些手机写「添加到主屏幕」）"),`<div class="inst-row"><span>${T("安装应用")}</span>${ADD_SVG}</div>`)
+    +step(3,T("点 <b>安装</b>，回到主屏幕就看到「{0}」",APP_NAME),`<img src="icon-180.png" width="44" height="44" style="border-radius:11px" alt=""><b>${APP_NAME}</b>`);
+  else body=`<p>${T("在电脑上也可以直接用。要装到手机的话，用手机打开这个网址：")}</p><div class="inst-pic" style="word-break:break-all"><b>${esc(appUrl())}</b></div><button class="btn block" data-act="instCopy" style="margin-top:10px">📋 ${T("复制链接")}</button>`;
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>📲 ${T("装到手机")}</b><span style="width:44px"></span></div>
+   <div class="sheet-body" style="flex:none">${body}
+   <div class="card" style="margin-top:16px"><h3 style="margin:0 0 4px">👨‍👩‍👧 ${T("介绍给家人朋友")}</h3><p class="mut small" style="margin:0 0 10px">${T("发链接给他们，打开后照这页的步骤装就好。")}</p><button class="btn block" data-act="instShare">📤 ${T("发链接")}</button></div></div>`)}
+Object.assign(ACT,{
+  install(){openInstall()},
+  instNo(){S.prefs.instNo=1;persist();render();toast(T("好，需要时在「设置」里找「装到手机」"))},
+  async instGo(){if(!instEvt)return;instEvt.prompt();const r=await instEvt.userChoice.catch(()=>null);instEvt=null;if(r&&r.outcome==='accepted'){closeSheet()}},
+  async instCopy(){try{await navigator.clipboard.writeText(appUrl());toast(T("✓ 链接复制了"))}catch{prompt(T("复制这个链接"),appUrl())}},
+  async instShare(){const text=T("我在用「{0}」记账、管家里的事，你也试试：",APP_NAME);if(navigator.share){try{await navigator.share({title:APP_NAME,text,url:appUrl()})}catch{}}else location.href='https://wa.me/?text='+encodeURIComponent(text+' '+appUrl())},
 });
 /* ================= WhatsApp 记账：在 WhatsApp 发「午餐 12」就记进这个账本 ================= */
 let waSt={},waTm=0;
