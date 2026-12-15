@@ -363,7 +363,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=26"></script>
+<script src="i18n.js?v=27"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -837,6 +837,14 @@ function homeSideView(){const L=S.order.filter(id=>LIFE(S.trips[id])),id=homeBoo
    <div class="card" data-act="side" data-v="money" data-open="${id}" style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">💰 ${T("家里这个月花了")}</h3><span class="mut">${T("看账")} ›</span></div>
     <div style="font-size:24px;font-weight:800;margin:6px 0 4px">${fB(monTot(t,m),t)}</div>
     ${link.length?link.map(([e,n,v])=>`<div class="mrow"><span class="n">${e} ${n}</span><b>${fB(v,t)}</b></div>`).join(''):`<div class="mut small">${T("买菜、看病、油钱、零用钱，在家里记的都会算进这里")}</div>`}</div>
+   ${(()=>{const lk=linkedMonth(t,m);if(!lk.trips.length&&!lk.biz.length)return'';const home=monTot(t,m),tr=lk.trips.reduce((a,x)=>a+x[1],0),bz=lk.biz.reduce((a,x)=>a+x[1],0),inc=live(t).filter(e=>e.type!=='payment'&&e.income&&ym(e.date)===m).reduce((a,e)=>a+baseTotal(e,t),0),left=inc+bz-home-tr;
+     const r=(o,lbl,v,cls)=>`<div class="mrow" ${o?`data-act="goTo" data-id="${o.id}" data-t="${BIZ(o)?'stats':'list'}" style="cursor:pointer"`:''}><span class="n">${lbl}</span><b class="${cls||''}">${v}</b></div>`;
+     return `<div class="card"><h3 style="margin:0 0 4px">🔗 ${T("全家这个月")}</h3><p class="mut small" style="margin:0 2px 6px">${T("家里、旅行、摆摊加在一起")}</p>
+      ${r(null,`🏠 ${T("家里花了")}`,'−'+fB(home,t))}
+      ${lk.trips.map(([o,v])=>r(o,`✈️ ${esc(o.name)} <span class="mut small">${T("（你那一份）")}</span>`,'−'+fB(v,t))).join('')}
+      ${lk.biz.map(([o,v])=>r(o,`🏪 ${esc(o.name)} <span class="mut small">${v<0?T("亏了"):T("赚了")}</span>`,(v<0?'−':'+')+fB(Math.abs(v),t),v<0?'neg':'pos')).join('')}
+      ${inc?r(null,`💵 ${T("家里的收入")}`,'+'+fB(inc,t),'pos'):''}
+      <div class="mrow" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span class="n"><b>${left<0?T("这个月多花了"):T("这个月剩下")}</b></span><b class="${left<0?'neg':'pos'}" style="font-size:18px">${fB(Math.abs(left),t)}</b></div></div>`})()}
   </main>`}
 function homeView(){if(sideOf()==='home')return homeSideView();
   const ids=S.order.filter(id=>S.trips[id]),th=theme();
@@ -1259,7 +1267,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=58;
+const APP_VER=59;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2908,14 +2916,26 @@ function openCar(id){const t=trip(),x=id&&cars(t).find(i=>i.id===id);
     check:v=>!String(v.name||'').trim()?T("写一下是哪辆车"):'',
     save:v=>upsertItem(t,x&&x.id,{status:'car',name:String(v.name).trim().slice(0,30),plate:String(v.plate||'').trim().slice(0,15),ins:v.ins||'',tax:v.tax||'',svc:v.svc||'',svcKm:+v.svcKm||null}),
     del:x?()=>delItem(t,x.id):null})}
+// 别的账本（旅行、摆摊）跟家连起来：同一种货币才算
+const myPart=(o,e)=>{const me=S.me[o.id];if(!me||!e.amount)return 0;const sh=sharesOf(e)[me]||0;return Math.round(baseTotal(e,o)*sh/e.amount)};
+const otherBooks=(t,kind)=>S.order.map(id=>S.trips[id]).filter(o=>o&&o.id!==t.id&&o.base===t.base&&(kind==='trip'?!LIFE(o)&&!BIZ(o):BIZ(o)));
+function linkedMonth(t,m){const trips=[],biz=[];
+  for(const o of otherBooks(t,'trip')){const v=live(o).filter(e=>e.type!=='payment'&&!e.income&&ym(e.date)===m).reduce((a,e)=>a+myPart(o,e),0);if(v)trips.push([o,v])}
+  for(const o of otherBooks(t,'biz')){const z=bizSum(o,live(o).filter(e=>ym(e.date)===m));if(z.inc||z.cost){const me=S.me[o.id],n=activeM(o).length||1,sh=me?shareOf(o,me):1,tot=activeM(o).reduce((a,x)=>a+shareOf(o,x.id),0)||n;biz.push([o,Math.round(z.profit*sh/tot)])}}
+  return{trips,biz}}
 function carSpend(t,c,m){const re=new RegExp(`${FUELRE.source}|${c.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}${c.plate?'|'+c.plate.replace(/\s/g,'\\s*'):''}`,'i');
-  let fuel=0,other=0;for(const e of live(t))if(e.type!=='payment'&&!e.income&&ym(e.date)===m&&(e.category==='transport'||re.test(e.title))){if(FUELRE.test(e.title))fuel+=baseTotal(e,t);else if(/保养|service|servis|修|repair|tayar|tyre|轮胎|洗车|car wash|parking|停车|toll|过路费|plus/i.test(e.title))other+=baseTotal(e,t)}
-  return{fuel,other}}
+  const SVC=/保养|service|servis|修|repair|tayar|tyre|轮胎|洗车|car wash|parking|停车|toll|过路费|plus/i;let fuel=0,other=0,elsewhere=0;
+  const add=(e,v,home)=>{if(FUELRE.test(e.title))fuel+=v;else if(SVC.test(e.title))other+=v;else return;if(!home)elsewhere+=v};
+  for(const e of live(t))if(e.type!=='payment'&&!e.income&&ym(e.date)===m&&(e.category==='transport'||re.test(e.title)))add(e,baseTotal(e,t),1);
+  // 旅行（算你那一份）和摆摊账本里的油钱、停车、过路费也算进这辆车
+  if(cars(t).length===1||c.plate)for(const o of S.order.map(id=>S.trips[id]).filter(o=>o&&o.id!==t.id&&o.base===t.base&&!LIFE(o)))
+    for(const e of live(o))if(e.type!=='payment'&&!e.income&&ym(e.date)===m&&(re.test(e.title)||(e.category==='transport'&&SVC.test(e.title)&&!/grab|taxi|flight|机票|bus|train|mrt|lrt/i.test(e.title))))add(e,BIZ(o)?baseTotal(e,o):myPart(o,e),0);
+  return{fuel,other,elsewhere}}
 function carView(t){const L=cars(t),m=thisMonth();
   return (L.length?L.map(c=>{const s=carSpend(t,c,m);return `<div class="card"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:28px">🚗</span><div style="flex:1"><h3 style="margin:0">${esc(c.name)}</h3>${c.plate?`<div class="mut small">${esc(c.plate)}</div>`:''}</div><button class="btn sm" data-act="carEdit" data-id="${c.id}">${T("编辑")}</button></div>
      <div class="list" style="margin-top:10px">${CARD.map(([k,l])=>{const d=c[k];const n=d?dDiff(d):null;return `<div class="mrow"><span class="n">${l}</span>${d?`<span class="${n<=30?'neg':'mut'}" style="font-weight:${n<=30?700:400}">${whenTxt(d)}</span>`:`<span class="mut small">${T("还没填")}</span>`}</div>`}).join('')}
       ${c.svcKm?`<div class="mrow"><span class="n">${T("保养里程")}</span><span class="mut">${c.svcKm.toLocaleString()} km</span></div>`:''}</div>
-     <div class="stat4" style="margin-top:10px"><div><span class="mut small">${T("这个月油钱")}</span><b>${fB(s.fuel,t)}</b></div><div><span class="mut small">${T("保养 / 停车 / 过路")}</span><b>${fB(s.other,t)}</b></div></div>
+     <div class="stat4" style="margin-top:10px"><div><span class="mut small">${T("这个月油钱")}</span><b>${fB(s.fuel,t)}</b></div><div><span class="mut small">${T("保养 / 停车 / 过路")}</span><b>${fB(s.other,t)}</b></div></div>${s.elsewhere?`<div class="mut small" style="margin-top:4px">🔗 ${T("包括旅行、摆摊账本里的 {0}",fB(s.elsewhere,t))}</div>`:''}
      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" style="flex:1" data-act="carFuel" data-id="${c.id}">⛽ ${T("记油钱")}</button><button class="btn" style="flex:1" data-act="carSvc" data-id="${c.id}">🔧 ${T("保养做好了")}</button></div></div>`}).join('')
    :`<div class="empty"><p>🚗<br>${T("保险、路税快到期会提前一个月提醒，油钱和保养也会帮你算。")}</p></div>`)+
    `<button class="btn block big" data-act="carEdit">＋ ${T("加一辆车")}</button>`}

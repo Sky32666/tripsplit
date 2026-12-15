@@ -1496,7 +1496,17 @@ en:{
 "家里这个月花了": "Home spending this month",
 "看账": "See spending",
 "买菜、看病、油钱、零用钱，在家里记的都会算进这里": "Groceries, doctor visits, fuel and pocket money recorded at home all add up here",
-"家里今天没什么要做的 ☕": "Nothing to do at home today ☕"
+"家里今天没什么要做的 ☕": "Nothing to do at home today ☕",
+"全家这个月": "The whole family this month",
+"家里、旅行、摆摊加在一起": "Home, trips and the stall together",
+"家里花了": "Home spending",
+"（你那一份）": "(your share)",
+"亏了": "loss",
+"赚了": "profit",
+"家里的收入": "Home income",
+"这个月多花了": "Overspent this month",
+"这个月剩下": "Left this month",
+"包括旅行、摆摊账本里的 {0}": "Includes {0} from trip and stall books"
 },
 ms:{
 "账本": "buku",
@@ -2993,5 +3003,15 @@ ms:{
 "家里这个月花了": "Belanja rumah bulan ini",
 "看账": "Lihat belanja",
 "买菜、看病、油钱、零用钱，在家里记的都会算进这里": "Barang dapur, doktor, minyak dan duit saku dari rumah dikira di sini",
-"家里今天没什么要做的 ☕": "Tiada urusan rumah hari ini ☕"
+"家里今天没什么要做的 ☕": "Tiada urusan rumah hari ini ☕",
+"全家这个月": "Seisi keluarga bulan ini",
+"家里、旅行、摆摊加在一起": "Rumah, percutian dan gerai bersama",
+"家里花了": "Belanja rumah",
+"（你那一份）": "(bahagian anda)",
+"亏了": "rugi",
+"赚了": "untung",
+"家里的收入": "Pendapatan rumah",
+"这个月多花了": "Terlebih belanja bulan ini",
+"这个月剩下": "Baki bulan ini",
+"包括旅行、摆摊账本里的 {0}": "Termasuk {0} dari buku percutian dan gerai"
 }};
