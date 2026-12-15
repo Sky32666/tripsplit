@@ -2,6 +2,10 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"🔍 搜账单，或打「午餐 12」直接记":"🔍 Search, or type \"lunch 12\" to log",
+"记下":"Log",
+"按一下就记好":"tap to save",
+"已记下 ✓":"Logged ✓",
 "这个月生意怎样？":"How's business this month?",
 "哪样东西最赚钱？":"What makes the most money?",
 "怎样可以省成本？":"How can I cut costs?",
@@ -2078,6 +2082,10 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"🔍 搜账单，或打「午餐 12」直接记":"🔍 Cari, atau taip \"makan 12\" untuk rekod",
+"记下":"Rekod",
+"按一下就记好":"tekan untuk simpan",
+"已记下 ✓":"Direkod ✓",
 "这个月生意怎样？":"Bagaimana perniagaan bulan ini?",
 "哪样东西最赚钱？":"Apa yang paling untung?",
 "怎样可以省成本？":"Bagaimana nak jimat kos?",

@@ -324,6 +324,8 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .aim{padding:10px 12px;border-radius:14px;margin:6px 0;max-width:88%;line-height:1.5;font-size:14px;word-break:break-word}.aim.u{margin-left:auto;background:var(--pos);color:#fff}.aim.a{background:var(--bg2,#f1f3f1)}
 .aim .aiact{margin-top:8px;font-size:13px;text-align:left;white-space:normal}
 .aiin{display:flex;gap:8px;margin-top:10px}.aiin input{flex:1}
+.qadd{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;width:100%;text-align:left;padding:12px 14px;margin:4px 0 10px;border-radius:14px;border:1.5px dashed var(--pos);background:color-mix(in srgb,var(--pos) 6%,var(--card,#fff));color:var(--pos);font-size:15px;cursor:pointer}
+.qadd .mut{margin-left:auto}
 .rmiss{min-height:44px;background:repeating-linear-gradient(45deg,#eee 0 8px,#f7f7f7 8px 16px)}
 .subbtns .btn{white-space:nowrap;flex:none}.prrow input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;min-height:0;padding:0;margin:0;border:0;flex:none;box-shadow:none}
 .prrow{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line,#eee);cursor:pointer}.prrow .n{flex:1;min-width:0}.prrow input{width:20px;height:20px;flex:none}.prcol{width:100%;min-width:0}
@@ -426,7 +428,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=44"></script>
+<script src="i18n.js?v=45"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -989,7 +991,7 @@ function _tripView(t){
 function inboxOf(t){return items(t).filter(x=>x.status==='inbox'&&x.img)}
 function inboxBar(t){const n=inboxOf(t).length;return n?`<button class="inboxbar" data-act="inboxOpen">📷 <b>${T("WhatsApp 收到 {0} 张账单照片",n)}</b><span>${T("点这里确认")} ›</span></button>`:''}
 function listView(t){
-  return `${!view.q&&!view.cat?askBar(t)+winsCard(t):''}${inboxBar(t)}${counterBtn(t)}${bizTools(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜账单、备注、人名")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label><button class="scanbtn micq" data-act="voice">${T("🎤 说话")}</button></div>
+  return `${!view.q&&!view.cat?askBar(t)+winsCard(t):''}${inboxBar(t)}${counterBtn(t)}${bizTools(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜账单，或打「午餐 12」直接记")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label><button class="scanbtn micq" data-act="voice">${T("🎤 说话")}</button></div>
   ${LIFE(t)||BIZ(t)?`<label class="walletbtn adv">${ic('wallet',18)}<span>${BIZ(t)?T("导入 TNG 收款截图"):T("导入电子钱包截图 / 银行月结单")}</span><span class="mut small">${BIZ(t)?'DuitNow QR ›':T("TNG · Grab · 银行 PDF ›")}</span><input type="file" accept="image/*,application/pdf,.pdf" multiple id="wallet-in" hidden></label>`:''}
   ${BIZ(t)?`<label class="walletbtn adv"><span class="ic" style="font-size:17px">🧾</span><span>${T("导入 POS 报表")}</span><span class="mut small">CSV · Excel ›</span><input type="file" accept=".csv,.xlsx,.xls,.txt,text/csv" id="posrep-in" hidden></label>`:''}
   <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">${T("全部")}</button>${(BIZ(t)?[['__in','💰',T("收入")],['__out','🧾',T("支出")],...(live(t).some(e=>e.capital)?[['capital','💼',T("投资")]]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:LIFE(t)?LIFE_CATS.filter(c=>live(t).some(e=>e.category===c[0])):CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
@@ -997,7 +999,21 @@ function listView(t){
 }
 const vcPins=()=>{if(!S.prefs.vcPins)S.prefs.vcPins=Object.entries(S.prefs.vcFav||{}).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,4);return S.prefs.vcPins};
 const wantVC=t=>(S.prefs.vc||{})[t.id]||t.base;
-function listItems(t){const p=_vc;_vc=wantVC(t);try{return _listItems(t)}finally{_vc=p}}
+function listItems(t){const p=_vc;_vc=wantVC(t);try{return qaRow(t)+_listItems(t)}finally{_vc=p}}
+// 搜索框打「午餐 12」：直接给一个「记下」按钮，不用开记账页
+function qaParse(t){const q=(view.q||'').trim();if(!q||q.length>60||!/\d/.test(q)||!S.me[t.id])return null;let r=null;try{r=voParse(q,t)}catch{}
+  if(!r||!(r.amount>0)||r.amount>1e6)return null;r.title=(r.title||'').trim()||cat(voCat(t,''))[2];return r}
+// 旅行时用这本账最近用的币种（例如泰铢），有汇率才用
+function qaCur(t){if(!TRIPM(t))return t.base;const c=t.lastCurrency||([...live(t)].filter(e=>e.type!=='payment').sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).at(-1)||{}).currency||t.base;
+  return c===t.base||(t.rates&&t.rates[c]>0)?c:t.base}
+function qaRow(t){const r=qaParse(t);if(!r)return'';const c=qaCur(t),a=toMinor(r.amount,c);
+  return `<button class="qadd" data-act="qAdd">＋ <b>${T("记下")}：${esc(r.title)} · ${fmt(a,c)}</b>${r.date!==today()?` <span class="mut small">${T("昨天")}</span>`:''}${r.income?` <span class="mut small">${T("收入")}</span>`:''}<span class="mut small">${T("按一下就记好")}</span></button>`}
+function qAdd(){const t=trip(),me=S.me[t.id],r=qaParse(t);if(!r)return;const bsnap=budgetSnap(t),tp=r.income&&BIZ(t)?bizTemplate(true):bizTemplate(false),c=qaCur(t),a=toMinor(r.amount,c);
+  const e={id:uid(),createdAt:now(),...JSON.parse(JSON.stringify(tp)),amount:a,title:r.title.slice(0,60),category:r.income?(tp.category||'other'):voCat(t,r.title),date:r.date,note:'',updatedAt:now(),by:me,createdBy:me};
+  e.currency=c;e.rate=c===t.base?1:t.rates[c];if(e.payCur&&e.payCur!==t.base&&e.payCur!==c)delete e.payCur;
+  e.payers=Object.fromEntries(Object.keys(tp.payers).map(k=>[k,a]));t.expenses.push(e);flashIds.add(e.id);
+  view.q='';save();render();buzz();const bmsg=bsnap?budgetCheck(t,bsnap):'';
+  toast(bmsg||T("已记下 ✓"),()=>{e.deleted=true;e.updatedAt=now();save();render()})}
 function _listItems(t){
   const q=view.q.trim().toLowerCase(),me=S.me[t.id];
   let ex=live(t).filter(e=>{
@@ -1382,7 +1398,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=80;
+const APP_VER=81;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2471,6 +2487,7 @@ Object.assign(ACT,{
   billDel(){const t=trip(),b=(t.bills||[]).find(x=>x.id===bl.id);if(!b)return;b.deleted=true;t.metaAt=now();save();closeSheet();render();
     toast(T("已删除"),()=>{b.deleted=false;t.metaAt=now();save();render()})},
   billGo(el){_billGo=el.dataset.id},
+  qAdd(){qAdd()},
   aiOpen(){aiOpen()},aiSug(el){aiSend(el.dataset.q)},aiGo(){const v=($('#ai-q')||{}).value;aiSend(v)},aiDo(el){aiDo(+el.dataset.i,+el.dataset.j)},
   winsHide(){S.prefs.noWins=thisMonth();persist();render();toast(T("好，下个月再给你看"))},
   billPay(el){const t=trip(),b=bills(t).find(x=>x.id===el.dataset.id);if(!b)return;closeSheet();openEditor(null);
