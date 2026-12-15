@@ -120,7 +120,7 @@ button:active,.chip:active,.pill:active,label.btn:active,.scanbtn:active{transfo
 .empty{text-align:center;color:var(--mut);padding:36px 10px}
 .empty .e{font-size:46px;letter-spacing:6px;animation:floaty 4s ease-in-out infinite;display:inline-block}
 .brow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px}
-.brow:last-child{border-bottom:0}.brow .n{flex:1;font-weight:700;min-width:0}
+.brow:last-child{border-bottom:0}.brow .n{flex:1;font-weight:700;min-width:0}.brow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bbar{height:6px;border-radius:4px;background:var(--chip);position:relative;margin-top:5px}
 .bbar i{position:absolute;top:0;bottom:0;border-radius:4px}
 .xfer{display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
@@ -327,7 +327,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 
 .inboxbar{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 10px;padding:12px 14px;border:0;border-radius:14px;background:#dcfce7;color:#14532d;font:inherit;text-align:left;cursor:pointer}.inboxbar b{flex:1}.inboxbar span{font-size:13px;opacity:.8}
 .qsbtn{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 12px;padding:14px;border:0;border-radius:18px;background:var(--card);box-shadow:var(--sh);font:inherit;color:var(--ink);text-align:left;cursor:pointer}.qsbtn .qsi{font-size:26px}.qsbtn span:nth-child(2){flex:1;display:flex;flex-direction:column}.qsbtn small{color:var(--mut);font-size:12.5px;margin-top:2px}
-.qsppl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.qsp{display:flex;align-items:center;background:var(--chip);border-radius:12px;padding:0 4px 0 10px}.qsp input{flex:1;min-width:0;border:0;background:none;padding:9px 0;font:inherit;font-size:14.5px;color:var(--ink);text-align:left;box-shadow:none}.qsp button{border:0;background:none;color:var(--mut);font-size:17px;padding:4px 6px;cursor:pointer}
+.qsppl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.qsp,.qsp input{min-width:0}.qsp input{width:100%}.qsp{display:flex;align-items:center;background:var(--chip);border-radius:12px;padding:0 4px 0 10px}.qsp input{flex:1;min-width:0;border:0;background:none;padding:9px 0;font:inherit;font-size:14.5px;color:var(--ink);text-align:left;box-shadow:none}.qsp button{border:0;background:none;color:var(--mut);font-size:17px;padding:4px 6px;cursor:pointer}
 /* ===== 好读一点：字大一点、灰字深一点、留白多一点 ===== */
 @media (prefers-color-scheme:light){:root{--mut:color-mix(in srgb,var(--pri) 28%,#4d524f)}}
 body{font-size:16px}
@@ -739,10 +739,11 @@ const mem=(t,id)=>t.members.find(m=>m.id===id);
 const mname=(t,id)=>mem(t,id)?.name||'?';
 const activeM=t=>t.members.filter(m=>!m.deleted);
 const live=t=>t.expenses.filter(e=>!e.deleted);
+const bigFs=s=>{const n=String(s).replace(/<[^>]*>/g,'').length;return n>19?' style="font-size:22px"':n>15?' style="font-size:27px"':''};
 const av=(t,id,cls='')=>{const m=mem(t,id),a=m&&m.avatar,bg=m?.color||'#999';
   if(a&&a.startsWith('data:image/'))return `<span class="av ${cls}" style="background:${bg} url(${a}) center/cover"></span>`;
   if(a)return `<span class="av emo ${cls}" style="background:${bg}">${esc(a)}</span>`;
-  return `<span class="av ${cls}" style="background:${bg}">${esc((m?.name||'?').slice(0,1))}</span>`};
+  return `<span class="av ${cls}" style="background:${bg}">${esc(Array.from((m?.name||'?').trim()||'?')[0])}</span>`};
 const AV_EMOJI=['😎','🥳','🤠','😺','🐶','🐼','🦊','🐨','🐯','🐸','🐧','🦄','🍜','🍣','🧋','☕','🍺','🍓','🌸','🌊','🏝️','✈️','📷','🎒','⛷️','🏄','🚴','🎮','🎧','⭐'];
 
 /* ================= 计算核心 ================= */
@@ -905,13 +906,13 @@ function _tripView(t){
   <section class="hero"${view.tab==='fridge'?' style="display:none"':''}>
    <div class="hero-row"><span class="stamp">${ic(biz?'store':life?'home':'plane',14)}${dayLbl}</span><span class="greet">${greeting(t)}</span></div>
    ${biz?`<div class="lbl">${bs.prior?`${T("连之前赚的一共{0}",bs.net<0?T("（亏本了）"):'')}`:`${T("利润{0}",bs.profit<0?T("（目前亏本）"):'')}`}</div>
-   <div class="big" data-v="${vB(bs.prior?bs.net:bs.profit,t)}" data-c="${vcOf(t)}">${fB(bs.prior?bs.net:bs.profit,t)}</div>
+   <div class="big"${bigFs(fB(bs.prior?bs.net:bs.profit,t))} data-v="${vB(bs.prior?bs.net:bs.profit,t)}" data-c="${vcOf(t)}">${fB(bs.prior?bs.net:bs.profit,t)}</div>
    <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">${T("营业额 {0} · 成本 {1}{2}{3}",fB(bs.inc,t),fB(bs.cost,t),bs.cap?` ${T("· 投资 {0}",fB(bs.cap,t))}`:'',bs.prior?` ${T("· 之前赚的 {0}",fB(bs.prior,t))}`:'')}</span></div>${bs.cap||bs.cost?`<div class="small" style="opacity:.92;margin-top:4px">${payback(t,bs)}</div>`:''}`
    :life?`<div class="lbl">${T("这个月{0}花了",solo?'':T("一起"))}</div>
-   <div class="big" data-v="${vB(mt,t)}" data-c="${vcOf(t)}">${fB(mt,t)}</div>
+   <div class="big"${bigFs(fB(mt,t))} data-v="${vB(mt,t)}" data-c="${vcOf(t)}">${fB(mt,t)}</div>
    <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${solo?'':avStack(t)}<span class="small" style="opacity:.92">${T("上个月 {0}{1}{2}",fB(monTot(t,prevMon(thisMonth())),t),solo?'':` ${T("· {0} 人",n)}`,!solo||!td?'':'')}</span></div>${budgetLine(t)}`
    :`<div class="lbl">${T("大家一起花了")}</div>
-   <div class="big" data-v="${vB(total,t)}" data-c="${vcOf(t)}">${fB(total,t)}</div>
+   <div class="big"${bigFs(fB(total,t))} data-v="${vB(total,t)}" data-c="${vcOf(t)}">${fB(total,t)}</div>
    <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">${T("{0} 人 · 人均 {1}",n,fB(Math.round(total/n),t))}</span></div>`}
    ${meLine}
   </section>
@@ -1020,7 +1021,7 @@ function _balView(t){
   const b=balances(t),simp=t.simplify!==false,me=S.me[t.id];
   const ms=t.members.filter(m=>!m.deleted||b[m.id]);
   const mx=Math.max(1,...ms.map(m=>Math.abs(b[m.id]||0)));
-  const rows=ms.map(m=>{const v=b[m.id]||0;return `<div class="brow" data-act="memberSheet" data-id="${m.id}">${av(t,m.id,'lg')}<div class="n">${esc(m.name)}${me===m.id?` <span class="mut small">${T("（我）")}</span>`:''}<div class="bbar"><i style="${v>=0?'left:50%':'right:50%'};width:${Math.abs(v)/mx*50}%;background:${v>=0?'var(--pos)':'var(--neg)'}"></i></div></div><div style="text-align:right;flex:none">${v>0?`<span class="pos small">${T("应收")}</span><br><b class="pos">${fB(v,t)}</b>`:v<0?`<span class="neg small">${T("应付")}</span><br><b class="neg">${fB(-v,t)}</b>`:`<span class="mut">${T("已结清")}</span>`}</div></div>`}).join('');
+  const rows=ms.map(m=>{const v=b[m.id]||0;return `<div class="brow" data-act="memberSheet" data-id="${m.id}">${av(t,m.id,'lg')}<div class="n"><div class="nm">${esc(m.name)}${me===m.id?` <span class="mut small">${T("（我）")}</span>`:''}</div><div class="bbar"><i style="${v>=0?'left:50%':'right:50%'};width:${Math.abs(v)/mx*50}%;background:${v>=0?'var(--pos)':'var(--neg)'}"></i></div></div><div style="text-align:right;flex:none">${v>0?`<span class="pos small">${T("应收")}</span><br><b class="pos">${fB(v,t)}</b>`:v<0?`<span class="neg small">${T("应付")}</span><br><b class="neg">${fB(-v,t)}</b>`:`<span class="mut">${T("已结清")}</span>`}</div></div>`}).join('');
   const pend=live(t).filter(e=>pstat(e)==='pending');
   const xbtn=x=>{if(pend.some(e=>e.from===x.from&&e.to===x.to))return `<span class="mut small" style="flex:none">${T("⏳ 待确认")}</span>`;
     return x.from===me?`<button class="btn sm primary" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${BIZ(t)?T("我已转"):T("我已还")}</button>`:x.to===me?`<button class="btn sm" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${T("已收到")}</button>`:''};
@@ -1280,7 +1281,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=62;
+const APP_VER=63;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1308,7 +1309,7 @@ function openNewTrip(el){
    <div class="seg" style="margin-top:0"><button class="${m==='trip'?'on':''}" data-act="newTrip" data-m="trip">${T("✈️ 旅行")}</button><button class="${life?'on':''}" data-act="newTrip" data-m="life">${T("🏠 日常")}</button><button class="${biz?'on':''}" data-act="newTrip" data-m="biz">${T("🏪 生意")}</button></div>
    <p class="mut small" style="margin:2px 2px 8px">${life?T("记每天的生活开销，看每个月花了多少、花在哪。自己记也行；和伴侣、家人或室友一起记，会自动算谁该给谁多少。"):biz?T("记收入和支出（进货、摊租…），自动算利润；几个人合伙就按股份分钱，一个人做也可以。"):T("记大家花的钱，自动算谁欠谁。")}</p>
    <label class="fld"><span>${biz?T("生意叫什么？"):life?T("账本叫什么？"):T("去哪儿玩？")}</span><input id="nt-name" value="${keep('nt-name')}" placeholder="${biz?T("例如：夜市鸡蛋仔"):life?T("例如：我的生活费 / 我们家 / 室友公账"):T("例如：大阪京都 6 日游")}"></label>
-   <label class="fld"><span>${T("房间密码（{0}加入时要输入，至少 4 位）",biz?T("伙伴"):life?T("家人"):T("朋友"))}</span><input id="nt-pw" type="text" autocomplete="off" value="${keep('nt-pw')}" placeholder="${T("例如：8888")}"></label>
+   <label class="fld"><span>${T("房间密码（{0}加入时要输入，至少 4 位）",biz?T("伙伴"):life?T("家人"):T("朋友"))}</span><input id="nt-pw" type="text" autocomplete="off" value="${keep('nt-pw')||String(1000+Math.floor(Math.random()*9000))}" placeholder="${T("例如：8888")}"></label>
    <label class="fld"><span>${T("你的名字")}</span><input id="nt-me" value="${keep('nt-me')}" placeholder="${T("我")}"></label>
    <label class="fld"><span>${biz?T("一起做的伙伴（一个人做就留空，可以之后再加）"):life?T("一起记的人（伴侣、家人、室友；自己记就留空）"):T("一起去的朋友（空格或逗号隔开，可以之后再加）")}</span><textarea id="nt-others" rows="2" placeholder="${T("小明 小红 阿杰")}">${keep('nt-others')}</textarea></label>
    ${life?'':`<label class="fld"><span>${biz?T("开张日期"):T("出发日期")}</span><input id="nt-start" type="date" value="${$('#nt-start')?.value||today()}"></label>`}
@@ -1584,8 +1585,9 @@ function openSettle({id,from,to,amt,bill,kind}={}){
   if(!me){toast(T("👋 先在上面选一下你是谁"));return}
   if(id){const e=t.expenses.find(x=>x.id===id);if(e)return openPayment(e)}
   if(from&&to&&from!==me&&to!==me)return toast(T("🔒 只有欠钱或收钱的本人才能记录这笔还款"));
-  const mode=to===me?'recv':'pay';
   const others=activeM(t).filter(m=>m.id!==me).map(m=>m.id);
+  // 没指定方向时：我没欠人、但有人欠我，就直接打开「别人还我钱」
+  const mode=to===me?'recv':from===me||to?'pay':(!others.some(o=>suggestAmt(t,me,o))&&others.some(o=>suggestAmt(t,o,me))?'recv':'pay');
   let other=mode==='pay'?(to||others.find(o=>suggestAmt(t,me,o))||others[0]):(from||others.find(o=>suggestAmt(t,o,me))||others[0]);
   stS={mode,other,amt:+amt||(mode==='pay'?suggestAmt(t,me,other):suggestAmt(t,other,me)),bills:new Set(bill?[bill]:[]),cur:t.base,rate:1,kind:kind||''};
   const pc=billCur(t,stS.bills);if(pc!==t.base){openSheet('');stSetCur(pc)}else renderSettle();
@@ -1748,8 +1750,8 @@ function exportCSV(){
   const t=trip(),ms=t.members.filter(m=>!m.deleted||live(t).some(e=>involves(e,m.id)));
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
   const head=[T("日期"),T("项目"),T("类别"),T("币种"),T("金额"),T("汇率"),`${T("折合{0}",t.base)}`,BIZ(t)?T("付款人 / 收款人"):T("付款人"),...ms.map(m=>m.name+` ${T("分摊")}`),T("备注")];
-  const rows=eff(t).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{const{T,owed}=baseSplit(e,t);const p=payersOf(e);
-    return[e.date,e.type==='payment'?`${T("还款 {0}→{1}",mname(t,e.from),mname(t,e.to))}`:e.title,e.type==='payment'?PAYW(t):(BIZ(t)?(e.income?T("收入·"):T("支出·")):'')+cat(e.category)[2],e.currency,plain(e.amount,e.currency),e.rate,plain(T,t.base),
+  const rows=eff(t).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{const{T:tot,owed}=baseSplit(e,t);const p=payersOf(e);
+    return[e.date,e.type==='payment'?`${T("还款 {0}→{1}",mname(t,e.from),mname(t,e.to))}`:e.title,e.type==='payment'?PAYW(t):(BIZ(t)?(e.income?T("收入·"):T("支出·")):'')+cat(e.category)[2],e.currency,plain(e.amount,e.currency),e.rate,plain(tot,t.base),
       Object.keys(p).map(k=>mname(t,k)+(Object.keys(p).length>1?`(${plain(p[k],e.currency)})`:'')).join(' '),...ms.map(m=>owed[m.id]?plain(owed[m.id],t.base):''),e.note||''].map(q).join(',')});
   const b=balances(t);
   rows.push('',[q(T("结余")),'','','','','','','',...ms.map(m=>q(plain(b[m.id]||0,t.base)))].join(','));
@@ -2730,7 +2732,7 @@ function qsRes(){const el=$('#qs-res');if(!el)return;const r=qsCalc(),c=qs.cur;
    ${r.total?`<div class="mut small">${T("合计 {0}（{1} 人）",fmt(r.total,c),qs.people.length)}${r.ex?` · ${T("服务费/税 {0} 按比例分",fmt(r.ex,c))}`:''}</div>
    ${qs.people.map(p=>`<div class="mrow"><span class="n">${esc(p.name)}${p.id===qs.payer?` <span class="mut small">${T("（付钱的）")}</span>`:''}</span><b>${fmt(r.res[p.id],c)}</b></div>`).join('')}`:`<div class="mut small">${T("💡 输入金额后，这里会显示每个人分多少")}</div>`}`}
 function openQS(){qs=qs||qsLoad();const c=qs.cur,P=qs.people,sc=qs.scan;
-  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("快速分账")}</b><button data-act="qsReset">${T("清空")}</button></div><div style="flex:none">
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("快速分账")}</b><button data-act="qsReset">${T("清空")}</button></div><div class="sheet-body">
   <p class="mut small" style="margin:0 2px 10px">${T("和朋友吃饭临时分一下，不用开账本。")}</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <label class="btn sm primary" style="cursor:pointer;color:#fff">${T("📷 拍账单")}<input type="file" accept="image/*" capture="environment" id="qs-photo" hidden></label>
@@ -2811,7 +2813,7 @@ const voCat=(t,title)=>{const c=guessCat(t,title);return c==='other'&&FOODRE.tes
 function voRows(){const t=trip();return (vo.text||'').split(/[，,。;；\n]|还有|然后|\band\b|\bdan\b/i).map(x=>x.trim()).filter(Boolean).map(x=>voParse(x,t)).filter(Boolean)}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function renderVoice(){const t=trip(),rows=voRows(),ok=rows.filter(r=>r.amount),c=t.base;
-  openSheet(`<div class="sheet-head"><button data-act="voClose">${T("取消")}</button><b>${T("🎤 说话记账")}</b><span></span></div><div style="flex:none">
+  openSheet(`<div class="sheet-head"><button data-act="voClose">${T("取消")}</button><b>${T("🎤 说话记账")}</b><span></span></div><div class="sheet-body">
    ${SR?`<button class="micbtn ${vo.on?'on':''}" data-act="voMic"><span>🎤</span><b>${vo.on?T("正在听…说完按一下"):T("按一下，开始说")}</b></button>`:''}
    <label class="fld"><span>${SR?T("听到的（可以改）"):T("点键盘上的 🎤 就可以说话")}</span><textarea id="vo-text" rows="3" placeholder="${T("例如：午餐十二块，咖啡八块五")}">${esc(vo.text||'')}</textarea></label>
    <div class="mut small" style="margin:2px 2px 10px">${T("一次可以说好几笔，用「还有」或停一下隔开。说「昨天…」就记在昨天。")}</div>
