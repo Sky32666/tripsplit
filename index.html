@@ -463,7 +463,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=50"></script>
+<script src="i18n.js?v=51"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1449,7 +1449,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=86;
+const APP_VER=87;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2493,7 +2493,7 @@ async function aiSend(q){const t=trip();if(!ai||ai.busy)return;q=String(q||'').t
   ai.msgs.push({r:'u',t:q});ai.busy=true;renderAi();
   try{const j=await api('ai_ask',{trip_id:t.id,token:S.tok[t.id],q:aiScrub(q,A).slice(0,500),ctx,hist,lang:S.prefs.lang||'zh',today:today()});
     ai.msgs.push({r:'a',t:j.reply||T("管家没听懂，换个说法试试？"),acts:(j.actions||[]).filter(a=>a&&a.type)})}
-  catch(e){ai.msgs.push({r:'a',t:e.body&&e.body.error==='ai_off'?T("云管家还没开通。"):e.status===429?T("管家有点忙，等一下再问。"):T("连不上管家，检查一下网络再试。")})}
+  catch(e){const er=e.body&&e.body.error;ai.msgs.push({r:'a',t:er==='ai_off'?T("云管家还没开通。"):e.status===429?T("管家有点忙，等一下再问。"):er==='unauthorized'?T("这本账的云端钥匙对不上，先到设置按一次同步再试。"):er==='ai_fail'?T("管家这次答不出来，等一下再试。")+(e.body.detail?` (${String(e.body.detail).slice(0,120)})`:''):e.status?T("管家出错了，等一下再试。")+` (${e.status} ${er||''})`:T("连不上管家，检查一下网络再试。")})}
   ai.busy=false;if($('#ai-q')||$('#aimsgs'))renderAi()}
 function aiDo(i,j){const t=trip(),m=ai&&ai.msgs[i],a=m&&m.acts&&m.acts[j];if(!a||a.done)return;const A=aiAlias(t),M=activeM(t).map(x=>x.id),pick=x=>A.back[x]&&M.includes(A.back[x].id)?A.back[x].id:null;
   const CK=catsFor(t,false).map(c=>c[0]);

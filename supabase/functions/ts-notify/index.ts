@@ -530,24 +530,38 @@ category 只能用 ctx.cats 里的 key。今天是 ${String(body.today ?? "").sl
       },
       required: ["reply"],
     };
-    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 25000);
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`, {
-        method: "POST", signal: ac.signal,
-        headers: { "Content-Type": "application/json", "x-goog-api-key": KEY },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: sys }] },
-          contents: [...hist, { role: "user", parts: [{ text: q }] }],
-          generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0.3, maxOutputTokens: 1200,
-            thinkingConfig: { thinkingBudget: 0 } },
-        }),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) return json({ error: res.status === 429 ? "busy" : "ai_fail" }, res.status === 429 ? 429 : 502);
-      const txt = j?.candidates?.[0]?.content?.parts?.map((x: any) => x.text ?? "").join("") ?? "";
-      let out: any; try { out = JSON.parse(txt); } catch { out = { reply: txt.slice(0, 1500) }; }
-      return json({ reply: String(out.reply ?? "").slice(0, 2000), actions: Array.isArray(out.actions) ? out.actions.slice(0, 5) : [] });
-    } catch { return json({ error: "ai_fail" }, 504); } finally { clearTimeout(tm); }
+    // 先用最好的方式问；不行就换简单一点的方式、再换型号。失败时把 Google 的原因（不含 key）带回去，方便查
+    const tries = [
+      { m: "gemini-2.5-flash", cfg: { responseMimeType: "application/json", responseSchema: schema, thinkingConfig: { thinkingBudget: 0 } } },
+      { m: "gemini-2.5-flash", cfg: { responseMimeType: "application/json" } },
+      { m: "gemini-2.0-flash", cfg: { responseMimeType: "application/json" } },
+    ];
+    const sysJ = sys + `\n只回 JSON：{"reply":"…","actions":[…]}，actions 每项要有 type（add_expense / add_list / add_bill / open）。`;
+    let last = "";
+    for (const tr of tries) {
+      const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 20000);
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${tr.m}:generateContent`, {
+          method: "POST", signal: ac.signal,
+          headers: { "Content-Type": "application/json", "x-goog-api-key": KEY },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: tr.cfg.responseSchema ? sys : sysJ }] },
+            contents: [...hist, { role: "user", parts: [{ text: q }] }],
+            generationConfig: { ...tr.cfg, temperature: 0.3, maxOutputTokens: 1200 },
+          }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.status === 429) return json({ error: "busy" }, 429);
+        if (!res.ok) { last = `${tr.m} ${res.status} ${String(j?.error?.status ?? "")} ${String(j?.error?.message ?? "").slice(0, 160)}`; console.log("ai_ask fail", last); continue; }
+        let txt = j?.candidates?.[0]?.content?.parts?.map((x: any) => x.text ?? "").join("") ?? "";
+        txt = txt.replace(/^```(?:json)?\s*|\s*```$/g, "");
+        if (!txt) { last = `${tr.m} empty ${String(j?.candidates?.[0]?.finishReason ?? j?.promptFeedback?.blockReason ?? "")}`; continue; }
+        let out: any; try { out = JSON.parse(txt); } catch { out = { reply: txt.slice(0, 1500) }; }
+        return json({ reply: String(out.reply ?? "").slice(0, 2000), actions: Array.isArray(out.actions) ? out.actions.slice(0, 5) : [] });
+      } catch (e) { last = `${tr.m} ${(e as Error)?.name === "AbortError" ? "timeout" : "network"}`; }
+      finally { clearTimeout(tm); }
+    }
+    return json({ error: "ai_fail", detail: last.replace(/AIza[0-9A-Za-z_-]+/g, "***") }, 502);
   }
 
   // ---------- 收据照片：私人储存空间（每个账本一个文件夹），要账本 token 才能存 / 拿 / 删 ----------

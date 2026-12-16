@@ -2,6 +2,9 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"这本账的云端钥匙对不上，先到设置按一次同步再试。":"This book's cloud key doesn't match. Sync once in Settings, then try again.",
+"管家这次答不出来，等一下再试。":"The butler couldn't answer this time. Try again shortly.",
+"管家出错了，等一下再试。":"Something went wrong. Try again shortly.",
 "一键记":"Tap to log",
 "昨天没记账？":"Nothing logged yesterday?",
 "补记昨天":"Add for yesterday",
@@ -2161,6 +2164,9 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"这本账的云端钥匙对不上，先到设置按一次同步再试。":"Kunci awan buku ini tak padan. Segerak sekali di Tetapan, kemudian cuba lagi.",
+"管家这次答不出来，等一下再试。":"Pembantu tak dapat jawab kali ini. Cuba sebentar lagi.",
+"管家出错了，等一下再试。":"Ada masalah. Cuba sebentar lagi.",
 "一键记":"Catat cepat",
 "昨天没记账？":"Semalam tak catat?",
 "补记昨天":"Catat semalam",
