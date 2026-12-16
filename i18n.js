@@ -2,6 +2,11 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"一键记":"Tap to log",
+"昨天没记账？":"Nothing logged yesterday?",
+"补记昨天":"Add for yesterday",
+"昨天没花钱":"Spent nothing",
+"好的，省钱的一天 👏":"Nice, a no-spend day 👏",
 "12 月限定":"December only",
 "{0} / {1} 件":"{0} / {1}",
 "{0}的礼物":"{0}'s gift",
@@ -2156,6 +2161,11 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"一键记":"Catat cepat",
+"昨天没记账？":"Semalam tak catat?",
+"补记昨天":"Catat semalam",
+"昨天没花钱":"Tak belanja",
+"好的，省钱的一天 👏":"Bagus, hari tanpa belanja 👏",
 "12 月限定":"Edisi Disember",
 "{0} / {1} 件":"{0} / {1}",
 "{0}的礼物":"Hadiah {0}",

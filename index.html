@@ -346,6 +346,9 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .petsay{flex:1;min-width:0;text-align:left;padding:10px 14px;border-radius:16px 16px 16px 4px;border:1px solid color-mix(in srgb,var(--pos) 30%,transparent);background:color-mix(in srgb,var(--pos) 7%,var(--card,#fff));font-size:14px;line-height:1.4;cursor:pointer;display:flex;flex-direction:column;gap:2px}
 .petsay>span:last-child{color:var(--text,#1f2937)}
 .petbig{display:flex;justify-content:center;margin:4px 0 6px;cursor:pointer}.petbubble{display:inline-block;max-width:90%;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--pos) 8%,var(--card,#fff));font-size:15px;margin-bottom:12px}
+.habrow{display:flex;gap:6px;align-items:center;overflow-x:auto;margin:2px 0 8px;scrollbar-width:none}.habrow::-webkit-scrollbar{display:none}.habrow>span{flex:none}
+.habchip{flex:none;border:1px solid var(--line,#e5e7eb);background:var(--card,#fff);border-radius:999px;padding:7px 12px;font-size:14px;color:inherit;white-space:nowrap}.habchip b{color:var(--pos)}
+.missrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 8px;border-radius:12px;background:#fff6d8;font-size:14px}.missrow>span{flex:1}
 .wdhead{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px;text-align:left}.wdgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .wdit{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;border:1.5px solid transparent;background:var(--bg2,#f3f5f3);font-size:11px;color:inherit}.wdit .petsvg{animation:none}
 .wdit.on{border-color:var(--pos);background:color-mix(in srgb,var(--pos) 10%,var(--card,#fff))}.wdit.lock{opacity:.55}.wdit.lock b{width:46px;height:46px;display:grid;place-items:center;font-size:22px;color:var(--mut,#6b7280)}
@@ -460,7 +463,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=49"></script>
+<script src="i18n.js?v=50"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1032,7 +1035,7 @@ function listView(t){
 }
 const vcPins=()=>{if(!S.prefs.vcPins)S.prefs.vcPins=Object.entries(S.prefs.vcFav||{}).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,4);return S.prefs.vcPins};
 const wantVC=t=>(S.prefs.vc||{})[t.id]||t.base;
-function listItems(t){const p=_vc;_vc=wantVC(t);try{return qaRow(t)+_listItems(t)}finally{_vc=p}}
+function listItems(t){const p=_vc;_vc=wantVC(t);try{return (qaRow(t)||habRow(t)+missRow(t))+_listItems(t)}finally{_vc=p}}
 // 搜索框打「午餐 12」：直接给一个「记下」按钮，不用开记账页
 function qaParse(t){const q=(view.q||'').trim();if(!q||q.length>60||!/\d/.test(q)||!S.me[t.id])return null;let r=null;try{r=voParse(q,t)}catch{}
   if(!r||!(r.amount>0)||r.amount>1e6)return null;r.title=(r.title||'').trim()||cat(voCat(t,''))[2];return r}
@@ -1041,12 +1044,27 @@ function qaCur(t){if(!TRIPM(t))return t.base;const c=t.lastCurrency||([...live(t
   return c===t.base||(t.rates&&t.rates[c]>0)?c:t.base}
 function qaRow(t){const r=qaParse(t);if(!r)return'';const c=qaCur(t),a=toMinor(r.amount,c);
   return `<button class="qadd" data-act="qAdd">＋ <b>${T("记下")}：${esc(r.title)} · ${fmt(a,c)}</b>${r.date!==today()?` <span class="mut small">${T("昨天")}</span>`:''}${r.income?` <span class="mut small">${T("收入")}</span>`:''}<span class="mut small">${T("按一下就记好")}</span></button>`}
-function qAdd(){const t=trip(),me=S.me[t.id],r=qaParse(t);if(!r)return;const bsnap=budgetSnap(t),tp=r.income&&BIZ(t)?bizTemplate(true):bizTemplate(false),c=qaCur(t),a=toMinor(r.amount,c);
-  const e={id:uid(),createdAt:now(),...JSON.parse(JSON.stringify(tp)),amount:a,title:r.title.slice(0,60),category:r.income?(tp.category||'other'):voCat(t,r.title),date:r.date,note:'',updatedAt:now(),by:me,createdBy:me};
-  e.currency=c;e.rate=c===t.base?1:t.rates[c];if(e.payCur&&e.payCur!==t.base&&e.payCur!==c)delete e.payCur;
+function qAdd(){const t=trip(),r=qaParse(t);if(!r)return;qRec(t,r,qaCur(t))}
+function qRec(t,r,c){const me=S.me[t.id],bsnap=budgetSnap(t),tp=r.income&&BIZ(t)?bizTemplate(true):bizTemplate(false),a=r.minor||toMinor(r.amount,c);
+  const e={id:uid(),createdAt:now(),...JSON.parse(JSON.stringify(tp)),amount:a,title:r.title.slice(0,60),category:r.category||(r.income?(tp.category||'other'):voCat(t,r.title)),date:r.date||today(),note:'',updatedAt:now(),by:me,createdBy:me};
+  if(c!==t.base&&!(t.rates&&t.rates[c]>0))c=t.base;e.currency=c;e.rate=c===t.base?1:t.rates[c];if(e.payCur&&e.payCur!==t.base&&e.payCur!==c)delete e.payCur;
   e.payers=Object.fromEntries(Object.keys(tp.payers).map(k=>[k,a]));t.expenses.push(e);flashIds.add(e.id);
   view.q='';save();render();buzz();const bmsg=bsnap?budgetCheck(t,bsnap):'';
   toast(bmsg||T("已记下 ✓"),()=>{e.deleted=true;e.updatedAt=now();save();render()})}
+/* 常记的一键：过去 60 天同样名字+金额记过 3 次以上的，按一下就记好；这个时段常记的排前面，今天记过的不再出现 */
+function habits(t){const me=S.me[t.id];if(!me)return[];const from=addDays(today(),-60),G={},h0=new Date().getHours(),td=today();
+  for(const e of live(t)){if(e.type==='payment'||e.deleted||e.auto||e.capital||(e.createdBy!==me&&e.by!==me)||e.date<from||!e.title)continue;
+    const k=norm(e.title)+'|'+e.amount+'|'+e.currency+'|'+(e.income?1:0),g=G[k]=G[k]||{n:0,h:0,last:null,today:false};g.n++;
+    const h=new Date(e.createdAt||0).getHours();if(Math.abs(h-h0)<=2)g.h++;if(!g.last||(e.createdAt||0)>(g.last.createdAt||0))g.last=e;if(e.date===td)g.today=true}
+  return Object.values(G).filter(g=>g.n>=3&&!g.today).sort((a,b)=>(b.n+b.h*2)-(a.n+a.h*2)).slice(0,3).map(g=>g.last)}
+function habRow(t){if(view.cat)return'';const H=habits(t);if(!H.length)return'';_hab=H;
+  return `<div class="habrow"><span class="mut small">${T("一键记")}</span>${H.map((e,i)=>`<button class="habchip" data-act="habAdd" data-i="${i}">${e.income?'＋':''}${esc(e.title.slice(0,12))} <b>${fmt(e.amount,e.currency)}</b></button>`).join('')}</div>`}
+let _hab=[];
+/* 昨天忘了记？平常天天记的人才提醒；点"没花钱"就不再提 */
+function missRow(t){if(!LIFE(t)||view.cat||!S.me[t.id])return'';const me=S.me[t.id],yd=addDays(today(),-1);if(S.prefs.noRec===yd)return'';
+  const days=new Set(live(t).filter(e=>e.type!=='payment'&&(e.createdBy===me||e.by===me)).map(e=>e.date));if(days.has(yd))return'';
+  let n=0;for(let i=2;i<=8;i++)if(days.has(addDays(today(),-i)))n++;if(n<4)return'';
+  return `<div class="missrow"><span>🗓️ ${T("昨天没记账？")}</span><button class="btn small" data-act="missAdd">＋ ${T("补记昨天")}</button><button class="linkbtn small" data-act="missNone">${T("昨天没花钱")}</button></div>`}
 function _listItems(t){
   const q=view.q.trim().toLowerCase(),me=S.me[t.id];
   let ex=live(t).filter(e=>{
@@ -1431,7 +1449,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=85;
+const APP_VER=86;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2552,11 +2570,11 @@ function petGiftRoll(){const p=petSt(),own=p.own||[],has=k=>own.includes(k);
 function petBook(){const t=trip();if(t&&S.me[t.id])return t;for(const id in S.trips)if(S.me[id]&&S.trips[id])return S.trips[id];return null}
 function petTips(t){const L=[];if(!t)return L;const td=today(),yd=addDays(td,-1),E=live(t).filter(e=>e.type!=='payment'),sum=f=>E.filter(f).reduce((a,e)=>a+baseTotal(e,t),0);
   const ly=(+td.slice(0,4)-1)+td.slice(4),ya=E.filter(e=>e.date===ly&&!e.income).sort((a,b)=>baseTotal(b,t)-baseTotal(a,t))[0];
-  if(ya)L.push(['📸',T("去年今天：{0} {1}",ya.title||cat(ya.cat)[2],fB(baseTotal(ya,t),t))]);
+  if(ya)L.push(['📸',T("去年今天：{0} {1}",ya.title||cat(ya.category)[2],fB(baseTotal(ya,t),t))]);
   if(BIZ(t)){const inc=sum(e=>e.date===yd&&e.income),cost=sum(e=>e.date===yd&&!e.income&&!e.capital);if(inc>0)L.push(['💰',T("昨天卖了 {0}，扣掉成本赚 {1}",fB(inc,t),fB(inc-cost,t))])}
   else{const y=sum(e=>e.date===yd&&!e.income),avg=sum(e=>!e.income&&e.date>=addDays(td,-31)&&e.date<yd)/30;
     if(y>0&&avg>0){const r=Math.round((y-avg)/avg*100);L.push(['📊',r<=-10?T("昨天花了 {0}，比平时少 {1}% 👏",fB(y,t),-r):r>=10?T("昨天花了 {0}，比平时多 {1}%",fB(y,t),r):T("昨天花了 {0}，跟平时差不多",fB(y,t))])}
-    const by={};let n=0;for(const e of E)if(!e.income&&e.date>addDays(td,-7)){n++;by[e.cat]=(by[e.cat]||0)+baseTotal(e,t)}
+    const by={};let n=0;for(const e of E)if(!e.income&&e.date>addDays(td,-7)){n++;by[e.category]=(by[e.category]||0)+baseTotal(e,t)}
     const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];if(top&&n>=3)L.push(['📌',T("这 7 天花最多的是{0}：{1}",cat(top[0])[2],fB(top[1],t))])}
   if(LIFE(t))for(const b of dueBills(t).slice(0,1))L.push(['🗓️',b.auto?T("{0} {1}会自动扣款哦",b.name,billWhen(b)):T("{0} {1}要付哦",b.name,billWhen(b))]);
   if(TRIPM(t)){const d=tripDone(t);if(d&&d.n)L.push(['🧾',T("回来了？还有 {0} 笔没还，记得结算哦 🧾",d.n)])}
@@ -2692,6 +2710,9 @@ Object.assign(ACT,{
   giftOpen(){giftOpen()},petShare(){petShare()},
   wdWear(el){const p=petSt(),w=WD.find(x=>x[0]===el.dataset.k);if(!w||!(p.own||[]).includes(w[0]))return;p.wear={...(p.wear||{})};if(p.wear[w[1]]===w[0])delete p.wear[w[1]];else p.wear[w[1]]=w[0];persist();buzz(6);petSheet();petAnim('hop');render()},
   qAdd(){qAdd()},
+  habAdd(el){const t=trip(),e=_hab[+el.dataset.i];if(!t||!e)return;qRec(t,{title:e.title,minor:e.amount,income:!!e.income,category:e.category,date:today()},e.currency)},
+  missAdd(){view.q=T("昨天")+' ';render();const i=$('#search');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},
+  missNone(){S.prefs.noRec=addDays(today(),-1);persist();render();toast(T("好的，省钱的一天 👏"))},
   aiOpen(){aiOpen()},aiSug(el){aiSend(el.dataset.q)},aiGo(){const v=($('#ai-q')||{}).value;aiSend(v)},aiDo(el){aiDo(+el.dataset.i,+el.dataset.j)},
   winsHide(){S.prefs.noWins=thisMonth();persist();render();toast(T("好，下个月再给你看"))},
   billPay(el){const t=trip(),b=bills(t).find(x=>x.id===el.dataset.id);if(!b)return;closeSheet();openEditor(null);
