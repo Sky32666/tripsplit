@@ -349,6 +349,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .habrow{display:flex;gap:6px;align-items:center;overflow-x:auto;margin:2px 0 8px;scrollbar-width:none}.habrow::-webkit-scrollbar{display:none}.habrow>span{flex:none}
 .habchip{flex:none;border:1px solid var(--line,#e5e7eb);background:var(--card,#fff);border-radius:999px;padding:7px 12px;font-size:14px;color:inherit;white-space:nowrap}.habchip b{color:var(--pos)}
 .missrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 8px;border-radius:12px;background:#fff6d8;font-size:14px}.missrow>span{flex:1}
+.petpush{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0 0;font-size:14px}
 .wdhead{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px;text-align:left}.wdgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .wdit{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;border:1.5px solid transparent;background:var(--bg2,#f3f5f3);font-size:11px;color:inherit}.wdit .petsvg{animation:none}
 .wdit.on{border-color:var(--pos);background:color-mix(in srgb,var(--pos) 10%,var(--card,#fff))}.wdit.lock{opacity:.55}.wdit.lock b{width:46px;height:46px;display:grid;place-items:center;font-size:22px;color:var(--mut,#6b7280)}
@@ -463,7 +464,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=51"></script>
+<script src="i18n.js?v=52"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -762,7 +763,7 @@ async function pushState(){
 }
 async function savePushRows(sub){
   const rooms=Object.values(S.trips).filter(t=>t.cloud&&S.me[t.id]&&S.tok[t.id]).map(t=>({trip_id:t.id,token:S.tok[t.id],member:S.me[t.id]}));
-  if(!rooms.length)return 0;return(await api('pushsub',{endpoint:sub.endpoint,sub:{...sub.toJSON(),lang:LANG},rooms})).n||0;
+  if(!rooms.length)return 0;return(await api('pushsub',{endpoint:sub.endpoint,sub:{...sub.toJSON(),lang:LANG,pet:petPush()},rooms})).n||0;
 }
 async function pushSyncMe(){try{if(!sb||!('serviceWorker' in navigator))return;const reg=await swReady();const sub=reg&&await reg.pushManager.getSubscription();if(sub)await savePushRows(sub)}catch(e){console.warn(e)}}
 async function pushEnable(){
@@ -820,6 +821,7 @@ async function pushDiag(){
   if(local&&joined&&server<joined)savePushRows(local).then(()=>{if($('#push-diag'))pushDiag()}).catch(()=>{});
 }
 function openFromUrl(q){const p=new URLSearchParams(q),id=p.get('trip'),tab=p.get('tab');
+  if(p.get('pet')&&!id){render();refreshCurrent();setTimeout(()=>{petCheck();render();giftSheet()},400);return true}
   // 长按图标的快捷方式：?do=add / voice / list —— 打开上次用的账本直接做
   const dz=p.get('do');if(dz&&!id){let t=trip();if(dz==='list'&&!(t&&LIFE(t))){const L=(S.order||Object.keys(S.trips)).map(k=>S.trips[k]).find(x=>x&&LIFE(x));if(L){S.cur=L.id;t=L}}
     if(!t||!S.me[t.id])return false;view=dz==='list'&&LIFE(t)?{tab:'fridge',q:'',cat:'',fs:'list'}:{tab:'list',q:'',cat:''};persist();render();refreshCurrent();
@@ -1449,7 +1451,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=87;
+const APP_VER=88;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2637,8 +2639,11 @@ function petBar(t){if(!t||!S.me[t.id])return'';const p=petSt(),m=petMood(t),L=pe
    <button class="petsay" data-act="petOpen"><div><b>${esc(petName())}</b>${p.streak>1&&p.ck?` <span class="mut small">· 🔥 ${T("连续 {0} 天",p.streak)}</span>`:''}</div><span>${esc(line)}</span></button></div>`}
 function petCheck(){const p=petSt();if(p.ck)return false;const gap=p.last?dayDiff(p.last,today()):0;let kept=false;
   if(gap===1)p.streak++;else if(gap===2&&p.streak>=3&&(!p.shield||dayDiff(p.shield,today())>=7)){p.streak++;p.shield=today();kept=true}else p.streak=1;
-  p.last=today();p.ck=true;persist();
+  p.last=today();p.ck=true;persist();petSeen();
   toast(kept?T("昨天没来，{0}帮你守住了连续 {1} 天 🛡️",petName(),p.streak):gap>=3?T("你回来啦！{0}好想你 🥹",petName()):p.streak>1?T("打卡成功！连续 {0} 天 · 送你 1 个饭团 🍙",p.streak):T("打卡成功！送你 1 个饭团 🍙"));buzz(12);if([7,30,100,365].includes(p.streak))confetti();return true}
+/* 晚上提醒：告诉服务器这台手机今天打开过小管（只送日期、名字、开关） */
+const petPush=()=>({last:petSt().last||'',name:petName(),off:!!S.prefs.petPushOff});
+async function petSeen(){try{if(!sb||!('serviceWorker' in navigator))return;const reg=await swReady(),sub=reg&&await reg.pushManager.getSubscription();if(sub)await api('petseen',{endpoint:sub.endpoint,pet:petPush()})}catch{}}
 function petAnim(cls){document.querySelectorAll('.petsvg').forEach(el=>{el.classList.remove(cls);void el.getBoundingClientRect();el.classList.add(cls)})}
 function petSheet(){const t=trip(),p=petSt(),lv=petLvl(),f=petFood(),m=petMood(t),L=petLines(t);
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${esc(petName())}</b><button data-act="petRename">${T("改名")}</button></div>
@@ -2655,6 +2660,7 @@ function petSheet(){const t=trip(),p=petSt(),lv=petLvl(),f=petFood(),m=petMood(t
    <div class="wdgrid">${WD.map(w=>(p.own||[]).includes(w[0])?`<button class="wdit ${(p.wear||{})[w[1]]===w[0]?'on':''}" data-act="wdWear" data-k="${w[0]}">${petSvg('happy',1,46,{[w[1]]:w[0]})}<span>${esc(w[3])}</span></button>`
      :`<div class="wdit lock"><b>?</b><span>${w[4]==='s12'?T("12 月限定"):w[4]==='scny'?T("新年限定"):w[4]==='k30'?T("连续 30 天"):T("每日礼物")}</span></div>`).join('')}</div>
    <button class="btn block" data-act="petShare" style="margin-top:10px">📸 ${T("晒一下{0}",petName())}</button>
+   ${typeof Notification!=='undefined'&&Notification.permission==='granted'?`<label class="petpush"><input type="checkbox" data-act="petPushT" ${S.prefs.petPushOff?'':'checked'}> ${T("晚上 8 点还没拆礼物就提醒我")}</label>`:''}
    <p class="mut small" style="margin:12px 4px 0">${T("可以按住{0}拖到任何地方。",petName())} <button class="linkbtn" data-act="petHide">${T("先让它躲起来")}</button></p>
   </div>`)}
 // 旅行：超过 2 天没新账、还有人没还 → 大概回国了，提醒一键结算
@@ -2708,6 +2714,7 @@ Object.assign(ACT,{
   petHide(){S.prefs.petHide=1;persist();closeSheet();render();toast(T("{0}躲起来了，想它就去设置叫它出来",petName()))},
   petShow(){delete S.prefs.petHide;persist();render();toast(T("{0}回来了 👋",petName()))},
   giftOpen(){giftOpen()},petShare(){petShare()},
+  petPushT(el){S.prefs.petPushOff=!el.checked;persist();petSeen();toast(el.checked?T("好，晚上会提醒你 🔔"):T("不提醒了"))},
   wdWear(el){const p=petSt(),w=WD.find(x=>x[0]===el.dataset.k);if(!w||!(p.own||[]).includes(w[0]))return;p.wear={...(p.wear||{})};if(p.wear[w[1]]===w[0])delete p.wear[w[1]];else p.wear[w[1]]=w[0];persist();buzz(6);petSheet();petAnim('hop');render()},
   qAdd(){qAdd()},
   habAdd(el){const t=trip(),e=_hab[+el.dataset.i];if(!t||!e)return;qRec(t,{title:e.title,minor:e.amount,income:!!e.income,category:e.category,date:today()},e.currency)},

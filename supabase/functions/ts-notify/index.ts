@@ -78,6 +78,32 @@ async function send(s: Sub, payload: Record<string, unknown>) {
   }
 }
 
+// 小管晚上 8 点提醒：今天还没打开礼物的手机，推一个通知（隔 1–14 天才推，太久没开就不吵了）
+async function petNudge(onlyEp: string | null) {
+  const d0 = mytDay();
+  let q = sb.from("ts_push").select("*");
+  if (onlyEp) q = q.eq("endpoint", onlyEp);
+  const { data } = await q;
+  const seen = new Set<string>(); let n = 0;
+  for (const s of (data ?? []) as Sub[]) {
+    if (seen.has(s.endpoint)) continue;
+    const sx = s.sub as Record<string, unknown>, p = sx?.pet as Record<string, unknown> | undefined;
+    if (!p || p.off || typeof p.last !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(p.last)) continue;
+    seen.add(s.endpoint);
+    const gap = Math.round((Date.parse(d0) - Date.parse(p.last)) / 864e5);
+    if (gap < 1 || gap > 14) continue;
+    const lang = String(sx.lang ?? "zh"), nm = clip(p.name, 12) || (lang === "zh" ? "小管" : "Xiao Guan");
+    const L: Record<string, [string, string, string, string]> = {
+      zh: [`🎁 ${nm}带了礼物给你`, "今天的礼物还没拆，点开看看", `🥹 ${nm}想你了`, "好几天没见，它帮你留了礼物"],
+      en: [`🎁 ${nm} brought you a gift`, "Today's gift is still wrapped. Tap to open", `🥹 ${nm} misses you`, "It's been a few days. It saved you a gift"],
+      ms: [`🎁 ${nm} bawa hadiah untuk awak`, "Hadiah hari ini belum dibuka. Tekan untuk buka", `🥹 ${nm} rindu awak`, "Dah beberapa hari. Ada hadiah untuk awak"],
+    };
+    const t = L[lang] ?? L.zh, far = gap >= 3;
+    if (await send(s, { title: far ? t[2] : t[0], body: far ? t[3] : t[1], url: "?pet=1", tag: "pet" })) n++;
+  }
+  return n;
+}
+
 async function sha(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -768,6 +794,20 @@ category 只能用 ctx.cats 里的 key。今天是 ${String(body.today ?? "").sl
     }
     return json({ n: rows.length });
   }
+  if (op === "petseen") {
+    const endpoint = clip(body.endpoint, 1000), p = body.pet as Record<string, unknown> | undefined;
+    if (!endpoint || !p || typeof p !== "object") return json({ error: "bad request" }, 400);
+    const pet = { last: /^\d{4}-\d{2}-\d{2}$/.test(String(p.last ?? "")) ? String(p.last) : "", name: clip(p.name, 12), off: !!p.off };
+    const { data: rows } = await sb.from("ts_push").select("trip_id,sub").eq("endpoint", endpoint);
+    for (const r of (rows ?? []) as { trip_id: string; sub: Record<string, unknown> }[])
+      await sb.from("ts_push").update({ sub: { ...r.sub, pet } }).eq("endpoint", endpoint).eq("trip_id", r.trip_id);
+    return json({ n: rows?.length ?? 0 });
+  }
+  if (op === "petnudge") {
+    const key = Deno.env.get("CRON_KEY") ?? "";
+    if (!key || !same(String(body.key ?? ""), key)) return json({ error: "unauthorized" }, 401);
+    return json({ sent: await petNudge(typeof body.only_ep === "string" ? clip(body.only_ep, 1000) : "__none__") });
+  }
   if (op === "pushdel") {
     const endpoint = clip(body.endpoint, 1000);
     if (endpoint) await sb.from("ts_push").delete().eq("endpoint", endpoint);
@@ -785,6 +825,7 @@ category 只能用 ctx.cats 里的 key。今天是 ${String(body.today ?? "").sl
     if (!key || !same(String(body.key ?? ""), key)) return json({ error: "unauthorized" }, 401);
     const only = typeof body.only === "string" && ID.test(body.only) ? body.only : null;
     const myt = new Date(now() + 8 * 3600e3), d0 = myt.toISOString().slice(0, 10), mins = myt.getUTCHours() * 60 + myt.getUTCMinutes(), slot = mins - (mins % 15);
+    if (slot === 1200 && !only) { try { await petNudge(null); } catch (e) { console.error("petNudge", (e as Error).message); } }
     let q = sb.from("ts_rows").select("trip_id,data").eq("kind", "item").eq("data->>status", "med");
     if (only) q = q.eq("trip_id", only);
     const { data: rows } = await q;
