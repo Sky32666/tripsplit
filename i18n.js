@@ -2,6 +2,14 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"🏆 破纪录了！今天卖了 {0}，是 90 天来最好的一天":"🏆 New record! {0} today, your best day in 90 days",
+"🎉 今天已经卖到平常{0}的水平了":"🎉 Today already matches a usual {0}",
+"今天卖了":"Sold today",
+"平常{0} {1}":"Usual {0} {1}",
+"🏆 90 天来最好的一天":"🏆 Best day in 90 days",
+"🎉 超过平常了，多出 {0}":"🎉 Above usual by {0}",
+"还差 {0} 就到平常的水平":"{0} more to reach your usual",
+"还没开张，加油！":"No sales yet — you got this!",
 "{0}差不多该买了，可以加进购物清单":"Time to buy {0} again — add to the shopping list",
 "差不多该买了":"Time to buy again",
 "按你平常买的间隔算":"based on how often you buy",
@@ -2175,6 +2183,14 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"🏆 破纪录了！今天卖了 {0}，是 90 天来最好的一天":"🏆 Rekod baru! {0} hari ini, hari terbaik dalam 90 hari",
+"🎉 今天已经卖到平常{0}的水平了":"🎉 Hari ini sudah capai jualan {0} biasa",
+"今天卖了":"Jualan hari ini",
+"平常{0} {1}":"{0} biasa {1}",
+"🏆 90 天来最好的一天":"🏆 Hari terbaik dalam 90 hari",
+"🎉 超过平常了，多出 {0}":"🎉 Lebih dari biasa sebanyak {0}",
+"还差 {0} 就到平常的水平":"Lagi {0} untuk capai biasa",
+"还没开张，加油！":"Belum ada jualan — semangat!",
 "{0}差不多该买了，可以加进购物清单":"Masa beli {0} lagi — tambah ke senarai beli-belah",
 "差不多该买了":"Masa beli semula",
 "按你平常买的间隔算":"ikut kekerapan anda beli",
