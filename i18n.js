@@ -2,6 +2,11 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"下一笔你来付，账会比较平":"You pay next to keep things even",
+"{0}现在欠最多（{1}），这笔让{0}付，账会比较平":"{0} owes the most ({1}). Let {0} pay this one to even things out",
+"让{0}付":"{0} pays",
+"下一笔让{0}付，账会比较平":"Let {0} pay next to keep things even",
+"（现在欠 {0}）":"(owes {0})",
 "🏆 破纪录了！今天卖了 {0}，是 90 天来最好的一天":"🏆 New record! {0} today, your best day in 90 days",
 "🎉 今天已经卖到平常{0}的水平了":"🎉 Today already matches a usual {0}",
 "今天卖了":"Sold today",
@@ -2183,6 +2188,11 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"下一笔你来付，账会比较平":"Anda bayar seterusnya supaya seimbang",
+"{0}现在欠最多（{1}），这笔让{0}付，账会比较平":"{0} berhutang paling banyak ({1}). Biar {0} bayar yang ini supaya seimbang",
+"让{0}付":"{0} bayar",
+"下一笔让{0}付，账会比较平":"Biar {0} bayar seterusnya supaya seimbang",
+"（现在欠 {0}）":"(berhutang {0})",
 "🏆 破纪录了！今天卖了 {0}，是 90 天来最好的一天":"🏆 Rekod baru! {0} hari ini, hari terbaik dalam 90 hari",
 "🎉 今天已经卖到平常{0}的水平了":"🎉 Hari ini sudah capai jualan {0} biasa",
 "今天卖了":"Jualan hari ini",

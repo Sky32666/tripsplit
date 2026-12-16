@@ -347,6 +347,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .petsay>span:last-child{color:var(--text,#1f2937)}
 .petbig{display:flex;justify-content:center;margin:4px 0 6px;cursor:pointer}.petbubble{display:inline-block;max-width:90%;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--pos) 8%,var(--card,#fff));font-size:15px;margin-bottom:12px}
 .habrow{display:flex;gap:6px;align-items:center;overflow-x:auto;margin:2px 0 8px;scrollbar-width:none}.habrow::-webkit-scrollbar{display:none}.habrow>span{flex:none}
+.nexthint{font-size:13px;background:#eff6ff;color:#1e40af;border-radius:10px;padding:8px 10px;margin-top:8px;display:flex;align-items:center;gap:8px;justify-content:space-between}.nexthint .btn{white-space:nowrap;flex:none}.nextrow{font-size:14px;padding:8px 12px;margin:0 0 8px;border-radius:12px;background:#eff6ff;color:#1e40af}
 .bizday{margin:0 0 10px;padding:12px 14px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb)}.bizday .bdt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.bizday .bdt b{font-size:18px}.bdbar{height:8px;border-radius:9px;background:#e5e7eb;overflow:hidden;margin-bottom:6px}.bdbar i{display:block;height:100%;background:#f59e0b;border-radius:9px}.bdbar i.hit{background:var(--pos,#16a34a)}
 .habchip{flex:none;border:1px solid var(--line,#e5e7eb);background:var(--card,#fff);border-radius:999px;padding:7px 12px;font-size:14px;color:inherit;white-space:nowrap}.habchip b{color:var(--pos)}
 .missrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 8px;border-radius:12px;background:#fff6d8;font-size:14px}.missrow>span{flex:1}
@@ -467,7 +468,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=55"></script>
+<script src="i18n.js?v=56"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1040,7 +1041,7 @@ function listView(t){
 }
 const vcPins=()=>{if(!S.prefs.vcPins)S.prefs.vcPins=Object.entries(S.prefs.vcFav||{}).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,4);return S.prefs.vcPins};
 const wantVC=t=>(S.prefs.vc||{})[t.id]||t.base;
-function listItems(t){const p=_vc;_vc=wantVC(t);try{return (qaRow(t)||habRow(t)+missRow(t))+_listItems(t)}finally{_vc=p}}
+function listItems(t){const p=_vc;_vc=wantVC(t);try{return (qaRow(t)||habRow(t)+missRow(t)+nextRow(t))+_listItems(t)}finally{_vc=p}}
 // 搜索框打「午餐 12」：直接给一个「记下」按钮，不用开记账页
 function qaParse(t){const q=(view.q||'').trim();if(!q||q.length>60||!/\d/.test(q)||!S.me[t.id])return null;let r=null;try{r=voParse(q,t)}catch{}
   if(!r||!(r.amount>0)||r.amount>1e6)return null;r.title=(r.title||'').trim()||cat(voCat(t,''))[2];return r}
@@ -1088,6 +1089,11 @@ function bizDayRow(t){if(view.cat)return'';const d=bizDay(t);if(!d||(!d.goal&&!d
     const was=H[t.id]||'';if(d.record?was!==key:!was.startsWith(today())){H[t.id]=key;persist();setTimeout(()=>{confetti();buzz(30);toast(d.record?T("🏆 破纪录了！今天卖了 {0}，是 90 天来最好的一天",fB(d.now,t)):T("🎉 今天已经卖到平常{0}的水平了",d.wk))},500)}}
   return `<div class="bizday"><div class="bdt"><span>${T("今天卖了")} <b>${fB(d.now,t)}</b></span>${d.goal?`<span class="mut small">${T("平常{0} {1}",d.wk,fB(d.goal,t))}</span>`:''}</div>
    ${d.goal?`<div class="bdbar"><i style="width:${pct}%" class="${hit?'hit':''}"></i></div><div class="mut small">${d.record?T("🏆 90 天来最好的一天"):hit?T("🎉 超过平常了，多出 {0}",fB(d.now-d.goal,t)):d.now?T("还差 {0} 就到平常的水平",fB(d.goal-d.now,t)):T("还没开张，加油！")}</div>`:''}</div>`}
+/* 分账：谁现在欠最多，下一笔就让谁付 —— 一路平衡，最后几乎不用转账 */
+function nextPayer(t){if(!TRIPM(t))return null;const M=activeM(t).map(m=>m.id);if(M.length<2)return null;let b;try{b=balances(t)}catch{return null}
+  let id=null,amt=0;for(const k of M)if(-(b[k]||0)>amt){amt=-(b[k]||0);id=k}return id&&amt>=1000?{id,amt}:null}
+function nextRow(t){if(view.cat||view.q)return'';const np=nextPayer(t);if(!np)return'';const me=S.me[t.id];
+  return `<div class="nextrow">💡 ${np.id===me?T("下一笔你来付，账会比较平"):T("下一笔让{0}付，账会比较平",esc(mname(t,np.id)))} <span class="mut small">${T("（现在欠 {0}）",fB(np.amt,t))}</span></div>`}
 function missRow(t){if(!LIFE(t)||view.cat||!S.me[t.id])return'';const me=S.me[t.id],yd=addDays(today(),-1);if(S.prefs.noRec===yd)return'';
   const days=new Set(live(t).filter(e=>e.type!=='payment'&&(e.createdBy===me||e.by===me)).map(e=>e.date));if(days.has(yd))return'';
   let n=0;for(let i=2;i<=8;i++)if(days.has(addDays(today(),-i)))n++;if(n<4)return'';
@@ -1476,7 +1482,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=91;
+const APP_VER=92;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1642,6 +1648,8 @@ function renderEditor(focus){
    ${cap&&!solo?`<div class="seg"><button class="${ed.payMode==='multi'?'':'on'}" data-act="edCapMode" data-v="single">${T("👤 一个人出")}</button><button class="${ed.payMode==='multi'?'on':''}" data-act="edCapMode" data-v="multi">${T("👥 大家一起出")}</button></div>`:''}
    <div class="grid2"><label class="fld"><span>${T("日期")}</span><input type="date" data-f="date" value="${ed.date}"></label>
     ${solo||(cap&&ed.payMode==='multi')?'':`<label class="fld"><span>${cap?T("谁投资的"):inc?T("钱在谁那里（谁收的）"):T("谁付的钱")}</span><select data-f="payer">${M.map(m=>`<option value="${m.id}" ${ed.payMode==='single'&&ed.payer===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}${cap?'':`<option value="__multi" ${ed.payMode==='multi'?'selected':''}>${inc?T("多人一起收…"):T("多人一起付…")}</option>`}</select></label>`}</div>
+   ${(()=>{if(!ed.isNew||inc||cap||solo||ed.payMode!=='single'||!TRIPM(t))return'';const np=nextPayer(t);if(!np||np.id===ed.payer)return'';const n=esc(mname(t,np.id));
+     return `<div class="nexthint">💡 ${T("{0}现在欠最多（{1}），这笔让{0}付，账会比较平",n,fB(np.amt,t))} <button class="btn sm" data-act="edNextPay" data-m="${np.id}">${T("让{0}付",n)}</button></div>`})()}
    ${solo?'':cap&&ed.payMode==='multi'?multi.replace(T('每人付了多少'),T('每人投了多少（没投的留空）')):cap?'':multi}
    ${cap&&!solo?(()=>{const mul=ed.payMode==='multi',h=ed.holder||(mul?'__self':ed.payer);return `<label class="fld"><span>${mul?T("这些钱现在放在谁那里"):T("这笔钱现在放在谁那里（拿去买东西的人）")}</span><select data-f="holder">${mul?`<option value="__self" ${h==='__self'?'selected':''}>${T("各自保管（钱还在自己那里）")}</option>`:''}${M.map(m=>`<option value="${m.id}" ${h===m.id?'selected':''}>${mul?`${T("都交给")} `:''}${esc(m.name)}${!mul&&m.id===ed.payer?T("（自己保管）"):''}</option>`).join('')}</select></label>`})():''}
    ${biz&&!solo&&!cap&&!ed.splitOpen?`<button class="btn sm block" data-act="edSplitOpen" style="margin-top:10px;justify-content:space-between;display:flex">${ed.mode==='shares'&&activeM(t).every(m=>num(ed.shares[m.id])===shareOf(t,m.id))?`${T("🤝 算进利润：按股份（{0}）",activeM(t).map(m=>esc(m.name)+' '+shareOf(t,m.id)).join(' : '))}`:T("🤝 这笔用了特别的分法")}<span class="mut">${T("改 ›")}</span></button>`:''}
@@ -2096,6 +2104,7 @@ ${T("之前「按股份」分的收入和支出也会一起按新股份算。")}
   async pushReset(){await pushReset();renderPushBox()},
   edit(el){openEditor(el.dataset.id)},
   closeSheet,
+  edNextPay(el){ed.payer=el.dataset.m;ed.payMode='single';renderEditor();buzz(8)},
   edCat(el,ev){if(ev)ed.catPicked=true;ed.category=el.dataset.c;document.querySelectorAll('[data-act="edCat"]').forEach(b=>b.classList.toggle('on',b===el));const f=$('#ed-fridge');if(f)f.style.display=ed.category==='grocery'?'':'none';const g=$('#ed-thing');if(g)g.style.display=ed.category==='shop'?'':'none'},
   edThing(el){ed.thing=!ed.thing;el.classList.toggle('on',ed.thing);el.textContent=(ed.thing?'✓ ':'')+T("要保留的东西，记进「物品」（保修、放在哪）")},
   edMode(el){const m=el.dataset.m,t=trip();
