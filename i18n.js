@@ -2,6 +2,12 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"{0}差不多该买了，可以加进购物清单":"Time to buy {0} again — add to the shopping list",
+"差不多该买了":"Time to buy again",
+"按你平常买的间隔算":"based on how often you buy",
+"约 {0} 天一次":"~every {0} days",
+"全部加进清单":"Add all to list",
+"已加进清单：{0} 样":"Added to list: {0}",
 "⚠️ 平常 {0}，这次是 {1} 倍，金额有没有多打一个 0？":"⚠️ Usually {0}, this is {1}× that. Extra 0 by mistake?",
 "📈 比平常贵 {0}%（平常 {1}）":"📈 {0}% more than usual (usually {1})",
 "晚上 8 点还没拆礼物就提醒我":"Remind me at 8pm if I haven't opened the gift",
@@ -2169,6 +2175,12 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"{0}差不多该买了，可以加进购物清单":"Masa beli {0} lagi — tambah ke senarai beli-belah",
+"差不多该买了":"Masa beli semula",
+"按你平常买的间隔算":"ikut kekerapan anda beli",
+"约 {0} 天一次":"~setiap {0} hari",
+"全部加进清单":"Tambah semua ke senarai",
+"已加进清单：{0} 样":"Ditambah ke senarai: {0}",
 "⚠️ 平常 {0}，这次是 {1} 倍，金额有没有多打一个 0？":"⚠️ Biasanya {0}, kali ini {1}× ganda. Tertaip 0 lebih?",
 "📈 比平常贵 {0}%（平常 {1}）":"📈 {0}% lebih mahal dari biasa (biasanya {1})",
 "晚上 8 点还没拆礼物就提醒我":"Ingatkan saya pukul 8 malam jika hadiah belum dibuka",

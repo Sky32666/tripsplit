@@ -349,6 +349,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .habrow{display:flex;gap:6px;align-items:center;overflow-x:auto;margin:2px 0 8px;scrollbar-width:none}.habrow::-webkit-scrollbar{display:none}.habrow>span{flex:none}
 .habchip{flex:none;border:1px solid var(--line,#e5e7eb);background:var(--card,#fff);border-radius:999px;padding:7px 12px;font-size:14px;color:inherit;white-space:nowrap}.habchip b{color:var(--pos)}
 .missrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 8px;border-radius:12px;background:#fff6d8;font-size:14px}.missrow>span{flex:1}
+.duebuy{margin-top:12px;padding:10px;border-radius:12px;background:#ecfdf5}
 .edusual{display:none;font-size:13px;color:#b45309;background:#fef3c7;border-radius:10px;padding:6px 10px;margin-top:6px}.edusual.on{display:block}
 .petpush{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0 0;font-size:14px}
 .wdhead{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px;text-align:left}.wdgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -465,7 +466,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=53"></script>
+<script src="i18n.js?v=54"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1460,7 +1461,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=89;
+const APP_VER=90;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2310,6 +2311,13 @@ const norm=s=>String(s||'').trim().toLowerCase();
 function frequentNames(t){const on=new Set(shopItems(t).map(x=>norm(x.name))),cnt=new Map(),disp=new Map();
   for(const x of items(t)){if(!['in','used','tossed','list','got','bought'].includes(x.status||'in'))continue;const k=norm(x.name);if(!k||on.has(k))continue;cnt.set(k,(cnt.get(k)||0)+1);if(!disp.has(k))disp.set(k,x.name)}
   return[...cnt].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k])=>disp.get(k))}
+// 该买了：同一样东西买过 3 次以上，算出大概几天买一次；距离上次已经差不多到了、家里也没有了，就提醒
+function dueBuys(t){const on=new Set(shopItems(t).map(x=>norm(x.name))),have=new Set(inStock(t).map(x=>norm(x.name))),G=new Map();
+  for(const x of items(t)){if(!['in','used','tossed','bought'].includes(x.status||'in')||!x.added)continue;const k=norm(x.name);if(!k||/[,，、]/.test(k))continue;
+    const g=G.get(k)||G.set(k,{name:x.name,d:new Set()}).get(k);g.d.add(x.added)}
+  const out=[];for(const[k,g]of G){if(on.has(k)||have.has(k)||g.d.size<3)continue;const D=[...g.d].sort(),every=Math.round(dayDiff(D[0],D.at(-1))/(D.length-1)),gap=dayDiff(D.at(-1),today());
+    if(every>=2&&every<=60&&gap>=Math.round(every*.9)&&gap<=every*3)out.push({name:g.name,every,gap})}
+  return out.sort((a,b)=>b.gap/b.every-a.gap/a.every).slice(0,6)}
 function addToList(t,names){t.items=t.items||[];const on=new Set(shopItems(t).map(x=>norm(x.name))),me=S.me[t.id]||null;let n=0;
   for(const raw of names){const name=raw.trim().slice(0,60);if(!name||on.has(norm(name)))continue;on.add(norm(name));
     t.items.push({id:uid(),name,qty:'',status:'list',added:today(),by:me,updatedAt:now()});n++}
@@ -2317,9 +2325,10 @@ function addToList(t,names){t.items=t.items||[];const on=new Set(shopItems(t).ma
 // 买到的东西进冰箱：名字和到期日按常识估
 function stockItem(t,x,exId){Object.assign(x,{status:'in',loc:x.loc||'fridge',exp:addDays(today(),shelfDays(x.name,x.loc||'fridge')),added:today(),updatedAt:now()});if(exId)x.exId=exId}
 function shopView(t){
-  const L=shopItems(t),want=L.filter(x=>x.status==='list'),got=L.filter(x=>x.status==='got'),fq=frequentNames(t);
+  const L=shopItems(t),want=L.filter(x=>x.status==='list'),got=L.filter(x=>x.status==='got'),due=dueBuys(t),dn=new Set(due.map(d=>norm(d.name))),fq=frequentNames(t).filter(n=>!dn.has(norm(n)));
   const row=x=>`<div class="row shoprow ${x.status==='got'?'got':''}" data-act="shopTog" data-id="${x.id}"><span class="chk">${x.status==='got'?ic('check',16):''}</span><div class="mid"><div class="t">${esc(x.name)}</div>${x.by?`<div class="s">${T("{0} 加的",esc(mname(t,x.by)))}</div>`:''}</div><button class="xbtn" data-act="shopDel" data-id="${x.id}" aria-label="${T("删除")}">✕</button></div>`;
   return `<div class="card"><div class="mem" style="padding:0"><input id="shop-in" placeholder="${T("要买什么？例如：牛奶, 洗衣液")}" autocomplete="off" enterkeyhint="done"><button class="btn sm primary" data-act="shopAdd">${T("添加")}</button></div>
+    ${due.length?`<div class="duebuy"><div class="small" style="margin:0 2px 6px"><b>🔔 ${T("差不多该买了")}</b> <span class="mut">${T("按你平常买的间隔算")}</span></div><div class="chips" style="flex-wrap:wrap">${due.map(d=>`<button class="chip" data-act="shopQuick" data-n="${esc(d.name)}">＋ ${esc(d.name)} <span class="mut small">${T("约 {0} 天一次",d.every)}</span></button>`).join('')}</div>${due.length>1?`<button class="btn sm primary" data-act="shopDue" style="margin-top:8px">${T("全部加进清单")}</button>`:''}</div>`:''}
     ${fq.length?`<div class="mut small" style="margin:12px 2px 6px">${T("常买")}</div><div class="chips" style="flex-wrap:wrap">${fq.map(n=>`<button class="chip" data-act="shopQuick" data-n="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>`:''}</div>
   ${want.length?`<div class="dayh"><span><b>${T("要买")}</b></span><span>${want.length}</span></div><div class="list">${want.map(row).join('')}</div>
     <a class="btn block wabtn" href="https://wa.me/?text=${encodeURIComponent(T("🛒 帮忙买：")+'\n'+want.map(x=>'• '+x.name+(x.qty?' '+x.qty:'')).join('\n'))}" target="_blank" rel="noopener" style="margin:8px 0">${WALOGO} ${T("WhatsApp 发清单给去买的人")}</a>`:''}
@@ -2331,6 +2340,7 @@ function shopView(t){
 Object.assign(ACT,{
   fsub(el){view.fs=el.dataset.v;render()},
   shopAdd(){const t=trip(),inp=$('#shop-in'),n=addToList(t,splitNames(inp&&inp.value));if(!n)return inp&&inp.focus();save();render();setTimeout(()=>$('#shop-in')?.focus(),50);buzz(5)},
+  shopDue(){const t=trip(),n=addToList(t,dueBuys(t).map(d=>d.name));if(n){save();render();buzz(8);toast(T("已加进清单：{0} 样",n))}},
   shopQuick(el){const t=trip();if(addToList(t,[el.dataset.n])){save();render();buzz(5)}},
   shopTog(el){const t=trip(),x=(t.items||[]).find(i=>i.id===el.dataset.id);if(!x)return;x.status=x.status==='got'?'list':'got';x.updatedAt=now();save();render();buzz(5)},
   shopDel(el){const t=trip(),x=(t.items||[]).find(i=>i.id===el.dataset.id);if(!x)return;Object.assign(x,{deleted:true,updatedAt:now()});save();render();
@@ -2594,6 +2604,7 @@ function petTips(t){const L=[];if(!t)return L;const td=today(),yd=addDays(td,-1)
     const by={};let n=0;for(const e of E)if(!e.income&&e.date>addDays(td,-7)){n++;by[e.category]=(by[e.category]||0)+baseTotal(e,t)}
     const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];if(top&&n>=3)L.push(['📌',T("这 7 天花最多的是{0}：{1}",cat(top[0])[2],fB(top[1],t))])}
   if(LIFE(t))for(const b of dueBills(t).slice(0,1))L.push(['🗓️',b.auto?T("{0} {1}会自动扣款哦",b.name,billWhen(b)):T("{0} {1}要付哦",b.name,billWhen(b))]);
+  try{const db=dueBuys(t);if(db.length)L.push(['🛒',T("{0}差不多该买了，可以加进购物清单",db.slice(0,3).map(d=>d.name).join('、'))])}catch{}
   if(TRIPM(t)){const d=tripDone(t);if(d&&d.n)L.push(['🧾',T("回来了？还有 {0} 笔没还，记得结算哦 🧾",d.n)])}
   try{for(const x of winsData(t).slice(0,2))L.push([x[0],x[1]])}catch{}
   return L}
