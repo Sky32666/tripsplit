@@ -349,6 +349,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .habrow{display:flex;gap:6px;align-items:center;overflow-x:auto;margin:2px 0 8px;scrollbar-width:none}.habrow::-webkit-scrollbar{display:none}.habrow>span{flex:none}
 .habchip{flex:none;border:1px solid var(--line,#e5e7eb);background:var(--card,#fff);border-radius:999px;padding:7px 12px;font-size:14px;color:inherit;white-space:nowrap}.habchip b{color:var(--pos)}
 .missrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 8px;border-radius:12px;background:#fff6d8;font-size:14px}.missrow>span{flex:1}
+.edusual{display:none;font-size:13px;color:#b45309;background:#fef3c7;border-radius:10px;padding:6px 10px;margin-top:6px}.edusual.on{display:block}
 .petpush{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0 0;font-size:14px}
 .wdhead{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px;text-align:left}.wdgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .wdit{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;border:1.5px solid transparent;background:var(--bg2,#f3f5f3);font-size:11px;color:inherit}.wdit .petsvg{animation:none}
@@ -464,7 +465,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=52"></script>
+<script src="i18n.js?v=53"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1051,8 +1052,16 @@ function qRec(t,r,c){const me=S.me[t.id],bsnap=budgetSnap(t),tp=r.income&&BIZ(t)
   const e={id:uid(),createdAt:now(),...JSON.parse(JSON.stringify(tp)),amount:a,title:r.title.slice(0,60),category:r.category||(r.income?(tp.category||'other'):voCat(t,r.title)),date:r.date||today(),note:'',updatedAt:now(),by:me,createdBy:me};
   if(c!==t.base&&!(t.rates&&t.rates[c]>0))c=t.base;e.currency=c;e.rate=c===t.base?1:t.rates[c];if(e.payCur&&e.payCur!==t.base&&e.payCur!==c)delete e.payCur;
   e.payers=Object.fromEntries(Object.keys(tp.payers).map(k=>[k,a]));t.expenses.push(e);flashIds.add(e.id);
-  view.q='';save();render();buzz();const bmsg=bsnap?budgetCheck(t,bsnap):'';
-  toast(bmsg||T("已记下 ✓"),()=>{e.deleted=true;e.updatedAt=now();save();render()})}
+  view.q='';save();render();buzz();const bmsg=bsnap?budgetCheck(t,bsnap):'',jn=jumpNote(t,e.title,baseTotal(e,t),e.income,e.id);
+  toast(bmsg||(jn?T("已记下 ✓")+' · '+jn:T("已记下 ✓")),()=>{e.deleted=true;e.updatedAt=now();save();render()})}
+/* 比平常贵：同名的账过去半年记过 3 次以上，这次明显多（或像多打了一个 0）就提醒一句 */
+function usualOf(t,title,income,skip){const k=normM(title);if(!k||genTitles().has(k))return null;const from=addDays(today(),-180);
+  const A=live(t).filter(e=>e.type!=='payment'&&e.id!==skip&&!e.capital&&!!e.income===!!income&&e.date>=from&&normM(e.title)===k).map(e=>baseTotal(e,t)).sort((a,b)=>a-b);
+  if(A.length<3)return null;const med=A[Math.floor(A.length/2)];if(!(med>0))return null;
+  return{med,n:A.length,steady:A.filter(a=>Math.abs(a-med)<=med*.3).length>=Math.ceil(A.length*.6)}}
+function jumpNote(t,title,amt,income,skip){if(!(amt>0)||income)return'';const u=usualOf(t,title,income,skip);if(!u)return'';
+  if(amt>=u.med*4&&amt-u.med>=1000)return T("⚠️ 平常 {0}，这次是 {1} 倍，金额有没有多打一个 0？",fB(u.med,t),Math.round(amt/u.med));
+  if(u.steady&&amt>=u.med*1.3&&amt-u.med>=200)return T("📈 比平常贵 {0}%（平常 {1}）",Math.round((amt-u.med)/u.med*100),fB(u.med,t));return''}
 /* 常记的一键：过去 60 天同样名字+金额记过 3 次以上的，按一下就记好；这个时段常记的排前面，今天记过的不再出现 */
 function habits(t){const me=S.me[t.id];if(!me)return[];const from=addDays(today(),-60),G={},h0=new Date().getHours(),td=today();
   for(const e of live(t)){if(e.type==='payment'||e.deleted||e.auto||e.capital||(e.createdBy!==me&&e.by!==me)||e.date<from||!e.title)continue;
@@ -1451,7 +1460,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=88;
+const APP_VER=89;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -1608,7 +1617,7 @@ function renderEditor(focus){
    ${scanBox()}
    <input class="in" data-f="title" placeholder="${biz?(cap?T("例如：开店本金"):inc?T("例如：今天卖了 50 份"):T("例如：进货鸡蛋、面粉")):T("买了什么？例如：晚餐烧肉")}" value="${esc(ed.title)}" style="font-size:17px">
    <div class="amtrow"><select data-f="currency">${[...new Set([...CUR,...WISE_CUR,c])].map(x=>`<option value="${x}" ${x===c?'selected':''}>${x}</option>`).join('')}</select>
-    ${ed.mode==='items'||(BIZ(t)&&ed.capital&&ed.payMode==='multi')?`<div class="bigamt" id="ed-total"></div>`:`<input class="bigamt" data-f="amountStr" inputmode="decimal" placeholder="0" value="${esc(ed.amountStr)}">`}</div>
+    ${ed.mode==='items'||(BIZ(t)&&ed.capital&&ed.payMode==='multi')?`<div class="bigamt" id="ed-total"></div>`:`<input class="bigamt" data-f="amountStr" inputmode="decimal" placeholder="0" value="${esc(ed.amountStr)}">`}</div><div id="ed-usual" class="edusual"></div>
    ${c!==t.base?`<div class="ratebox">1 ${c} = <input data-f="rate" inputmode="decimal" placeholder="${T("汇率")}" value="${esc(ed.rate)}"> ${t.base} <button class="btn sm" data-act="edRate">🔄 Wise</button><span id="ed-conv" class="mut small" style="width:100%"></span><span id="ed-rsrc" class="mut small" style="width:100%">${esc(ed.rateSrc||'')}</span></div>`:''}
    ${biz||solo?'':`<label class="fld adv" style="margin-top:8px"><span>${T("💱 大家还钱给付款人时用")}</span><select data-f="payCur">${[...new Set([t.base,c,ed.payCur,...tripCurs(t)])].map(x=>`<option value="${x}" ${x===ed.payCur?'selected':''}>${x} ${curName(x)}</option>`).join('')}</select></label>`}
    <div class="chips catchips" style="margin-top:10px;${cap?'display:none':''}">${catsFor(t,inc).map(x=>`<button class="chip ${ed.category===x[0]?'on':''}" data-act="edCat" data-c="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>
@@ -1677,10 +1686,16 @@ function edCompute(){
   if(ed.income&&BIZ(t))e.income=true;
   return{e,err,A};
 }
+// 打名字时自动选类别（TNB → 水电网，Grab → 交通…）；自己按过类别就不再动
+function edAutoCat(){const t=trip();if(!ed||!ed.isNew||ed.catPicked||ed.income||ed.capital||ed.fromBill||ed.rk||ed.inboxId)return;
+  if(ed._c0===undefined)ed._c0=ed.category;if(ed.category!==ed._c0&&ed.category!==ed._autoC)return;
+  let c=ed.title.trim()?voCat(t,ed.title):'other';if(c==='other'||!catsFor(t,false).some(x=>x[0]===c))c=ed._c0;if(c===ed.category)return;
+  const b=document.querySelector(`[data-act="edCat"][data-c="${c}"]`);if(!b)return;ed._autoC=c;ACT.edCat(b)}
 function edPreview(){
   if(!ed)return;const t=trip(),{e,err,A}=edCompute(),c=ed.currency;
   const tot=$('#ed-total');if(tot)tot.textContent=fmt(A||0,c);
   const conv=$('#ed-conv');if(conv)conv.textContent=A>0&&e.rate>0?`≈ ${fmt(baseTotal(e,t),t.base)}`:'';
+  const us=$('#ed-usual');if(us){let x='';if(!ed.capital&&!ed.income&&ed.title.trim()&&A>0&&e.rate>0){try{x=jumpNote(t,ed.title,baseTotal(e,t),false,ed.isNew?null:ed.id)}catch{}}us.textContent=x;us.classList.toggle('on',!!x)}
   let h='';
   if(err.length===1&&err[0]===T('请输入金额')&&!(ed.mode==='items'?ed.items.some(i=>i.amountStr):ed.amountStr))h=`<div class="mut">${T("💡 输入金额后，这里会显示每个人分多少")}</div>`;
   else if(err.length)h=err.map(x=>`<div class="err">⚠️ ${esc(x)}</div>`).join('');
@@ -1709,7 +1724,7 @@ function edSave(){
   const fz=wasNew?stockFromEdit(t,e):0;if(wasNew&&ed.thing&&LIFE(t)&&ed.category==='shop'){const nm=e.title;addThing(t,{name:nm,price:baseTotal(e,t),bought:e.date,photo:newPic||null,wty:ELEC.test(nm)||APPL.test(nm)||KEEPSHOP.test(nm)&&!/uniqlo|h&m|zara|padini|cotton|nike|adidas/i.test(nm)?addDays(e.date,365):null,exId:e.id,place:''})}
   const tk=ed._ticked||0;
   if(wasNew&&ed.fromBill)billPaid(t,ed.fromBill,ed.billDue&&ed.billDue.slice(0,7));
-  save();closeSheet();render();const bmsg=bsnap?budgetCheck(t,bsnap):'';toast(bmsg||((fz?T("已保存，{0} 样放进冰箱",fz):T("已保存 ✓"))+(tk?' · '+T("清单上 {0} 样已打勾",tk):'')));
+  save();closeSheet();render();const bmsg=bsnap?budgetCheck(t,bsnap):'',jn=wasNew&&!e.capital?jumpNote(t,e.title,baseTotal(e,t),e.income,e.id):'';toast(bmsg||(jn?T("已保存 ✓")+' · '+jn:'')||((fz?T("已保存，{0} 样放进冰箱",fz):T("已保存 ✓"))+(tk?' · '+T("清单上 {0} 样已打勾",tk):'')));
   pushExpense(t,e,wasNew?T("记了一笔"):T("修改了"));
 }
 
@@ -2065,7 +2080,7 @@ ${T("之前「按股份」分的收入和支出也会一起按新股份算。")}
   async pushReset(){await pushReset();renderPushBox()},
   edit(el){openEditor(el.dataset.id)},
   closeSheet,
-  edCat(el){ed.category=el.dataset.c;document.querySelectorAll('[data-act="edCat"]').forEach(b=>b.classList.toggle('on',b===el));const f=$('#ed-fridge');if(f)f.style.display=ed.category==='grocery'?'':'none';const g=$('#ed-thing');if(g)g.style.display=ed.category==='shop'?'':'none'},
+  edCat(el,ev){if(ev)ed.catPicked=true;ed.category=el.dataset.c;document.querySelectorAll('[data-act="edCat"]').forEach(b=>b.classList.toggle('on',b===el));const f=$('#ed-fridge');if(f)f.style.display=ed.category==='grocery'?'':'none';const g=$('#ed-thing');if(g)g.style.display=ed.category==='shop'?'':'none'},
   edThing(el){ed.thing=!ed.thing;el.classList.toggle('on',ed.thing);el.textContent=(ed.thing?'✓ ':'')+T("要保留的东西，记进「物品」（保修、放在哪）")},
   edMode(el){const m=el.dataset.m,t=trip();
     if(m==='exact'&&!Object.keys(ed.exact).length&&ed.mode==='equal'&&ed.amountStr){const{e}=edCompute();const sh=allocate(e.amount,ones(ed.equal));ed.exact=mapObj(sh,v=>plain(v,ed.currency))}
@@ -4669,7 +4684,7 @@ async function scanBillPhoto(file){if(!bl)return;toast(T("🔍 正在识别账�
 document.addEventListener('change',ev=>{const el=ev.target;if(el.id==='bill-scan'&&el.files[0]){const f=el.files[0];el.value='';scanBillPhoto(f)}});
 document.addEventListener('input',ev=>{const el=ev.target;
   if(el.id==='st-amt'&&stS){stS.typed=true;updStSrc()}
-  if(ed&&el.dataset.f&&el.tagName!=='SELECT'){setPath(ed,el.dataset.f,el.value);if(el.dataset.f==='rate'){ed.rateSrc=T("✏️ 手动填写的汇率");updRateSrc()}edPreview()}
+  if(ed&&el.dataset.f&&el.tagName!=='SELECT'){setPath(ed,el.dataset.f,el.value);if(el.dataset.f==='rate'){ed.rateSrc=T("✏️ 手动填写的汇率");updRateSrc()}if(el.dataset.f==='title')edAutoCat();edPreview()}
   if(pe&&el.dataset.pf){setPath(pe,el.dataset.pf,el.value);prodSum()}
   if(el.id==='search'){view.q=el.value;$('#explist').innerHTML=listItems(trip())}
 });

@@ -2,6 +2,8 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"⚠️ 平常 {0}，这次是 {1} 倍，金额有没有多打一个 0？":"⚠️ Usually {0}, this is {1}× that. Extra 0 by mistake?",
+"📈 比平常贵 {0}%（平常 {1}）":"📈 {0}% more than usual (usually {1})",
 "晚上 8 点还没拆礼物就提醒我":"Remind me at 8pm if I haven't opened the gift",
 "好，晚上会提醒你 🔔":"OK, I'll remind you in the evening 🔔",
 "不提醒了":"Reminders off",
@@ -2167,6 +2169,8 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"⚠️ 平常 {0}，这次是 {1} 倍，金额有没有多打一个 0？":"⚠️ Biasanya {0}, kali ini {1}× ganda. Tertaip 0 lebih?",
+"📈 比平常贵 {0}%（平常 {1}）":"📈 {0}% lebih mahal dari biasa (biasanya {1})",
 "晚上 8 点还没拆礼物就提醒我":"Ingatkan saya pukul 8 malam jika hadiah belum dibuka",
 "好，晚上会提醒你 🔔":"OK, saya akan ingatkan waktu malam 🔔",
 "不提醒了":"Peringatan dimatikan",
