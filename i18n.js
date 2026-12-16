@@ -2,6 +2,10 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"嗨 {0}，「{1}」那边你还要给我 {2} 🙏 方便的时候转一下就好，不急～":"Hi {0}, for “{1}” you still owe me {2} 🙏 Transfer whenever convenient, no rush~",
+"我的收款码在管家里，打开扫一下就好：":"My payment QR is in Guanjia, just open and scan:",
+"明细在这里：":"Details here:",
+"提醒":"Remind",
 "最贵的一笔":"Priciest",
 "垫付最多":"Paid the most",
 "一共记了 {0} 笔":"{0} expenses logged",
@@ -2195,6 +2199,10 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"嗨 {0}，「{1}」那边你还要给我 {2} 🙏 方便的时候转一下就好，不急～":"Hai {0}, untuk “{1}” awak masih perlu bayar saya {2} 🙏 Bila senang je, tak urgent~",
+"我的收款码在管家里，打开扫一下就好：":"QR bayaran saya ada dalam Guanjia, buka dan imbas:",
+"明细在这里：":"Butiran di sini:",
+"提醒":"Ingatkan",
 "最贵的一笔":"Paling mahal",
 "垫付最多":"Bayar paling banyak",
 "一共记了 {0} 笔":"{0} perbelanjaan direkod",

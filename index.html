@@ -347,6 +347,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .petsay>span:last-child{color:var(--text,#1f2937)}
 .petbig{display:flex;justify-content:center;margin:4px 0 6px;cursor:pointer}.petbubble{display:inline-block;max-width:90%;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--pos) 8%,var(--card,#fff));font-size:15px;margin-bottom:12px}
 .habrow{display:flex;gap:6px;align-items:center;overflow-x:auto;margin:2px 0 8px;scrollbar-width:none}.habrow::-webkit-scrollbar{display:none}.habrow>span{flex:none}
+.dunbtn{margin-right:6px;flex:none}
 .nexthint{font-size:13px;background:#eff6ff;color:#1e40af;border-radius:10px;padding:8px 10px;margin-top:8px;display:flex;align-items:center;gap:8px;justify-content:space-between}.nexthint .btn{white-space:nowrap;flex:none}.nextrow{font-size:14px;padding:8px 12px;margin:0 0 8px;border-radius:12px;background:#eff6ff;color:#1e40af}
 .bizday{margin:0 0 10px;padding:12px 14px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb)}.bizday .bdt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.bizday .bdt b{font-size:18px}.bdbar{height:8px;border-radius:9px;background:#e5e7eb;overflow:hidden;margin-bottom:6px}.bdbar i{display:block;height:100%;background:#f59e0b;border-radius:9px}.bdbar i.hit{background:var(--pos,#16a34a)}
 .habchip{flex:none;border:1px solid var(--line,#e5e7eb);background:var(--card,#fff);border-radius:999px;padding:7px 12px;font-size:14px;color:inherit;white-space:nowrap}.habchip b{color:var(--pos)}
@@ -468,7 +469,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=57"></script>
+<script src="i18n.js?v=58"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -876,6 +877,9 @@ function sharesOf(e){
 const payersOf=e=>e.type==='payment'?{[e.from]:e.amount}:e.payers;
 function baseTotal(e,t){return e.currency===t.base?e.amount:Math.round(fromMinor(e.amount,e.currency)*e.rate*10**digits(t.base))}
 function baseSplit(e,t){const T=baseTotal(e,t),a=allocate(T,payersOf(e)),b=allocate(T,sharesOf(e));return e.income?{T,paid:b,owed:a}:{T,paid:a,owed:b}}
+// 一键礼貌提醒还钱：帮你把话说好（金额、哪个账本、收款码在哪），不用自己开口催
+function nudgeText(t,x){const meM=t.members.find(m=>m.id===S.me[t.id]);
+  return T("嗨 {0}，「{1}」那边你还要给我 {2} 🙏 方便的时候转一下就好，不急～",mname(t,x.from),t.name,fB(x.amt,t))+(meM&&meM.qr?'\n'+T("我的收款码在管家里，打开扫一下就好："):'\n'+T("明细在这里："))+' '+location.origin+location.pathname}
 function balances(t){
   const b={};t.members.forEach(m=>b[m.id]=0);
   for(const e of eff(t)){const{paid,owed}=baseSplit(e,t);for(const k in paid)b[k]=(b[k]||0)+paid[k];for(const k in owed)b[k]=(b[k]||0)-owed[k]}
@@ -1192,7 +1196,7 @@ function _balView(t){
   const pend=live(t).filter(e=>pstat(e)==='pending');
   const xbtn=x=>{if(pend.some(e=>e.from===x.from&&e.to===x.to))return `<span class="mut small" style="flex:none">${T("⏳ 待确认")}</span>`;
     const toQ=t.members.find(m=>m.id===x.to)?.qr;
-    return x.from===me?`${toQ?`<button class="btn sm" data-act="qrPay" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${T("扫码")}</button>`:''}<button class="btn sm primary" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${BIZ(t)?T("我已转"):T("我已还")}</button>`:x.to===me?`<button class="btn sm" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${T("已收到")}</button>`:''};
+    return x.from===me?`${toQ?`<button class="btn sm" data-act="qrPay" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${T("扫码")}</button>`:''}<button class="btn sm primary" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${BIZ(t)?T("我已转"):T("我已还")}</button>`:x.to===me?`<a class="btn sm dunbtn" href="https://wa.me/?text=${encodeURIComponent(nudgeText(t,x))}" target="_blank" rel="noopener" aria-label="${T("提醒")}">💬</a><button class="btn sm" data-act="settle" data-from="${x.from}" data-to="${x.to}" data-amt="${x.amt}">${T("已收到")}</button>`:''};
   const pendCard=pend.length?`<div class="card" style="border:1.5px solid var(--pri)"><h3>${T("⏳ 等待确认的{0}",PAYW(t))}</h3>${pend.map(e=>`<div class="xfer">${av(t,e.from)}<div class="n"><b>${esc(mname(t,e.from))}</b> ${T("说已{0}",BIZ(t)?(e.payout?T("分红给"):T("转给")):T("还给"))} <b>${esc(mname(t,e.to))}</b>${forTxt(t,e)?` <span class="mut small">（${esc(forTxt(t,e))}）</span>`:''}<br><b>${fmt(e.amount,e.currency)}</b> <span class="mut small">${relTime(e.updatedAt||0)}</span></div>${e.to===me?`<div style="display:flex;flex-direction:column;gap:6px;flex:none"><button class="btn sm primary" data-act="payConfirm" data-id="${e.id}">${T("✓ 确认收到")}</button><button class="btn sm" data-act="payReject" data-id="${e.id}">${T("没收到")}</button></div>`:e.from===me?`<button class="btn sm" data-act="edit" data-id="${e.id}">${T("等 TA 确认…")}</button>`:`<span class="mut small" style="flex:none">${T("等待确认")}</span>`}</div>`).join('')}</div>`:'';
   const xrows=xs=>xs.map(x=>`<div class="xfer">${av(t,x.from)}<div class="n"><b>${esc(mname(t,x.from))}</b> ${T("给")} <b>${esc(mname(t,x.to))}</b><br><b class="${x.from===me?'neg':x.to===me?'pos':''}">${fB(x.amt,t)}</b></div>${av(t,x.to)}${xbtn(x)}</div>`).join('');
   const done=`<div class="empty" style="padding:16px"><div class="e">🎉</div><div>${BIZ(t)?T("钱都分清了 👍"):LIFE(t)?T("都结清了 👍"):T("大家都结清了，继续玩吧！")}</div></div>`;
@@ -1482,7 +1486,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=93;
+const APP_VER=94;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
