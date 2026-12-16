@@ -500,7 +500,8 @@ Deno.serve(async (req) => {
   // ---------- 快没货：用 WhatsApp 模板提醒连了 WhatsApp 的伙伴（模板要先经 Meta 审核） ----------
   // ---------- 云管家（Gemini）：手机只送统计数字和代号（M1、M2…），不送名字、电话、照片 ----------
   if (op === "ai_ask") {
-    const r = await authed(body.trip_id, body.token);
+    const ck0 = Deno.env.get("CRON_KEY");
+    const r = await authed(body.trip_id, body.token) || (ck0 && body.key && same(String(body.key), ck0) ? {} : null);
     if (!r) return json({ error: "unauthorized" }, 401);
     const KEY = Deno.env.get("GEMINI_KEY");
     if (!KEY) return json({ error: "ai_off" }, 503);
@@ -532,9 +533,11 @@ category 只能用 ctx.cats 里的 key。今天是 ${String(body.today ?? "").sl
     };
     // 先用最好的方式问；不行就换简单一点的方式、再换型号。失败时把 Google 的原因（不含 key）带回去，方便查
     const tries = [
-      { m: "gemini-2.5-flash", cfg: { responseMimeType: "application/json", responseSchema: schema, thinkingConfig: { thinkingBudget: 0 } } },
-      { m: "gemini-2.5-flash", cfg: { responseMimeType: "application/json" } },
-      { m: "gemini-2.0-flash", cfg: { responseMimeType: "application/json" } },
+      // Google 会定期下架旧型号（2.5 / 2.0 已经不给新用户用），所以留几个后备
+      { m: "gemini-3.5-flash-lite", cfg: { responseMimeType: "application/json", responseSchema: schema } },
+      { m: "gemini-3.5-flash-lite", cfg: { responseMimeType: "application/json" } },
+      { m: "gemini-3.5-flash", cfg: { responseMimeType: "application/json" } },
+      { m: "gemini-flash-lite-latest", cfg: { responseMimeType: "application/json" } },
     ];
     const sysJ = sys + `\n只回 JSON：{"reply":"…","actions":[…]}，actions 每项要有 type（add_expense / add_list / add_bill / open）。`;
     let last = "";
@@ -553,7 +556,7 @@ category 只能用 ctx.cats 里的 key。今天是 ${String(body.today ?? "").sl
         const j = await res.json().catch(() => ({}));
         if (res.status === 429) return json({ error: "busy" }, 429);
         if (!res.ok) { last = `${tr.m} ${res.status} ${String(j?.error?.status ?? "")} ${String(j?.error?.message ?? "").slice(0, 160)}`; console.log("ai_ask fail", last); continue; }
-        let txt = j?.candidates?.[0]?.content?.parts?.map((x: any) => x.text ?? "").join("") ?? "";
+        let txt = j?.candidates?.[0]?.content?.parts?.filter((x: any) => !x.thought).map((x: any) => x.text ?? "").join("") ?? "";
         txt = txt.replace(/^```(?:json)?\s*|\s*```$/g, "");
         if (!txt) { last = `${tr.m} empty ${String(j?.candidates?.[0]?.finishReason ?? j?.promptFeedback?.blockReason ?? "")}`; continue; }
         let out: any; try { out = JSON.parse(txt); } catch { out = { reply: txt.slice(0, 1500) }; }
@@ -608,6 +611,22 @@ category 只能用 ctx.cats 里的 key。今天是 ${String(body.today ?? "").sl
       if (res.ok) sent++; else console.error("stk tpl", res.status, (await res.text()).slice(0, 300));
     }
     return json({ ok: true, sent });
+  }
+  // ---------- 管理员：检查 Gemini key 能不能用（要 CRON_KEY；只回 Google 的状态，不回 key） ----------
+  if (op === "aidiag") {
+    const ck = Deno.env.get("CRON_KEY");
+    if (!ck || !same(String(body.key ?? ""), ck)) return json({ error: "unauthorized" }, 401);
+    const KEY = Deno.env.get("GEMINI_KEY") ?? "";
+    const out: Record<string, unknown> = { keyLen: KEY.length, keyStart: KEY.slice(0, 4), keyTrimmed: KEY === KEY.trim() };
+    const lr = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": KEY.trim() } });
+    const lj = await lr.json().catch(() => ({}));
+    out.models = (lj.models ?? []).filter((x: any) => (x.supportedGenerationMethods ?? []).includes("generateContent")).map((x: any) => String(x.name).replace("models/", ""));
+    for (const m of (Array.isArray(body.try) ? body.try.slice(0, 4).map(String) : [])) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": KEY.trim() }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "say hi" }] }] }) });
+      out[m] = `${r.status} ${(await r.text()).replace(/AIza[0-9A-Za-z_-]+/g, "***").slice(0, 300)}`;
+    }
+    return json(out);
   }
   if (op === "watpl") {
     const ck = Deno.env.get("CRON_KEY");
