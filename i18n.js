@@ -2,6 +2,13 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"最贵的一笔":"Priciest",
+"垫付最多":"Paid the most",
+"一共记了 {0} 笔":"{0} expenses logged",
+"「{0}」旅行回忆：总共 {1}，人均 {2} 🧳":"“{0}” trip: {1} total, {2} per person 🧳",
+"图片已下载":"Image downloaded",
+"做一张旅行回忆卡，分享到群组":"Make a trip card to share with the group",
+"这趟旅行的回忆卡做好了，分享到群组 ›":"Your trip card is ready — share it with the group ›",
 "下一笔你来付，账会比较平":"You pay next to keep things even",
 "{0}现在欠最多（{1}），这笔让{0}付，账会比较平":"{0} owes the most ({1}). Let {0} pay this one to even things out",
 "让{0}付":"{0} pays",
@@ -2188,6 +2195,13 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"最贵的一笔":"Paling mahal",
+"垫付最多":"Bayar paling banyak",
+"一共记了 {0} 笔":"{0} perbelanjaan direkod",
+"「{0}」旅行回忆：总共 {1}，人均 {2} 🧳":"Trip “{0}”: jumlah {1}, {2} seorang 🧳",
+"图片已下载":"Gambar dimuat turun",
+"做一张旅行回忆卡，分享到群组":"Buat kad kenangan trip untuk kongsi dengan kumpulan",
+"这趟旅行的回忆卡做好了，分享到群组 ›":"Kad trip anda sedia — kongsi dengan kumpulan ›",
 "下一笔你来付，账会比较平":"Anda bayar seterusnya supaya seimbang",
 "{0}现在欠最多（{1}），这笔让{0}付，账会比较平":"{0} berhutang paling banyak ({1}). Biar {0} bayar yang ini supaya seimbang",
 "让{0}付":"{0} bayar",

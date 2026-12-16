@@ -468,7 +468,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=56"></script>
+<script src="i18n.js?v=57"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1012,7 +1012,7 @@ function _tripView(t){
   return `<header class="top"><button class="icon" data-act="home" aria-label="${T("返回")}">${ic('back',22)}</button><div class="ttl">${esc(t.name)}</div>
   <button class="icon" data-act="bell" aria-label="${T("动态")}">${ic('bell',20)}${un?`<b class="badge">${un>9?'9+':un}</b>`:''}</button>
   <button class="icon" data-act="invite" title="${T("邀请朋友")}" id="syncdot">${syncIcon(t)}</button></header>
-  <main class="wrap">${who}<div id="pushban"></div>${view.tab==='list'?reportBanner(t):''}${life&&view.tab==='list'?billBanner(t):''}${view.tab!=='list'?'':(d=>d&&d.n?`<div class="banner" data-act="goBal" style="cursor:pointer">🏠 ${T("旅行结束了？还有 {0} 笔要还，一键发结算 ›",d.n)}</div>`:'')(tripDone(t))}${life&&useOn('home')&&view.tab==='list'&&soonItems(t).length?`<div class="banner" data-act="tab" data-t="fridge" style="cursor:pointer">${T("冰箱有 {0} 样 3 天内到期",soonItems(t).length)} ›</div>`:''}${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">${T("💸 有")} <b>${T("{0} 笔{1}",pendingFor(t,me).length,PAYW(t))}</b>${T("等你确认收到 ›")}</div>`:''}
+  <main class="wrap">${who}<div id="pushban"></div>${view.tab==='list'?reportBanner(t):''}${life&&view.tab==='list'?billBanner(t):''}${view.tab!=='list'?'':(d=>d&&d.n?`<div class="banner" data-act="goBal" style="cursor:pointer">🏠 ${T("旅行结束了？还有 {0} 笔要还，一键发结算 ›",d.n)}</div>`:'')(tripDone(t))}${view.tab==='list'&&tripDone(t)?`<div class="banner" data-act="tripCard" style="cursor:pointer">📸 ${T("这趟旅行的回忆卡做好了，分享到群组 ›")}</div>`:''}${life&&useOn('home')&&view.tab==='list'&&soonItems(t).length?`<div class="banner" data-act="tab" data-t="fridge" style="cursor:pointer">${T("冰箱有 {0} 样 3 天内到期",soonItems(t).length)} ›</div>`:''}${me&&pendingFor(t,me).length?`<div class="banner" data-act="goBal" style="cursor:pointer">${T("💸 有")} <b>${T("{0} 笔{1}",pendingFor(t,me).length,PAYW(t))}</b>${T("等你确认收到 ›")}</div>`:''}
   <section class="hero"${view.tab==='fridge'?' style="display:none"':''}>
    <div class="hero-row"><span class="stamp">${ic(biz?'store':life?'home':'plane',14)}${dayLbl}</span><span class="greet">${greeting(t)}</span></div>
    ${biz?`<div class="lbl">${bs.prior?`${T("连之前赚的一共{0}",bs.net<0?T("（亏本了）"):'')}`:`${T("利润{0}",bs.profit<0?T("（目前亏本）"):'')}`}</div>
@@ -1306,7 +1306,7 @@ function _statsView(t){
   ${merchCard(t,ex)}${subsCard(t)}${taxCard(t)}
   ${n>1?`<div class="card"><h3>${T("每人消费 vs 垫付")}</h3>${ppl}</div>`:''}
   <div class="card"><h3>${T("{0}每天花费",MON(+mon.slice(5)))}</h3><div class="days">${dayBars}</div></div>`;
-  return `<div class="card"><div class="stat4"><div><span class="mut small">${T("总花费")}</span><b>${fB(total,t)}</b></div><div><span class="mut small">${T("人均")}</span><b>${fB(Math.round(total/n),t)}</b></div><div><span class="mut small">${T("日均")}</span><b>${fB(Math.round(total/nd),t)}</b></div><div><span class="mut small">${T("账单数")}</span><b>${T("{0} 笔",ex.length)}</b></div></div></div>
+  return `${n>1&&ex.length>=3?`<button class="btn block tcbtn" data-act="tripCard" style="margin-bottom:12px">📸 ${T("做一张旅行回忆卡，分享到群组")}</button>`:''}<div class="card"><div class="stat4"><div><span class="mut small">${T("总花费")}</span><b>${fB(total,t)}</b></div><div><span class="mut small">${T("人均")}</span><b>${fB(Math.round(total/n),t)}</b></div><div><span class="mut small">${T("日均")}</span><b>${fB(Math.round(total/nd),t)}</b></div><div><span class="mut small">${T("账单数")}</span><b>${T("{0} 笔",ex.length)}</b></div></div></div>
   <div class="card"><h3>${T("按类别")}</h3><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${donut}<div class="legend" style="flex:1;min-width:150px">${legend}</div></div></div>
   <div class="card"><h3>${T("每人消费 vs 垫付")}</h3>${ppl}</div>
   <div class="card"><h3>${T("每日花费")}</h3><div class="days">${dayBars}</div></div>`;
@@ -1482,7 +1482,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=92;
+const APP_VER=93;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2104,6 +2104,7 @@ ${T("之前「按股份」分的收入和支出也会一起按新股份算。")}
   async pushReset(){await pushReset();renderPushBox()},
   edit(el){openEditor(el.dataset.id)},
   closeSheet,
+  tripCard(){tripCard()},
   edNextPay(el){ed.payer=el.dataset.m;ed.payMode='single';renderEditor();buzz(8)},
   edCat(el,ev){if(ev)ed.catPicked=true;ed.category=el.dataset.c;document.querySelectorAll('[data-act="edCat"]').forEach(b=>b.classList.toggle('on',b===el));const f=$('#ed-fridge');if(f)f.style.display=ed.category==='grocery'?'':'none';const g=$('#ed-thing');if(g)g.style.display=ed.category==='shop'?'':'none'},
   edThing(el){ed.thing=!ed.thing;el.classList.toggle('on',ed.thing);el.textContent=(ed.thing?'✓ ':'')+T("要保留的东西，记进「物品」（保修、放在哪）")},
@@ -2653,6 +2654,32 @@ let _tk=[];function petTickle(){const n=Date.now();_tk=_tk.filter(x=>n-x<2500);_
   petAnim('hop');buzz(20);petSay(T("别戳啦，头晕了 😵"),2500);const b=$('.petbubble');if(b)b.textContent=T("别戳啦，头晕了 😵");setTimeout(()=>{render();if($('.petbig[data-act=petPoke]'))petSheet()},1800);return true}
 function petHeart(){const host=$('.petbig');if(!host)return;const h=document.createElement('span');h.className='petheart';h.textContent=['❤️','💕','✨','💚'][Math.floor(Math.random()*4)];
   h.style.left=(40+Math.random()*20)+'%';host.appendChild(h);setTimeout(()=>h.remove(),1000)}
+/* 旅行回忆卡：一张图（总花费、人均、几天、花最多的类别、最贵的一笔、谁垫付最多），可以直接分享到群组 */
+function tripStats(t){const ex=live(t).filter(e=>e.type!=='payment');if(!ex.length)return null;const byCat={},paid={};let total=0,big=null;
+  for(const e of ex){const{T:v,paid:p}=baseSplit(e,t);total+=v;byCat[e.category]=(byCat[e.category]||0)+v;for(const k in p)paid[k]=(paid[k]||0)+p[k];if(!big||v>big.v)big={v,title:e.title||cat(e.category)[2]}}
+  const D=ex.map(e=>e.date).sort(),n=activeM(t).length||1,top=Object.entries(paid).sort((a,b)=>b[1]-a[1])[0];
+  return{total,n,per:Math.round(total/n),from:D[0],to:D.at(-1),days:dayDiff(D[0],D.at(-1))+1,cnt:ex.length,cats:Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,3),big,top:top&&n>1?{id:top[0],v:top[1]}:null}}
+const CEMO={food:'🍜',transport:'🚕',stay:'🏨',ticket:'🎟️',shop:'🛍️',fun:'🎉',grocery:'🥬',flight:'✈️',other:'📦'};
+async function tripCard(){const t=trip(),st=tripStats(t);if(!st)return toast(T("记几笔账之后这里会出现图表"));
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#0F6E56');gr.addColorStop(1,'#134e4a');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  const F=(s,w=400)=>`${w} ${s}px "PingFang SC","Noto Sans SC",system-ui,sans-serif`,fm=v=>fB(v,t),dd=d=>d.slice(5).replace('-','/');
+  g.fillStyle='#fff';g.textAlign='left';g.font=F(44,600);g.globalAlpha=.75;g.fillText(`${t.emoji||'✈️'}  ${dd(st.from)} – ${dd(st.to)} · ${T("{0} 天",st.days)} · ${T("{0} 人",st.n)}`,80,130);g.globalAlpha=1;
+  g.font=F(84,800);g.fillText(String(t.name).slice(0,16),80,240);
+  g.font=F(40,500);g.globalAlpha=.75;g.fillText(T("总花费"),80,360);g.globalAlpha=1;g.font=F(96,800);g.fillText(fm(st.total),80,465);
+  if(st.n>1){g.font=F(44,600);g.globalAlpha=.85;g.fillText(`${T("人均")} ${fm(st.per)}  ·  ${T("日均")} ${fm(Math.round(st.total/st.days))}`,80,540);g.globalAlpha=1}
+  let y=650;g.font=F(40,500);g.globalAlpha=.75;g.fillText(T("钱花在哪"),80,y);g.globalAlpha=1;y+=30;
+  for(const[k,v]of st.cats){const pct=v/st.total;y+=70;g.font=F(44,600);g.fillText(`${CEMO[k]||'•'} ${cat(k)[2]}`,80,y);g.textAlign='right';g.fillText(`${Math.round(pct*100)}%`,W-80,y);g.textAlign='left';
+    g.fillStyle='rgba(255,255,255,.18)';g.fillRect(80,y+18,W-160,16);g.fillStyle='#fbbf24';g.fillRect(80,y+18,(W-160)*pct,16);g.fillStyle='#fff';y+=30}
+  y+=90;g.font=F(40,500);
+  if(st.big){g.fillText(`💸 ${T("最贵的一笔")}：${String(st.big.title).slice(0,14)} ${fm(st.big.v)}`,80,y);y+=70}
+  if(st.top){g.fillText(`🙌 ${T("垫付最多")}：${mname(t,st.top.id)} ${fm(st.top.v)}`,80,y);y+=70}
+  g.fillText(`🧾 ${T("一共记了 {0} 笔",st.cnt)}`,80,y);
+  g.font=F(34);g.globalAlpha=.65;g.textAlign='center';g.fillText(`${APP_NAME} · ${appUrl().replace(/^https?:\/\//,'')}`,W/2,H-60);g.globalAlpha=1;
+  const b=await new Promise(r=>c.toBlob(r,'image/png')),f=new File([b],`${t.name}.png`,{type:'image/png'}),text=T("「{0}」旅行回忆：总共 {1}，人均 {2} 🧳",t.name,fm(st.total),fm(st.per));
+  window._tcLast=b;
+  try{if(navigator.canShare&&navigator.canShare({files:[f]}))return await navigator.share({files:[f],text})}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast(T("图片已下载"))}
 async function petShare(){const p=petSt(),lv=petLvl(),W=1080,c=document.createElement('canvas');c.width=W;c.height=W;const g=c.getContext('2d');
   const gr=g.createLinearGradient(0,0,W,W);gr.addColorStop(0,'#e8f6ef');gr.addColorStop(1,'#bfe5d3');g.fillStyle=gr;g.fillRect(0,0,W,W);
   const svg=petSvg('happy',lv.l,640).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ').replace(/ class="[^"]*"/g,'');
