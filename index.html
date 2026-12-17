@@ -317,6 +317,7 @@ h3{font-size:15px;font-weight:600!important;margin-bottom:12px}
 .autosw input{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;min-height:0;padding:0;margin:2px 0 0;flex:none;border:0;box-shadow:none}
 .autotag{font-size:12px;font-weight:600;color:var(--pos);white-space:nowrap}
 .wins{background:linear-gradient(135deg,color-mix(in srgb,var(--pos) 9%,var(--card,#fff)),var(--card,#fff))}
+.wkrep{background:linear-gradient(135deg,color-mix(in srgb,var(--pri) 8%,var(--card,#fff)),var(--card,#fff))}
 .wins-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.wins-h .x{background:none;border:0;font-size:18px;color:var(--mut,#888);padding:0 4px;min-height:0}
 .win{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:14px;line-height:1.4}.win .wi{width:22px;flex:none;text-align:center}
 .askbar{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:12px 14px;margin:0 0 10px;border-radius:16px;border:1px solid color-mix(in srgb,var(--pos) 30%,transparent);background:color-mix(in srgb,var(--pos) 7%,var(--card,#fff));font-size:14px;cursor:pointer}
@@ -470,7 +471,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=59"></script>
+<script src="i18n.js?v=60"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1038,7 +1039,7 @@ function _tripView(t){
 function inboxOf(t){return items(t).filter(x=>x.status==='inbox'&&x.img)}
 function inboxBar(t){const n=inboxOf(t).length;return n?`<button class="inboxbar" data-act="inboxOpen">📷 <b>${T("WhatsApp 收到 {0} 张账单照片",n)}</b><span>${T("点这里确认")} ›</span></button>`:''}
 function listView(t){
-  return `${!view.q&&!view.cat?winsCard(t):''}${inboxBar(t)}${bizDayRow(t)}${counterBtn(t)}${amtQrBtn(t)}${bizTools(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜或记：午餐 12")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label><button class="scanbtn micq" data-act="voice">${T("🎤 说话")}</button></div>
+  return `${!view.q&&!view.cat?winsCard(t)+weekCard(t):''}${inboxBar(t)}${bizDayRow(t)}${counterBtn(t)}${amtQrBtn(t)}${bizTools(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜或记：午餐 12")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label><button class="scanbtn micq" data-act="voice">${T("🎤 说话")}</button></div>
   ${LIFE(t)||BIZ(t)?`<label class="walletbtn adv">${ic('wallet',18)}<span>${BIZ(t)?T("导入 TNG 收款截图"):T("导入电子钱包截图 / 银行月结单")}</span><span class="mut small">${BIZ(t)?'DuitNow QR ›':T("TNG · Grab · 银行 PDF ›")}</span><input type="file" accept="image/*,application/pdf,.pdf" multiple id="wallet-in" hidden></label>`:''}
   ${BIZ(t)?`<label class="walletbtn adv"><span class="ic" style="font-size:17px">🧾</span><span>${T("导入 POS 报表")}</span><span class="mut small">CSV · Excel ›</span><input type="file" accept=".csv,.xlsx,.xls,.txt,text/csv" id="posrep-in" hidden></label>`:''}
   <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">${T("全部")}</button>${(BIZ(t)?[['__in','💰',T("收入")],['__out','🧾',T("支出")],...(live(t).some(e=>e.capital)?[['capital','💼',T("投资")]]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:LIFE(t)?LIFE_CATS.filter(c=>live(t).some(e=>e.category===c[0])):CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
@@ -1088,6 +1089,29 @@ function bizDay(t){if(!BIZ(t))return null;const td=today(),by={};
   const now_=by[td]||0,goal=same.length>=2?Math.round(same.reduce((a,v)=>a+v,0)/same.length):0;
   const best=Math.max(0,...Object.entries(by).filter(([d])=>d<td).map(([,v])=>v));
   return{now:now_,goal,best,record:now_>best&&best>0&&Object.keys(by).length>=5,wk:wkName(td)}}
+/* ================= 生意周报：每个星期一告诉老板上星期做得怎样，一键发给伙伴 ================= */
+const wkMon=d=>addDays(d,-((new Date(d+'T00:00').getDay()+6)%7));
+function bizWeek(t,mon){const end=addDays(mon,6),L=live(t).filter(e=>e.type!=='payment'&&!e.capital&&e.date>=mon&&e.date<=end),sum=a=>a.reduce((s,e)=>s+baseTotal(e,t),0);
+  const inc=L.filter(e=>e.income),byDay={},sold={};inc.forEach(e=>{byDay[e.date]=(byDay[e.date]||0)+baseTotal(e,t);for(const[k,v]of Object.entries(e.sold||{}))sold[k]=(sold[k]||0)+(+v||0)});
+  const sales=sum(inc),cost=sum(L.filter(e=>!e.income));return{mon,sales,cost,profit:sales-cost,days:Object.keys(byDay).length,best:Object.entries(byDay).sort((a,b)=>b[1]-a[1])[0],sold}}
+function weekRep(t){if(!BIZ(t))return null;const mon=addDays(wkMon(today()),-7),w=bizWeek(t,mon);if(!w.sales)return null;const p=bizWeek(t,addDays(mon,-7)),ps=t.products||[];
+  const pc=p.sales?Math.round((w.sales-p.sales)/p.sales*100):null,L=[];
+  L.push(['💰',T("营业额 {0}",fB(w.sales,t))+(pc==null?'':' · '+(pc>=0?T("比再上周多 {0}%",pc):T("比再上周少 {0}%",-pc))),pc!=null&&pc<0]);
+  if(w.cost)L.push(['📈',w.profit>=0?T("扣掉成本，赚了 {0}",fB(w.profit,t)):T("扣掉成本，亏了 {0}",fB(-w.profit,t)),w.profit<0]);
+  L.push(['📅',T("开档 {0} 天，平均每天 {1}",w.days,fB(Math.round(w.sales/w.days),t))]);
+  if(w.days>1&&w.best)L.push(['⭐',T("最好的一天：{0} {1}",wkName(w.best[0]),fB(w.best[1],t))]);
+  const top=Object.entries(w.sold).filter(([k,v])=>v>0&&ps.some(x=>x.id===k)).sort((a,b)=>b[1]-a[1]),pn=id=>{const x=ps.find(y=>y.id===id);return (x.emoji||'')+x.name};
+  if(top.length)L.push(['🏆',T("卖最多：{0}（{1} 份）",pn(top[0][0]),top[0][1])]);
+  if(top.length>2&&top.at(-1)[1]<top[0][1]/4)L.push(['🐢',T("卖得最少：{0}（{1} 份），可以考虑少备一点或换一样",pn(top.at(-1)[0]),top.at(-1)[1])]);
+  let tip='';if(pc!=null&&pc<=-15)tip=p.days>w.days?T("少了是因为这周少开了 {0} 天",p.days-w.days):T("开档天数一样但卖少了，看看是不是天气、位置或价钱的关系");
+  else if(pc!=null&&pc>=15)tip=T("越做越好，继续加油 💪");
+  return{mon,L,tip}}
+function weekCard(t){const r=weekRep(t);if(!r||dayDiff(wkMon(today()),today())>2||(S.prefs.wkRep||{})[t.id]===r.mon)return'';
+  return `<div class="card wkrep"><div class="wins-h"><b>${T("📊 上星期生意周报")}</b><button class="x" data-act="wkHide" aria-label="${T("收起")}">×</button></div>
+   ${r.L.map(([i,x,bad])=>`<div class="win"><span class="wi">${i}</span><span${bad?' class="neg"':''}>${esc(x)}</span></div>`).join('')}
+   ${r.tip?`<div class="mut small" style="margin:6px 2px 0">💡 ${esc(r.tip)}</div>`:''}
+   ${activeM(t).length>1?`<a class="btn sm wabtn" style="margin-top:10px" href="https://wa.me/?text=${encodeURIComponent(weekText(t,r))}" target="_blank" rel="noopener">💬 ${T("发给伙伴")}</a>`:''}</div>`}
+const weekText=(t,r)=>[T("📊 {0} 上星期周报（{1} – {2}）",t.name,r.mon.slice(5),addDays(r.mon,6).slice(5)),...r.L.map(([i,x])=>i+' '+x),r.tip?'💡 '+r.tip:''].filter(Boolean).join('\n');
 function bizDayRow(t){if(view.cat)return'';const d=bizDay(t);if(!d||(!d.goal&&!d.now))return'';
   const pct=d.goal?Math.min(100,Math.round(d.now/d.goal*100)):0,hit=d.goal&&d.now>=d.goal;
   if((hit||d.record)&&d.now>0){const key=today()+(d.record?'r':'h'),H=S.prefs.bizHit||(S.prefs.bizHit={});
@@ -1487,7 +1511,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=95;
+const APP_VER=96;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -3501,7 +3525,7 @@ Object.assign(ACT,{
   posScan(){const t=trip();scanCode(code=>{const p=prodByCode(t,code);if(!p)return T("没有这个条码的商品（在商品里填条码）");posAddOne(p.id,1);renderPOS();return T("+1 {0}",p.name)},true)},
   posPayGo(){posPay={m:(ctrOf(trip()).lastPay)||'cash',give:''};posCart=false;renderPOS()},
   posPayX(){posPay=null;renderPOS()},
-  posM(el){posPay.m=el.dataset.m;renderPOS();const t=trip();if(el.dataset.m==='qr'&&t.payQr&&t.payStr==null)payStrFrom(t,t.payQr).then(()=>{if(posPay&&amtOk(t))renderPOS()})},
+  posM(el){posPay.m=el.dataset.m;renderPOS();const t=trip();if(el.dataset.m==='qr'&&t.payQr&&!amtOk(t)&&!_psTried.has(t.id))payStrFrom(t,t.payQr).then(()=>{if(posPay&&amtOk(t))renderPOS()})},
   posGive(el){posPay.give=el.dataset.v;renderPOS()},
   posDone(){const t=trip(),c=ctrOf(t),cur=c.cur||{},ps=t.products||[],items=Object.fromEntries(Object.entries(cur).filter(([,v])=>v>0));
     const tot=ps.reduce((a,p)=>a+(items[p.id]||0)*pPrice(t,p),0);if(!tot)return;
@@ -4634,18 +4658,28 @@ Object.assign(ACT,{
   tipsOff(el){S.prefs.tips={...(S.prefs.tips||{}),[el.dataset.m]:1};persist();render()},
 });
 /* ================= TNG / DuitNow 收款码：读出你原本的码，自动加上金额，客人扫了不用自己打 ================= */
-function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+function crc16(s){let c=0xFFFF;const B=new TextEncoder().encode(s);for(let i=0;i<B.length;i++){c^=B[i]<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
 function emvParse(s){const o=[];let i=0;while(i+4<=s.length){const id=s.substr(i,2),n=s.substr(i+2,2);if(!/^\d\d$/.test(id)||!/^\d\d$/.test(n))return null;o.push([id,s.substr(i+4,+n)]);i+=4+(+n)}return i===s.length?o:null}
 function emvOk(s){if(!/^000201/.test(s||''))return false;const L=emvParse(s);if(!L||L[L.length-1][0]!=='63')return false;return crc16(s.slice(0,-4))===s.slice(-4).toUpperCase()}
 const emvTag=(s,id)=>((emvParse(s)||[]).find(x=>x[0]===id)||[])[1];
 function emvAmt(s,minor){const L=emvParse(s).filter(([id])=>id!=='54'&&id!=='63');L.push(['54',(minor/100).toFixed(2)]);L.sort((a,b)=>+a[0]-+b[0]);
   const body=L.map(([id,v])=>id+String(v.length).padStart(2,'0')+v).join('')+'6304';return body+crc16(body)}
 const amtOk=t=>!!(t&&t.base==='MYR'&&t.payStr&&emvOk(t.payStr)&&(emvTag(t.payStr,'53')||'458')==='458');
-async function qrRead(blob){await loadScanLib();let d=$('#qr-tmp');if(!d){d=document.createElement('div');d.id='qr-tmp';d.style.display='none';document.body.append(d)}
-  const f=blob instanceof File?blob:new File([blob],'q.jpg',{type:blob.type||'image/jpeg'}),h=new Html5Qrcode('qr-tmp');try{return await h.scanFile(f,false)}finally{try{h.clear()}catch{}}}
+function loadJsQR(){return window.jsQR?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=ok;s.onerror=no;document.head.append(s)})}
+async function qrRead(blob){let err;
+  try{await loadScanLib();let d=$('#qr-tmp');if(!d){d=document.createElement('div');d.id='qr-tmp';d.style.display='none';document.body.append(d)}
+    const f=blob instanceof File?blob:new File([blob],'q.jpg',{type:blob.type||'image/jpeg'}),h=new Html5Qrcode('qr-tmp');try{return await h.scanFile(f,false)}finally{try{h.clear()}catch{}}}catch(e){err=e}
+  // 第二种读法：截图里二维码小、有颜色、中间有 logo 时，裁几种大小再试
+  try{await loadJsQR();const u=URL.createObjectURL(blob),im=new Image();im.src=u;await im.decode();URL.revokeObjectURL(u);const W=im.naturalWidth,H=im.naturalHeight,m=Math.min(W,H),V=[];
+    for(const mx of [1000,1600,700])V.push([0,0,W,H,mx]);for(const cy of [.45,.5,.38,.58])for(const f of [1,.8,.62,.48])V.push([W/2-m*f/2,H*cy-m*f/2,m*f,m*f,900]);
+    const cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:true});
+    for(const[sx,sy,sw,sh,mx]of V){const k=Math.min(1,mx/Math.max(sw,sh));cv.width=Math.round(sw*k);cv.height=Math.round(sh*k);x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,sx,sy,sw,sh,0,0,cv.width,cv.height);
+      const r=jsQR(x.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'attemptBoth'});if(r&&r.data)return r.data}}catch(e){err=err||e}
+  throw err||new Error('noqr')}
 const _psTried=new Set();
 async function payStrFrom(t,src,force){if(!force&&_psTried.has(t.id))return;_psTried.add(t.id);
-  try{const b=src instanceof Blob?src:await (await fetch(src)).blob(),s=String(await qrRead(b)).trim();t.payStr=emvOk(s)?s:'';if(!force){t.metaAt=now();save()}}catch{if(force)t.payStr=''}}
+  let s=null;try{const b=src instanceof Blob?src:await (await fetch(src)).blob();s=String(await qrRead(b)).trim()}catch{}
+  window._qrGot=s;if(s!=null||force){t.payStr=s&&emvOk(s)?s:'';if(!force){t.metaAt=now();save()}}}
 function qrCanvas(text,px){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=4,sz=Math.floor(px/(n+m*2)),cv=document.createElement('canvas');cv.width=cv.height=sz*(n+m*2);
   const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+m)*sz,(r+m)*sz,sz,sz);return cv}
 async function amtQrImage(t,minor){await loadQrLib();const W=900,H=1240,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),F='-apple-system,"PingFang SC",system-ui,sans-serif';
@@ -4657,7 +4691,7 @@ function openAmtQr(){const t=trip();if(!t)return;const ok=amtOk(t),v=toMinor(aqV
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("📱 收款码")}</b><span style="width:44px"></span></div><div class="sheet-body" id="aq-root">
    ${!t.payQr?`<p class="mut small" style="margin:0 2px 10px">${T("打开 TNG →「收款 / Receive」，截图那个二维码，在这里上传一次就好。之后收钱只要打金额，客人扫了金额已经填好。")}</p>
      <label class="pqrup">${T("📷 上传你的 DuitNow / TNG 收款二维码")}<small>${T("截图就可以")}</small><input type="file" accept="image/*" id="pos-qrup" hidden></label>`
-   :!ok?`<div style="text-align:center"><img src="${t.payQr}" alt="" class="pqr"></div><p class="small" style="margin:8px 2px">${t.payStr==null?T("正在读这张二维码…"):T("这张图读不出 DuitNow 码，金额没办法自动填。请重新上传 TNG「收款」页面的清楚截图。")}</p>
+   :!ok?`<div style="text-align:center"><img src="${t.payQr}" alt="" class="pqr"></div><p class="small" style="margin:8px 2px">${!_psTried.has(t.id)||window._qrGot===undefined?T("正在读这张二维码…"):(window._qrGot?T("读到了二维码，但不是 DuitNow 格式，金额没办法自动填。读到的开头是：{0}",esc(window._qrGot.slice(0,40))+'…'):T("这张图找不到二维码。请截 TNG「收款」页面，二维码要完整、清楚，不要太小。"))}</p>
      <label class="btn block" style="margin-top:6px">${T("换二维码")}<input type="file" accept="image/*" id="pos-qrup" hidden></label>`
    :`<label class="fld"><span>${T("要收多少？")}</span><input id="aq-amt" inputmode="decimal" value="${esc(aqV)}" placeholder="0.00" style="font-size:28px;font-weight:800"></label>
      <div style="text-align:center"><div class="pqr amtqr" id="aq-qr">${v>0?'':`<p class="mut small" style="padding:60px 10px">${T("先打金额")}</p>`}</div><p class="small" id="aq-note" style="margin:6px 0">${v>0?T("金额 {0} 已经填好",fB(v,t)):''}</p></div>
@@ -4665,7 +4699,7 @@ function openAmtQr(){const t=trip();if(!t)return;const ok=amtOk(t),v=toMinor(aqV
      <p class="mut small" style="margin-top:10px">${T("第一次用，先用别人的手机扫一下看看金额对不对。钱是直接进你的 TNG，管家不会碰到。")}</p>
      <label class="mut small" style="text-decoration:underline;display:block;text-align:center;margin-top:6px">${T("换二维码")}<input type="file" accept="image/*" id="pos-qrup" hidden></label>`}</div>`);
   if(ok&&v>0)drawQr($('#aq-qr'),emvAmt(t.payStr,v));
-  if(t.payQr&&t.payStr==null)payStrFrom(t,t.payQr).then(()=>{if($('#aq-root'))openAmtQr()})}
+  if(t.payQr&&!ok&&!_psTried.has(t.id))payStrFrom(t,t.payQr).then(()=>{if($('#aq-root'))openAmtQr()})}
 let _aqT=0;
 document.addEventListener('input',ev=>{if(ev.target.id!=='aq-amt')return;aqV=ev.target.value;clearTimeout(_aqT);_aqT=setTimeout(()=>{const t=trip(),v=toMinor(aqV||0,t.base),q=$('#aq-qr'),n=$('#aq-note'),b=$('[data-act=aqShare]');if(!q)return;
   if(v>0){drawQr(q,emvAmt(t.payStr,v));n.textContent=T("金额 {0} 已经填好",fB(v,t))}else{q.innerHTML=`<p class="mut small" style="padding:60px 10px">${T("先打金额")}</p>`;n.textContent=''}if(b)b.disabled=!(v>0)},250)});
@@ -4676,6 +4710,7 @@ Object.assign(ACT,{
       if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:T("{0}：RM {1}，扫这个 QR 付款就好，谢谢 🙏",t.name,(v/100).toFixed(2))}).catch(()=>{});
       else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();toast(T("✓ 图片存好了，发给客人就可以"))}}catch{toast(T("二维码载入失败，请用复制邀请"))}},
 });
+Object.assign(ACT,{wkHide(){const t=trip(),r=weekRep(t);if(!r)return;S.prefs.wkRep={...(S.prefs.wkRep||{}),[t.id]:r.mon};persist();render()}});
 /* ================= 摆摊老板 30 秒开始：店名 + 几样商品和价钱 → 直接开收银 ================= */
 let st=null;
 const STALLEG=[['🧋',"奶茶",'5'],['🍳',"鸡蛋仔",'6'],['🍢',"烤肠",'3'],['🥟',"煎饺",'8'],['🍋',"柠檬茶",'4'],['🍰',"蛋糕",'7'],['🍜',"炒粿条",'8'],['🥤',"汽水",'3']];
