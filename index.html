@@ -456,7 +456,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 .ppq{width:56px;text-align:center;font-weight:800;font-size:17px;padding:8px 4px}
 .welb.pick{border-width:2px}.welb.pick.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card))}.welb .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}.welb.pick.on .ck{background:var(--pri);border-color:var(--pri)}.btsel{margin:-2px 0 12px;padding:0 6px}
 .stallb{border:2px solid var(--pri);background:color-mix(in srgb,var(--pri) 10%,var(--card))}.strow{display:flex;gap:6px;align-items:center;margin:0 0 8px}.strow .ste{width:48px;text-align:center;font-size:20px;flex:none;padding-left:4px;padding-right:4px}.strow .stp{width:76px;flex:none}.amtqr svg{width:100%;height:auto;display:block}
-.matc{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 8px;background:var(--card)}.matl{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px;flex-wrap:wrap}.matl .mq{width:64px;flex:none;padding-left:6px;padding-right:6px}.matl .mu{width:50px;flex:none;padding-left:6px;padding-right:6px}.matcut{margin-top:4px;padding:2px 0;font-size:12.5px;min-height:0;border:0!important;background:none!important;color:var(--mut);text-decoration:underline}.matv{margin-left:auto;color:var(--pos);white-space:nowrap}
+.matc{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 8px;background:var(--card)}.matl{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px;flex-wrap:wrap}.matl .mq{width:64px;flex:none;padding-left:6px;padding-right:6px}.matl .mu{width:50px;flex:none;padding-left:6px;padding-right:6px}.matcut{margin-top:4px;padding:2px 0;font-size:12.5px;min-height:0;border:0!important;background:none!important;color:var(--mut);text-decoration:underline}.matcp{margin:0 0 10px;padding:8px 10px;border-radius:12px;background:var(--bg)}.matv{margin-left:auto;color:var(--pos);white-space:nowrap}
 .welb{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 10px;box-shadow:var(--sh);cursor:pointer;color:var(--ink);font:inherit}
 .welb .e{font-size:34px;flex:none;width:48px;text-align:center}.welb b{display:block;font-size:17px}.welb small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px;line-height:1.35}
 .tips{background:color-mix(in srgb,var(--pri) 9%,var(--card));border-color:color-mix(in srgb,var(--pri) 25%,transparent)}
@@ -472,7 +472,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=62"></script>
+<script src="i18n.js?v=63"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1269,6 +1269,7 @@ function prodSheet(){const t=trip(),u=esc(pe.unit||T("份"));
    <div class="grid2" style="margin-top:8px"><label class="fld" style="margin:0"><span>${T("卖多少钱一{0}（{1}）",u,t.base)}</span><input data-pf="price" inputmode="decimal" placeholder="${T("例如 6")}" value="${esc(pe.price)}"></label><label class="fld" style="margin:0"><span>${T("单位")}</span><input data-pf="unit" placeholder="${T("杯 / 份 / 个")}" value="${esc(pe.unit)}" id="pe-unit"></label></div>
    <div style="display:flex;gap:8px;margin-top:8px;align-items:flex-end"><label class="fld" style="margin:0;flex:1"><span>${T("条码（可以不填，收银时扫码用）")}</span><input data-pf="code" value="${esc(pe.code||'')}" placeholder="9555…"></label><button class="btn sm" data-act="prodScan" style="margin-bottom:2px">${T("📷 扫码")}</button></div>
    <div class="mut small" style="margin:14px 2px 6px">${T("材料和包装：照你买的、你用的填就好，管家帮你算")}</div>
+   ${(()=>{const o=(t.products||[]).filter(x=>x.id!==pe.id&&(x.mats||[]).some(m=>m.n||num(m.cost||0)));return o.length?`<div class="matcp"><span class="mut small">📋 ${T("从别的商品复制材料：")}</span><div class="chips" style="flex-wrap:wrap;margin-top:4px">${o.map(x=>`<button class="chip" data-act="matCopy" data-id="${x.id}">${esc(x.emoji||'')} ${esc(x.name)}</button>`).join('')}</div></div>`:''})()}
    ${pe.mats.map((m,i)=>`<div class="matc"><div style="display:flex;gap:6px;align-items:center"><input data-pf="mats.${i}.n" placeholder="${T("材料，例如：绿豆")}" value="${esc(m.n)}" style="flex:1;min-width:0;font-weight:600"><button class="xbtn" data-act="prodDelMat" data-i="${i}" aria-label="${T("删除")}">✕</button></div>
      <div class="matl"><span>${T("买")}</span><input data-pf="mats.${i}.bq" inputmode="decimal" placeholder="1" value="${esc(m.bq||'')}" class="mq"><input data-pf="mats.${i}.bu" placeholder="${T("包")}" value="${esc(m.bu||'')}" class="mu"><span>${T("花")} ${t.base==='MYR'?'RM':t.base}</span><input data-pf="mats.${i}.cost" inputmode="decimal" placeholder="0.00" value="${esc(m.cost)}" class="mq"></div>
      ${m.cutOn||num(m.cut||0)>0?`<div class="matl"><span>✂️ 1</span><span id="pmb-${i}">${esc(m.bu||T("包"))}</span><span>${T("切 / 分成")}</span><input data-pf="mats.${i}.cut" inputmode="decimal" placeholder="5" value="${esc(m.cut||'')}" class="mq"><input data-pf="mats.${i}.cu" placeholder="${T("片")}" value="${esc(m.cu||'')}" class="mu"></div>`:`<button class="btn sm ghost matcut" data-act="matCut" data-i="${i}">✂️ ${T("要切开用？")}</button>`}
@@ -1276,6 +1277,7 @@ function prodSheet(){const t=trip(),u=esc(pe.unit||T("份"));
    <button class="btn sm block" data-act="prodAddMat" style="margin-top:6px">${T("＋ 加一样材料")}</button>
    <details class="mut small" style="margin:6px 2px 0"><summary>${T("怎么填？看例子")}</summary><div style="margin-top:4px;line-height:1.6">${T("🫘 绿豆 1kg RM6.50，300g 煮 7 {0} → 买 1000 g 花 6.50，用 300 做 7",u)}<br>${T("🍋 柠檬一粒 RM1 切 5 片，一{0}放 2 片 → 买 1 粒 花 1，✂️ 1 粒切 5 片，用 2 做 1",u)}<br>${T("🥤 杯子 100 个 RM25 → 买 100 个 花 25，用 1 做 1",u)}</div></details>
    <div id="pe-sum" class="card" style="margin:12px 0 0;background:var(--bg)"></div>
+   ${pe.isNew?'':`<button class="btn block" data-act="prodDup" style="margin-top:10px">📄 ${T("复制成新商品")}</button>`}
    ${pe.isNew?'':`<button class="btn ghost block" data-act="prodDel" style="color:var(--neg);margin-top:10px">${T("删除这个商品")}</button>`}
   </div>`);prodSum()}
 function prodSum(){const t=trip(),el=$('#pe-sum');if(!el||!pe)return;const u=esc(pe.unit||T("份"));
@@ -1520,7 +1522,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=98;
+const APP_VER=99;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2167,6 +2169,10 @@ ${T("之前「按股份」分的收入和支出也会一起按新股份算。")}
   memberSheet(el){openMember(el.dataset.id)},
   prodEdit(el){const t=trip(),p=(t.products||[]).find(x=>x.id===el.dataset.id);
     pe=p?{...JSON.parse(JSON.stringify(p)),isNew:false}:{id:uid(),isNew:true,emoji:'🥤',name:'',price:'',unit:T("杯"),mats:[{n:'',cost:'',y:''},{n:T("杯子 + 吸管"),cost:'',y:''}]};prodSheet()},
+  matCopy(el){const t=trip(),src=(t.products||[]).find(x=>x.id===el.dataset.id);if(!src)return;const cp=JSON.parse(JSON.stringify((src.mats||[]).filter(m=>m.n||num(m.cost||0))));
+    const keep=pe.mats.filter(m=>num(m.cost||0)>0),have=new Set(keep.map(m=>(m.n||'').trim()).filter(Boolean));
+    pe.mats=[...keep,...cp.filter(m=>!have.has((m.n||'').trim()))];prodSheet();toast(T("✓ 复制了「{0}」的材料，改一改就好",src.name))},
+  prodDup(){const t=trip();if(!pe)return;const{id,code,ts,isNew,...rest}=JSON.parse(JSON.stringify(pe));pe={...rest,id:uid(),isNew:true,name:T("{0}（复制）",pe.name)};prodSheet();toast(T("✓ 已复制，改名字和价钱再保存"));setTimeout(()=>{const i=$('[data-pf=name]');if(i){i.focus();i.select()}},80)},
   matCut(el){pe.mats[+el.dataset.i].cutOn=1;prodSheet();setTimeout(()=>$(`[data-pf="mats.${el.dataset.i}.cut"]`)?.focus(),60)},
   prodAddMat(){pe.mats.push({n:'',cost:'',y:'',bq:'',bu:'',uq:''});prodSheet();const ins=document.querySelectorAll('[data-pf$=".n"]');ins[ins.length-1]?.focus()},
   prodDelMat(el){pe.mats.splice(+el.dataset.i,1);prodSheet()},

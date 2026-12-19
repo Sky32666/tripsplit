@@ -2,6 +2,11 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"从别的商品复制材料：":"Copy ingredients from another item:",
+"复制成新商品":"Duplicate as a new item",
+"✓ 复制了「{0}」的材料，改一改就好":"✓ Copied the ingredients from “{0}”, just tweak them",
+"{0}（复制）":"{0} (copy)",
+"✓ 已复制，改名字和价钱再保存":"✓ Copied. Change the name and price, then save",
 "切 / 分成":"cut / split into",
 "片":"slices",
 "要切开用？":"Cut it into pieces?",
@@ -2271,6 +2276,11 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"从别的商品复制材料：":"Salin bahan daripada barang lain:",
+"复制成新商品":"Salin sebagai barang baru",
+"✓ 复制了「{0}」的材料，改一改就好":"✓ Bahan daripada “{0}” disalin, ubah sikit sahaja",
+"{0}（复制）":"{0} (salinan)",
+"✓ 已复制，改名字和价钱再保存":"✓ Disalin. Tukar nama dan harga, kemudian simpan",
 "切 / 分成":"potong / bahagi kepada",
 "片":"hiris",
 "要切开用？":"Potong kepada hirisan?",
