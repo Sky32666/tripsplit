@@ -2,6 +2,7 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"条码（有扫码枪才需要）":"Barcode (only if you use a scanner)",
 "从别的商品复制材料：":"Copy ingredients from another item:",
 "复制成新商品":"Duplicate as a new item",
 "✓ 复制了「{0}」的材料，改一改就好":"✓ Copied the ingredients from “{0}”, just tweak them",
@@ -2276,6 +2277,7 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"条码（有扫码枪才需要）":"Kod bar (hanya jika guna pengimbas)",
 "从别的商品复制材料：":"Salin bahan daripada barang lain:",
 "复制成新商品":"Salin sebagai barang baru",
 "✓ 复制了「{0}」的材料，改一改就好":"✓ Bahan daripada “{0}” disalin, ubah sikit sahaja",

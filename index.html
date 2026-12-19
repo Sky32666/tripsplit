@@ -472,7 +472,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=63"></script>
+<script src="i18n.js?v=64"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1168,6 +1168,7 @@ function rowHTML(t,e,me){
     if(net<0){const mineL=((_blCache(t))[e.id]||[]).filter(x=>x.from===me);if(mineL.length&&mineL.every(x=>x.paid>=x.amt))right=`<span class="pos">${T("已还清 ✓")}<b style="font-weight:500" class="mut">${fB(-net,t)}</b></span>`;else if(mineL.length&&mineL.every(x=>x.rest<=0))right=`<span class="mut">${T("⏳ 待确认")}<b style="font-weight:500">${fB(-net,t)}</b></span>`}
     if(!(me in paid)&&!(me in owed))right=`<span class="mut">${T("没参与")}<b style="font-weight:500">${fB(baseTotal(e,t),t)}</b></span>`;
   }
+  if(activeM(t).length<2)return `<div class="row" data-act="edit" data-id="${e.id}"><div class="ico" style="--cc:${CATCOL[e.category]||'#64748b'}">${c[1]}</div><div class="mid"><div class="t">${esc(e.title)}${e.receipt||e.rk?' 📎':''}</div><div class="s">${esc(c[2]||'')}${foreign}</div></div><div class="amt"><b>${fB(baseTotal(e,t),t)}</b></div></div>`;
   return `<div class="row" data-act="edit" data-id="${e.id}"><div class="ico" style="--cc:${CATCOL[e.category]||'#64748b'}">${c[1]}</div><div class="mid"><div class="t">${esc(e.title)}${e.receipt||e.rk?' 📎':''}</div><div class="s">${T("{0} 付了 {1} · {2} 人分",payer,fmt(e.amount,e.currency),n)}</div></div><div class="amt">${right}</div></div>`;
 }
 function billLines(t){
@@ -1212,6 +1213,7 @@ const fB=(m,t)=>{const c=vcOf(t);if(c!==t.base&&WHOLE.has(c)){const u=10**digits
 function withVC(t,fn){const prev=_vc,want=wantVC(t);if(want!==t.base)wantRate(t,want);_vc=want;
   try{const fav=vcPins(),used=[...new Set([t.base,...live(t).map(e=>e.currency)])],edit=view.vcEdit;
     const opts=[...new Set([...used,...fav,want])];
+    if(opts.length<2&&!edit)return fn(t);
     return `<div class="card adv" style="padding:8px 12px"><div class="chips" style="padding:2px 0;flex-wrap:wrap;overflow:visible"><b style="flex:none;font-size:14px">${T("💱 显示币种")}</b>${opts.map(c=>edit&&!used.includes(c)?`<button class="chip" data-act="unpinVC" data-c="${c}" style="border:1.5px dashed var(--neg)">${curName(c)} ✕</button>`:`<button class="chip ${c===want&&!edit?'on':''}" data-act="setVC" data-c="${c}" ${edit?'style="opacity:.45"':''}>${curName(c)}</button>`).join('')}${edit?'':`<select data-vcmore="1" class="chip" style="flex:none;width:auto"><option value="">${T("🌍 其他…")}</option>${tripCurs(t).filter(c=>!opts.includes(c)).map(c=>`<option value="${c}">${c} ${curName(c)}</option>`).join('')}</select>`}${fav.some(c=>!used.includes(c))||edit?`<button class="chip" data-act="editVC" style="flex:none">${edit?T("✓ 完成"):'✏️'}</button>`:''}</div>${edit?`<div class="mut small" style="margin:4px 2px 0">${T("点 ✕ 把不要的币种拿掉；这趟用过的币种会一直在")}</div>`:''}${want!==t.base&&vcOf(t)!==want?`<div class="mut small">${T("⏳ 汇率获取中…")}</div>`:''}</div>`+fn(t)}
   finally{_vc=prev}}
 function _balView(t){
@@ -1267,7 +1269,8 @@ function prodSheet(){const t=trip(),u=esc(pe.unit||T("份"));
     <div style="flex:1"><b>${pe.photo?T("商品图片"):T("加商品图片")}</b><div class="mut small">${T("收银台会显示这张图，客人和你都一看就知道")}</div>${pe.photo?`<button class="btn sm ghost" data-act="prodPhotoX" style="margin-top:4px">${T("拿掉图片，用表情")}</button>`:''}</div></div>
    <div style="display:flex;gap:8px"><input class="in" data-pf="emoji" value="${esc(pe.emoji)}" style="width:56px;text-align:center;font-size:20px"><input class="in" data-pf="name" placeholder="${T("商品名，例如：绿豆沙牛乳")}" value="${esc(pe.name)}" style="flex:1;font-size:17px"></div>
    <div class="grid2" style="margin-top:8px"><label class="fld" style="margin:0"><span>${T("卖多少钱一{0}（{1}）",u,t.base)}</span><input data-pf="price" inputmode="decimal" placeholder="${T("例如 6")}" value="${esc(pe.price)}"></label><label class="fld" style="margin:0"><span>${T("单位")}</span><input data-pf="unit" placeholder="${T("杯 / 份 / 个")}" value="${esc(pe.unit)}" id="pe-unit"></label></div>
-   <div style="display:flex;gap:8px;margin-top:8px;align-items:flex-end"><label class="fld" style="margin:0;flex:1"><span>${T("条码（可以不填，收银时扫码用）")}</span><input data-pf="code" value="${esc(pe.code||'')}" placeholder="9555…"></label><button class="btn sm" data-act="prodScan" style="margin-bottom:2px">${T("📷 扫码")}</button></div>
+   ${pe.code||pe.codeOn?'':`<button class="btn sm ghost matcut" data-act="peCode">＋ ${T("条码（有扫码枪才需要）")}</button>`}
+   <div style="display:${pe.code||pe.codeOn?'flex':'none'};gap:8px;margin-top:8px;align-items:flex-end"><label class="fld" style="margin:0;flex:1"><span>${T("条码（可以不填，收银时扫码用）")}</span><input data-pf="code" value="${esc(pe.code||'')}" placeholder="9555…"></label><button class="btn sm" data-act="prodScan" style="margin-bottom:2px">${T("📷 扫码")}</button></div>
    <div class="mut small" style="margin:14px 2px 6px">${T("材料和包装：照你买的、你用的填就好，管家帮你算")}</div>
    ${(()=>{const o=(t.products||[]).filter(x=>x.id!==pe.id&&(x.mats||[]).some(m=>m.n||num(m.cost||0)));return o.length?`<div class="matcp"><span class="mut small">📋 ${T("从别的商品复制材料：")}</span><div class="chips" style="flex-wrap:wrap;margin-top:4px">${o.map(x=>`<button class="chip" data-act="matCopy" data-id="${x.id}">${esc(x.emoji||'')} ${esc(x.name)}</button>`).join('')}</div></div>`:''})()}
    ${pe.mats.map((m,i)=>`<div class="matc"><div style="display:flex;gap:6px;align-items:center"><input data-pf="mats.${i}.n" placeholder="${T("材料，例如：绿豆")}" value="${esc(m.n)}" style="flex:1;min-width:0;font-weight:600"><button class="xbtn" data-act="prodDelMat" data-i="${i}" aria-label="${T("删除")}">✕</button></div>
@@ -1522,7 +1525,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=99;
+const APP_VER=100;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2173,12 +2176,13 @@ ${T("之前「按股份」分的收入和支出也会一起按新股份算。")}
     const keep=pe.mats.filter(m=>num(m.cost||0)>0),have=new Set(keep.map(m=>(m.n||'').trim()).filter(Boolean));
     pe.mats=[...keep,...cp.filter(m=>!have.has((m.n||'').trim()))];prodSheet();toast(T("✓ 复制了「{0}」的材料，改一改就好",src.name))},
   prodDup(){const t=trip();if(!pe)return;const{id,code,ts,isNew,...rest}=JSON.parse(JSON.stringify(pe));pe={...rest,id:uid(),isNew:true,name:T("{0}（复制）",pe.name)};prodSheet();toast(T("✓ 已复制，改名字和价钱再保存"));setTimeout(()=>{const i=$('[data-pf=name]');if(i){i.focus();i.select()}},80)},
+  peCode(){pe.codeOn=1;prodSheet()},
   matCut(el){pe.mats[+el.dataset.i].cutOn=1;prodSheet();setTimeout(()=>$(`[data-pf="mats.${el.dataset.i}.cut"]`)?.focus(),60)},
   prodAddMat(){pe.mats.push({n:'',cost:'',y:'',bq:'',bu:'',uq:''});prodSheet();const ins=document.querySelectorAll('[data-pf$=".n"]');ins[ins.length-1]?.focus()},
   prodDelMat(el){pe.mats.splice(+el.dataset.i,1);prodSheet()},
   prodPhotoX(){if(pe){delete pe.photo;prodSheet()}},
   prodScan(){scanCode(c=>{if(pe){pe.code=c;prodSheet()}})},
-  prodSave(){const t=trip();if(!pe.name.trim())return toast(T("填一下商品名"));const{isNew,...p}=pe;p.name=p.name.trim();p.mats=p.mats.filter(m=>m.n||num(m.cost||0)).map(({cutOn,...m})=>m);p.ts=now();
+  prodSave(){const t=trip();if(!pe.name.trim())return toast(T("填一下商品名"));const{isNew,...p}=pe;p.name=p.name.trim();p.mats=p.mats.filter(m=>m.n||num(m.cost||0)).map(({cutOn,...m})=>m);delete p.codeOn;p.ts=now();
     t.products=t.products||[];const i=t.products.findIndex(x=>x.id===p.id);if(i<0)t.products.push(p);else t.products[i]=p;
     t.metaAt=now();pe=null;save();closeSheet();render();toast(T("✓ 已保存"))},
   prodDel(){const t=trip();if(!confirm(T("删除「")+(pe.name||T("这个商品"))+'」？'))return;t.products=(t.products||[]).filter(x=>x.id!==pe.id);t.metaAt=now();pe=null;save();closeSheet();render()},
@@ -2744,7 +2748,7 @@ function petFloatSync(){const t=trip(),show=(t?S.me[t.id]:Object.keys(S.me||{}).
   _pf.style.display='';const p=petSt(),pos=S.prefs.petPos||{s:'r',y:.8};_pf.classList.toggle('left',pos.s==='l');petPlace(pos);
   const me=_pf.querySelector('.pfme');me.setAttribute('aria-label',petName());
   me.innerHTML=petSvg(petMood(t),petLvl().l,58)+(p.gift!==today()?'<span class="petfood">🎁</span>':petFood()?`<span class="petfood">🍙${petFood()}</span>`:'');me.classList.toggle('nudge',!p.ck);
-  const L=petLines(t),line=L[Math.floor(Date.now()/36e5)%L.length];if(line!==_pfLine){_pfLine=line;petSay(line)}}
+  const L=petLines(t),line=L[Math.floor(Date.now()/36e5)%L.length];if(line!==_pfLine){_pfLine=line;if(!S.cur)petSay(line)}}
 function petPlace(pos){if(!_pf)return;const h=innerHeight,y=Math.max(70,Math.min(h-170,pos.y*h));_pf.style.top=y+'px';_pf.style.left=pos.s==='l'?'6px':'';_pf.style.right=pos.s==='l'?'':'6px'}
 function petSay(txt,ms){if(!_pf)return;const b=_pf.querySelector('.pfb');b.textContent=txt;b.classList.add('on');clearTimeout(_pfBubbleT);_pfBubbleT=setTimeout(()=>b.classList.remove('on'),ms||5000)}
 function petDrag(el){let sx=0,sy=0,ox=0,oy=0,drag=false,down=false;const me=el.querySelector('.pfme');
