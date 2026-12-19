@@ -2,6 +2,11 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"切 / 分成":"cut / split into",
+"片":"slices",
+"要切开用？":"Cut it into pieces?",
+"🍋 柠檬一粒 RM1 切 5 片，一{0}放 2 片 → 买 1 粒 花 1，✂️ 1 粒切 5 片，用 2 做 1":"🍋 One lemon RM1 cut into 5 slices, 2 slices per {0} → Buy 1 lemon for 1, ✂️ 1 lemon into 5 slices, use 2 to make 1",
+"1 {0}切 {1}":"1 {0} = {1}",
 "买一次 {0}":"you buy {0} at a time",
 "买":"Buy",
 "包":"pack",
@@ -2266,6 +2271,11 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"切 / 分成":"potong / bahagi kepada",
+"片":"hiris",
+"要切开用？":"Potong kepada hirisan?",
+"🍋 柠檬一粒 RM1 切 5 片，一{0}放 2 片 → 买 1 粒 花 1，✂️ 1 粒切 5 片，用 2 做 1":"🍋 Sebiji limau RM1 dipotong 5 hiris, 2 hiris setiap {0} → Beli 1 biji harga 1, ✂️ 1 biji jadi 5 hiris, guna 2 untuk buat 1",
+"1 {0}切 {1}":"1 {0} = {1}",
 "买一次 {0}":"sekali beli {0}",
 "买":"Beli",
 "包":"pek",

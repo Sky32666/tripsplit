@@ -456,7 +456,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 .ppq{width:56px;text-align:center;font-weight:800;font-size:17px;padding:8px 4px}
 .welb.pick{border-width:2px}.welb.pick.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card))}.welb .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}.welb.pick.on .ck{background:var(--pri);border-color:var(--pri)}.btsel{margin:-2px 0 12px;padding:0 6px}
 .stallb{border:2px solid var(--pri);background:color-mix(in srgb,var(--pri) 10%,var(--card))}.strow{display:flex;gap:6px;align-items:center;margin:0 0 8px}.strow .ste{width:48px;text-align:center;font-size:20px;flex:none;padding-left:4px;padding-right:4px}.strow .stp{width:76px;flex:none}.amtqr svg{width:100%;height:auto;display:block}
-.matc{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 8px;background:var(--card)}.matl{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px;flex-wrap:wrap}.matl .mq{width:64px;flex:none;padding-left:6px;padding-right:6px}.matl .mu{width:50px;flex:none;padding-left:6px;padding-right:6px}.matv{margin-left:auto;color:var(--pos);white-space:nowrap}
+.matc{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 8px;background:var(--card)}.matl{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px;flex-wrap:wrap}.matl .mq{width:64px;flex:none;padding-left:6px;padding-right:6px}.matl .mu{width:50px;flex:none;padding-left:6px;padding-right:6px}.matcut{margin-top:4px;padding:2px 0;font-size:12.5px;min-height:0;border:0!important;background:none!important;color:var(--mut);text-decoration:underline}.matv{margin-left:auto;color:var(--pos);white-space:nowrap}
 .welb{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 10px;box-shadow:var(--sh);cursor:pointer;color:var(--ink);font:inherit}
 .welb .e{font-size:34px;flex:none;width:48px;text-align:center}.welb b{display:block;font-size:17px}.welb small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px;line-height:1.35}
 .tips{background:color-mix(in srgb,var(--pri) 9%,var(--card));border-color:color-mix(in srgb,var(--pri) 25%,transparent)}
@@ -472,7 +472,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=61"></script>
+<script src="i18n.js?v=62"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1252,7 +1252,8 @@ function _balView(t){
 let pe=null;
 const pIcon=(p,sz)=>p.photo?`<img src="${p.photo}" alt="" class="pphoto" style="width:${sz}px;height:${sz}px">`:`<span style="font-size:${Math.round(sz*.75)}px;line-height:1">${esc(p.emoji||'🛍️')}</span>`;
 // 材料成本：买 bq(单位 bu) 花 cost；用 uq 做 y 份 → 每份 = cost × uq/bq ÷ y（没填用量就是整包做 y 份）
-const matRatio=m=>{const u=num(m.uq||0),b=num(m.bq||0);return u>0?u/(b>0?b:1):1};
+const matRatio=m=>{const u=num(m.uq||0),b=num(m.bq||0),c=num(m.cut||0);return u>0?u/((b>0?b:1)*(c>0?c:1)):1};
+const matUseU=m=>num(m.cut||0)>0?(m.cu||''):(m.bu||'');
 const matPer=(m,t)=>{const c=toMinor(m.cost||0,t.base),y=num(m.y||1)||1;return c>0?c*matRatio(m)/y:0};
 const prodCost=(p,t)=>(p.mats||[]).reduce((a,m)=>a+matPer(m,t),0);
 function prodsCard(t){const ps=(t.products||[]);const cap=bizSum(t).cap;
@@ -1270,14 +1271,15 @@ function prodSheet(){const t=trip(),u=esc(pe.unit||T("份"));
    <div class="mut small" style="margin:14px 2px 6px">${T("材料和包装：照你买的、你用的填就好，管家帮你算")}</div>
    ${pe.mats.map((m,i)=>`<div class="matc"><div style="display:flex;gap:6px;align-items:center"><input data-pf="mats.${i}.n" placeholder="${T("材料，例如：绿豆")}" value="${esc(m.n)}" style="flex:1;min-width:0;font-weight:600"><button class="xbtn" data-act="prodDelMat" data-i="${i}" aria-label="${T("删除")}">✕</button></div>
      <div class="matl"><span>${T("买")}</span><input data-pf="mats.${i}.bq" inputmode="decimal" placeholder="1" value="${esc(m.bq||'')}" class="mq"><input data-pf="mats.${i}.bu" placeholder="${T("包")}" value="${esc(m.bu||'')}" class="mu"><span>${T("花")} ${t.base==='MYR'?'RM':t.base}</span><input data-pf="mats.${i}.cost" inputmode="decimal" placeholder="0.00" value="${esc(m.cost)}" class="mq"></div>
-     <div class="matl"><span>${T("用")}</span><input data-pf="mats.${i}.uq" inputmode="decimal" placeholder="${T("全部")}" value="${esc(m.uq||'')}" class="mq"><span id="pmu-${i}" class="mut">${esc(m.bu||'')}</span><span>${T("做")}</span><input data-pf="mats.${i}.y" inputmode="decimal" placeholder="1" value="${esc(m.y)}" class="mq"><span>${u}</span><b id="pm-${i}" class="matv"></b></div></div>`).join('')}
+     ${m.cutOn||num(m.cut||0)>0?`<div class="matl"><span>✂️ 1</span><span id="pmb-${i}">${esc(m.bu||T("包"))}</span><span>${T("切 / 分成")}</span><input data-pf="mats.${i}.cut" inputmode="decimal" placeholder="5" value="${esc(m.cut||'')}" class="mq"><input data-pf="mats.${i}.cu" placeholder="${T("片")}" value="${esc(m.cu||'')}" class="mu"></div>`:`<button class="btn sm ghost matcut" data-act="matCut" data-i="${i}">✂️ ${T("要切开用？")}</button>`}
+     <div class="matl"><span>${T("用")}</span><input data-pf="mats.${i}.uq" inputmode="decimal" placeholder="${T("全部")}" value="${esc(m.uq||'')}" class="mq"><span id="pmu-${i}" class="mut">${esc(matUseU(m))}</span><span>${T("做")}</span><input data-pf="mats.${i}.y" inputmode="decimal" placeholder="1" value="${esc(m.y)}" class="mq"><span>${u}</span><b id="pm-${i}" class="matv"></b></div></div>`).join('')}
    <button class="btn sm block" data-act="prodAddMat" style="margin-top:6px">${T("＋ 加一样材料")}</button>
-   <details class="mut small" style="margin:6px 2px 0"><summary>${T("怎么填？看例子")}</summary><div style="margin-top:4px;line-height:1.6">${T("🫘 绿豆 1kg RM6.50，300g 煮 7 {0} → 买 1000 g 花 6.50，用 300 做 7",u)}<br>${T("🍋 柠檬一粒 RM1 切 5 片，一{0}放 2 片 → 买 5 片 花 1，用 2 做 1",u)}<br>${T("🥤 杯子 100 个 RM25 → 买 100 个 花 25，用 1 做 1",u)}</div></details>
+   <details class="mut small" style="margin:6px 2px 0"><summary>${T("怎么填？看例子")}</summary><div style="margin-top:4px;line-height:1.6">${T("🫘 绿豆 1kg RM6.50，300g 煮 7 {0} → 买 1000 g 花 6.50，用 300 做 7",u)}<br>${T("🍋 柠檬一粒 RM1 切 5 片，一{0}放 2 片 → 买 1 粒 花 1，✂️ 1 粒切 5 片，用 2 做 1",u)}<br>${T("🥤 杯子 100 个 RM25 → 买 100 个 花 25，用 1 做 1",u)}</div></details>
    <div id="pe-sum" class="card" style="margin:12px 0 0;background:var(--bg)"></div>
    ${pe.isNew?'':`<button class="btn ghost block" data-act="prodDel" style="color:var(--neg);margin-top:10px">${T("删除这个商品")}</button>`}
   </div>`);prodSum()}
 function prodSum(){const t=trip(),el=$('#pe-sum');if(!el||!pe)return;const u=esc(pe.unit||T("份"));
-  pe.mats.forEach((m,i)=>{const v=matPer(m,t),a=$('#pm-'+i),b=$('#pmu-'+i);if(a)a.textContent=v>0?'= '+fB(Math.round(v),t):'';if(b)b.textContent=m.bu||''});
+  pe.mats.forEach((m,i)=>{const v=matPer(m,t),a=$('#pm-'+i),b=$('#pmu-'+i);if(a)a.textContent=v>0?'= '+fB(Math.round(v),t):'';if(b)b.textContent=matUseU(m);const c=$('#pmb-'+i);if(c)c.textContent=m.bu||T("包")});
   const rows=pe.mats.map(m=>({n:m.n,v:matPer(m,t)})).filter(x=>x.v>0);
   const c=rows.reduce((a,x)=>a+x.v,0),pr=toMinor(pe.price||0,t.base),g=pr-c,cap=bizSum(t).cap;
   const sug=k=>fB(Math.ceil(c/(1-k)/10)*10,t);
@@ -1518,7 +1520,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=97;
+const APP_VER=98;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -2165,11 +2167,12 @@ ${T("之前「按股份」分的收入和支出也会一起按新股份算。")}
   memberSheet(el){openMember(el.dataset.id)},
   prodEdit(el){const t=trip(),p=(t.products||[]).find(x=>x.id===el.dataset.id);
     pe=p?{...JSON.parse(JSON.stringify(p)),isNew:false}:{id:uid(),isNew:true,emoji:'🥤',name:'',price:'',unit:T("杯"),mats:[{n:'',cost:'',y:''},{n:T("杯子 + 吸管"),cost:'',y:''}]};prodSheet()},
+  matCut(el){pe.mats[+el.dataset.i].cutOn=1;prodSheet();setTimeout(()=>$(`[data-pf="mats.${el.dataset.i}.cut"]`)?.focus(),60)},
   prodAddMat(){pe.mats.push({n:'',cost:'',y:'',bq:'',bu:'',uq:''});prodSheet();const ins=document.querySelectorAll('[data-pf$=".n"]');ins[ins.length-1]?.focus()},
   prodDelMat(el){pe.mats.splice(+el.dataset.i,1);prodSheet()},
   prodPhotoX(){if(pe){delete pe.photo;prodSheet()}},
   prodScan(){scanCode(c=>{if(pe){pe.code=c;prodSheet()}})},
-  prodSave(){const t=trip();if(!pe.name.trim())return toast(T("填一下商品名"));const{isNew,...p}=pe;p.name=p.name.trim();p.mats=p.mats.filter(m=>m.n||num(m.cost||0));p.ts=now();
+  prodSave(){const t=trip();if(!pe.name.trim())return toast(T("填一下商品名"));const{isNew,...p}=pe;p.name=p.name.trim();p.mats=p.mats.filter(m=>m.n||num(m.cost||0)).map(({cutOn,...m})=>m);p.ts=now();
     t.products=t.products||[];const i=t.products.findIndex(x=>x.id===p.id);if(i<0)t.products.push(p);else t.products[i]=p;
     t.metaAt=now();pe=null;save();closeSheet();render();toast(T("✓ 已保存"))},
   prodDel(){const t=trip();if(!confirm(T("删除「")+(pe.name||T("这个商品"))+'」？'))return;t.products=(t.products||[]).filter(x=>x.id!==pe.id);t.metaAt=now();pe=null;save();closeSheet();render()},
@@ -3571,7 +3574,7 @@ function prepSug(t){const ps=t.products||[],ev=live(t).filter(e=>e.sold&&e.incom
   return{q:o,days:last.length}}
 function prepCalc(t){const ps=t.products||[],M=new Map();let rev=0,cost=0;const noMat=[];
   for(const p of ps){const q=+pp.q[p.id]||0;if(!q)continue;rev+=q*pPrice(t,p);const ms=(p.mats||[]).filter(m=>m.n||num(m.cost||0));if(!ms.length)noMat.push(p);
-    for(const m of ms){const y=num(m.y||1)||1,k=(m.n||'').trim().toLowerCase()||'?',x=M.get(k)||{n:(m.n||'').trim()||T("材料"),need:0,c:toMinor(m.cost||0,t.base),from:new Set(),amt:0,bu:m.bu||'',bq:num(m.bq||0)};x.need+=q*matRatio(m)/y;if(num(m.uq||0)>0)x.amt+=q*num(m.uq)/y;x.from.add(p.name);M.set(k,x)}}
+    for(const m of ms){const y=num(m.y||1)||1,k=(m.n||'').trim().toLowerCase()||'?',x=M.get(k)||{n:(m.n||'').trim()||T("材料"),need:0,c:toMinor(m.cost||0,t.base),from:new Set(),amt:0,bu:m.bu||'',bq:num(m.bq||0),cut:num(m.cut||0),cu:m.cu||''};x.need+=q*matRatio(m)/y;if(num(m.uq||0)>0)x.amt+=q*num(m.uq)/y;x.from.add(p.name);M.set(k,x)}}
   const L=[...M.values()].map(x=>({...x,buy:Math.ceil(x.need-1e-9),cost:Math.ceil(x.need-1e-9)*x.c}));cost=L.reduce((a,x)=>a+x.cost,0);const used=Math.round(L.reduce((a,x)=>a+x.need*x.c,0));
   return{L,rev,cost,used,noMat}}
 const fmtN=v=>Math.abs(v-Math.round(v))<1e-9?String(Math.round(v)):v.toFixed(1);
@@ -3584,7 +3587,7 @@ function renderPrep(){const t=trip(),ps=t.products||[],R=prepCalc(t),u=p=>esc(p.
    <div id="pp-out">${prepOut(t,R,tot)}</div></div>`)}
 function prepOut(t,R,tot){if(!tot)return `<p class="mut" style="text-align:center;margin-top:16px">${T("填一下要卖多少")}</p>`;
   return `<div class="card" style="margin-top:14px;background:var(--bg)"><h3 style="margin-top:0">${T("要准备")}</h3>
-   ${R.L.length?R.L.map(x=>`<div class="mrow"><div class="n"><b>${esc(x.n)}</b> × ${x.buy}<div class="mut small">${x.amt?T("要用 {0}",fmtN(x.amt)+' '+esc(x.bu))+(x.bq>1?' · '+T("买一次 {0}",fmtN(x.bq)+' '+esc(x.bu)):''):Math.abs(x.need-x.buy)>1e-9?T("刚好要 {0}，多买一点",fmtN(x.need)):''}${x.from.size>1?' · '+[...x.from].map(esc).join('、'):''}</div></div><b>${x.c?fB(x.cost,t):''}</b></div>`).join(''):`<p class="mut small">${T("商品还没填材料。")}</p>`}
+   ${R.L.length?R.L.map(x=>`<div class="mrow"><div class="n"><b>${esc(x.n)}</b> × ${x.buy}${x.bq<=1&&x.bu?' '+esc(x.bu):''}<div class="mut small">${x.amt?T("要用 {0}",fmtN(x.amt)+' '+esc(x.cut?x.cu:x.bu))+(x.cut?' · '+T("1 {0}切 {1}",esc(x.bu),fmtN(x.cut)+' '+esc(x.cu)):'')+(x.bq>1?' · '+T("买一次 {0}",fmtN(x.bq)+' '+esc(x.bu)):''):Math.abs(x.need-x.buy)>1e-9?T("刚好要 {0}，多买一点",fmtN(x.need)):''}${x.from.size>1?' · '+[...x.from].map(esc).join('、'):''}</div></div><b>${x.c?fB(x.cost,t):''}</b></div>`).join(''):`<p class="mut small">${T("商品还没填材料。")}</p>`}
    ${R.noMat.length?`<p class="small neg" style="margin:8px 2px 0">${T("这些还没填材料：{0}（在「统计」→ 商品里填）",R.noMat.map(p=>esc(p.name)).join('、'))}</p>`:''}
    <div class="mrow" style="margin-top:6px;border-top:1px solid var(--line);padding-top:8px"><div class="n">${T("买材料要带")}</div><b>${fB(R.cost,t)}</b></div>
    <div class="mrow"><div class="n">${T("全部卖完收入")}</div><b>${fB(R.rev,t)}</b></div>
