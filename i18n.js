@@ -2,6 +2,13 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"导入记录":"Import records",
+"TNG 截图 · POS 报表 ›":"TNG screenshots · POS reports ›",
+"电子钱包截图 · 银行月结单 ›":"E-wallet screenshots · bank statements ›",
+"不用一笔一笔打，从这些地方一次导入：":"No need to type each one, import them all at once from:",
+"这个月赚了":"Profit this month",
+"卖了 {0} · 成本 {1}":"Sales {0} · costs {1}",
+"开张到现在赚 {0}":"{0} profit since opening",
 "条码（有扫码枪才需要）":"Barcode (only if you use a scanner)",
 "从别的商品复制材料：":"Copy ingredients from another item:",
 "复制成新商品":"Duplicate as a new item",
@@ -2277,6 +2284,13 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"导入记录":"Import rekod",
+"TNG 截图 · POS 报表 ›":"Tangkapan skrin TNG · laporan POS ›",
+"电子钱包截图 · 银行月结单 ›":"Tangkapan skrin e-dompet · penyata bank ›",
+"不用一笔一笔打，从这些地方一次导入：":"Tak perlu taip satu-satu, import sekali gus daripada:",
+"这个月赚了":"Untung bulan ini",
+"卖了 {0} · 成本 {1}":"Jualan {0} · kos {1}",
+"开张到现在赚 {0}":"Untung {0} sejak dibuka",
 "条码（有扫码枪才需要）":"Kod bar (hanya jika guna pengimbas)",
 "从别的商品复制材料：":"Salin bahan daripada barang lain:",
 "复制成新商品":"Salin sebagai barang baru",
