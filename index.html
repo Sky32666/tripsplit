@@ -456,7 +456,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 .ppq{width:56px;text-align:center;font-weight:800;font-size:17px;padding:8px 4px}
 .welb.pick{border-width:2px}.welb.pick.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--card))}.welb .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}.welb.pick.on .ck{background:var(--pri);border-color:var(--pri)}.btsel{margin:-2px 0 12px;padding:0 6px}
 .stallb{border:2px solid var(--pri);background:color-mix(in srgb,var(--pri) 10%,var(--card))}.strow{display:flex;gap:6px;align-items:center;margin:0 0 8px}.strow .ste{width:48px;text-align:center;font-size:20px;flex:none;padding-left:4px;padding-right:4px}.strow .stp{width:76px;flex:none}.amtqr svg{width:100%;height:auto;display:block}
-.matc{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 8px;background:var(--card)}.matl{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px;flex-wrap:wrap}.matl .mq{width:64px;flex:none;padding-left:6px;padding-right:6px}.matl .mu{width:50px;flex:none;padding-left:6px;padding-right:6px}.matcut{margin-top:4px;padding:2px 0;font-size:12.5px;min-height:0;border:0!important;background:none!important;color:var(--mut);text-decoration:underline}.matcp{margin:0 0 10px;padding:8px 10px;border-radius:12px;background:var(--bg)}.btools.sm .btool{padding:8px 4px;font-size:12px}.btools.sm .btool .e{font-size:20px}.matv{margin-left:auto;color:var(--pos);white-space:nowrap}
+.matc{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 8px;background:var(--card)}.matl{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px;flex-wrap:wrap}.matl .mq{width:64px;flex:none;padding-left:6px;padding-right:6px}.matl .mu{width:50px;flex:none;padding-left:6px;padding-right:6px}.matcut{margin-top:4px;padding:2px 0;font-size:12.5px;min-height:0;border:0!important;background:none!important;color:var(--mut);text-decoration:underline}.matcp{margin:0 0 10px;padding:8px 10px;border-radius:12px;background:var(--bg)}.btools.sm .btool{padding:8px 4px;font-size:12px}.btools.sm .btool .e{font-size:20px}.brstep{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;font:inherit;color:inherit;cursor:pointer}.brstep i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--pri);color:var(--pri);font-style:normal;font-weight:700;font-size:13px;display:grid;place-items:center}.brstep span{padding-top:2px}.brstep.on span{text-decoration:line-through;opacity:.55}.brstep.on i{background:var(--pri);color:#fff}.matv{margin-left:auto;color:var(--pos);white-space:nowrap}
 .welb{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 10px;box-shadow:var(--sh);cursor:pointer;color:var(--ink);font:inherit}
 .welb .e{font-size:34px;flex:none;width:48px;text-align:center}.welb b{display:block;font-size:17px}.welb small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px;line-height:1.35}
 .tips{background:color-mix(in srgb,var(--pri) 9%,var(--card));border-color:color-mix(in srgb,var(--pri) 25%,transparent)}
@@ -472,7 +472,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=65"></script>
+<script src="i18n.js?v=66"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1111,7 +1111,7 @@ function weekRep(t){if(!BIZ(t))return null;const mon=addDays(wkMon(today()),-7),
   const top=Object.entries(w.sold).filter(([k,v])=>v>0&&ps.some(x=>x.id===k)).sort((a,b)=>b[1]-a[1]),pn=id=>{const x=ps.find(y=>y.id===id);return (x.emoji||'')+x.name};
   if(top.length)L.push(['🏆',T("卖最多：{0}（{1} 份）",pn(top[0][0]),top[0][1])]);
   if(top.length>2&&top.at(-1)[1]<top[0][1]/4)L.push(['🐢',T("卖得最少：{0}（{1} 份），可以考虑少备一点或换一样",pn(top.at(-1)[0]),top.at(-1)[1])]);
-  let tip='';if(pc!=null&&pc<=-15)tip=p.days>w.days?T("少了是因为这周少开了 {0} 天",p.days-w.days):T("开档天数一样但卖少了，看看是不是天气、位置或价钱的关系");
+  let tip='';if(pc!=null&&pc<=-15)tip=p.days>w.days?T("少了是因为上星期少开了 {0} 天",p.days-w.days):T("开档天数一样但卖少了，看看是不是天气、位置或价钱的关系");
   else if(pc!=null&&pc>=15)tip=T("越做越好，继续加油 💪");
   return{mon,L,tip}}
 function weekCard(t){const r=weekRep(t);if(!r||dayDiff(wkMon(today()),today())>2||(S.prefs.wkRep||{})[t.id]===r.mon)return'';
@@ -1286,6 +1286,7 @@ function prodSheet(){const t=trip(),u=esc(pe.unit||T("份"));
      <div class="matl"><span>${T("用")}</span><input data-pf="mats.${i}.uq" inputmode="decimal" placeholder="${T("全部")}" value="${esc(m.uq||'')}" class="mq"><span id="pmu-${i}" class="mut">${esc(matUseU(m))}</span><span>${T("做")}</span><input data-pf="mats.${i}.y" inputmode="decimal" placeholder="1" value="${esc(m.y)}" class="mq"><span>${u}</span><b id="pm-${i}" class="matv"></b></div></div>`).join('')}
    <button class="btn sm block" data-act="prodAddMat" style="margin-top:6px">${T("＋ 加一样材料")}</button>
    <details class="mut small" style="margin:6px 2px 0"><summary>${T("怎么填？看例子")}</summary><div style="margin-top:4px;line-height:1.6">${T("🫘 绿豆 1kg RM6.50，300g 煮 7 {0} → 买 1000 g 花 6.50，用 300 做 7",u)}<br>${T("🍋 柠檬一粒 RM1 切 5 片，一{0}放 2 片 → 买 1 粒 花 1，✂️ 1 粒切 5 片，用 2 做 1",u)}<br>${T("🥤 杯子 100 个 RM25 → 买 100 个 花 25，用 1 做 1",u)}</div></details>
+   <label class="fld" style="margin:14px 0 0"><span>📖 ${T("做法（一行写一步，可以不填）")}</span><textarea data-pf="steps" rows="4" placeholder="${T("绿豆泡水 2 小时\n大火煮滚，转小火 40 分钟\n放凉，加冰打成沙")}">${esc(pe.steps||'')}</textarea></label>
    <div id="pe-sum" class="card" style="margin:12px 0 0;background:var(--bg)"></div>
    ${pe.isNew?'':`<button class="btn block" data-act="prodDup" style="margin-top:10px">📄 ${T("复制成新商品")}</button>`}
    ${pe.isNew?'':`<button class="btn ghost block" data-act="prodDel" style="color:var(--neg);margin-top:10px">${T("删除这个商品")}</button>`}
@@ -1532,7 +1533,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=101;
+const APP_VER=102;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -3674,8 +3675,8 @@ function bizTools(t){if(!BIZ(t))return'';
   const low=stks(t).filter(stkLow).length,unpaid=invs(t).filter(x=>!x.paid).length,S0=staffs(t),m=thisMonth(),due=S0.filter(s=>!slips(t).some(p=>p.sid===s.id&&p.mon===m)).length;
   const tile=(act,e,l,badge)=>`<button class="btool" data-act="${act}"><span class="e">${e}</span><span>${l}</span>${badge?`<i>${badge}</i>`:''}</button>`;
   const hasP=(t.products||[]).length;
-  const tl=[hasP&&tile('prepOpen','🧮',T("备料计算")),btOn('stk')&&tile('stkOpen','📦',T("库存"),low),btOn('inv')&&tile('invOpen','🧾',T("发票 / 收据"),unpaid),btOn('pay')&&tile('staffOpen','👥',T("员工薪水"),S0.length?due:0)].filter(Boolean);
-  return tl.length?`<div class="btools sm" style="grid-template-columns:repeat(${Math.min(4,tl.length)},minmax(0,1fr))">${tl.join('')}</div>`:''}
+  const tl=[hasP&&tile('brecOpen','📖',T("食谱")),hasP&&tile('prepOpen','🧮',T("备料计算")),btOn('stk')&&tile('stkOpen','📦',T("库存"),low),btOn('inv')&&tile('invOpen','🧾',T("发票 / 收据").replace(' / 收据',''),unpaid),btOn('pay')&&tile('staffOpen','👥',T("员工薪水"),S0.length?due:0)].filter(Boolean);
+  return tl.length?`<div class="btools sm" style="grid-template-columns:repeat(${Math.min(5,tl.length)},minmax(0,1fr))">${tl.join('')}</div>`:''}
 
 /* ---- 扫条码（手机相机；电脑 / 收银机可以直接用扫码枪打字） ---- */
 let _scan=null;
@@ -4739,6 +4740,38 @@ Object.assign(ACT,{
       else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();toast(T("✓ 图片存好了，发给客人就可以"))}}catch{toast(T("二维码载入失败，请用复制邀请"))}},
 });
 Object.assign(ACT,{wkHide(){const t=trip(),r=weekRep(t);if(!r)return;S.prefs.wkRep={...(S.prefs.wkRep||{}),[t.id]:r.mon};persist();render()}});
+/* ================= 生意食谱：用商品里的材料用量，按要做几份换算；加上做法，可以发给伙伴 / 员工（不会带成本） ================= */
+let br=null;
+const brN=v=>String(+(+v).toFixed(v<10?2:v<100?1:0));
+const brSteps=p=>String(p.steps||'').split('\n').map(x=>x.replace(/^\s*(\d+[.、)）]|[-•])\s*/,'').trim()).filter(Boolean);
+function brDef(p){const m=(p.mats||[]).filter(x=>num(x.uq||0)>0&&num(x.y||0)>1).map(x=>num(x.y));return m.length?Math.max(...m):10}
+// 做 n 份要用多少：有填「用多少」就照比例；没填就是整包做 y 份
+function brAmt(m,n){const y=num(m.y||1)||1,uq=num(m.uq||0),bq=num(m.bq||0);if(uq>0)return[uq*n/y,matUseU(m)];return[(bq>0?bq:1)*n/y,m.bu||T("包")]}
+const brIng=(p,n)=>(p.mats||[]).filter(m=>(m.n||'').trim()).map(m=>{const[a,u]=brAmt(m,n);return{n:m.n.trim(),a:brN(a)+(u?' '+u:'')}});
+function brText(p,n){const st=brSteps(p),I=brIng(p,n);return[`📖 ${p.name}（${n} ${p.unit||T("份")}）`,I.length?'\n'+T("材料")+'\n'+I.map(x=>'• '+x.n+' '+x.a).join('\n'):'',st.length?'\n'+T("做法")+'\n'+st.map((x,i)=>(i+1)+'. '+x).join('\n'):''].filter(Boolean).join('\n')}
+function brecList(){const t=trip(),ps=t.products||[];openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("📖 食谱")}</b><span style="width:44px"></span></div><div class="sheet-body">
+   <p class="mut small" style="margin:0 2px 10px">${T("点一样，看材料要放多少、怎么做。")}</p>
+   ${ps.map(p=>{const s=brSteps(p).length,k=brIng(p,1).length;return `<div class="mrow" data-act="brecView" data-id="${p.id}" style="cursor:pointer"><span style="font-size:24px">${esc(p.emoji||'🥤')}</span><div class="n">${esc(p.name)}<div class="mut small">${k?T("{0} 样材料",k):T("还没填材料")} · ${s?T("{0} 步",s):T("还没写做法")}</div></div><span class="mut">›</span></div>`}).join('')}</div>`)}
+function brIngHtml(p){const n=num(br.n)||0,I=brIng(p,n);return!I.length?`<p class="mut small" style="margin:0">${T("还没填材料")}</p>`:!(n>0)?`<p class="mut small" style="margin:0">${T("填一下要做几份")}</p>`:I.map(x=>`<div class="mrow"><div class="n">${esc(x.n)}</div><b>${esc(x.a)}</b></div>`).join('')}
+const brWa=p=>'https://wa.me/?text='+encodeURIComponent(brText(p,num(br.n)||brDef(p)));
+function brecSheet(){const t=trip(),p=(t.products||[]).find(x=>x.id===br.id);if(!p)return brecList();const st=brSteps(p),u=esc(p.unit||T("份"));
+  openSheet(`<div class="sheet-head"><button data-act="brecOpen">${T("返回")}</button><b>${esc(p.emoji||'')} ${esc(p.name)}</b><span style="width:44px"></span></div><div class="sheet-body" id="brec">
+   <div class="mrow"><div class="n"><b>${T("要做几{0}？",u)}</b></div><button class="pbtn" data-act="brecN" data-d="-1">−</button><input class="ppq" id="brec-n" inputmode="numeric" value="${esc(String(br.n))}"><button class="pbtn" data-act="brecN" data-d="1">＋</button></div>
+   <div class="card" style="background:var(--bg);margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">${T("材料")}</h3><button class="btn sm ghost" data-act="prodEdit" data-id="${p.id}">${T("改材料")}</button></div><div id="brec-ing">${brIngHtml(p)}</div></div>
+   <div class="card" style="background:var(--bg)"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">${T("做法")}</h3>${br.edit||!st.length?'':`<button class="btn sm ghost" data-act="brecEdit">${T("改做法")}</button>`}</div>
+    ${br.edit||!st.length?`<textarea id="brec-st" rows="6" style="width:100%;margin-top:8px" placeholder="${T("绿豆泡水 2 小时\n大火煮滚，转小火 40 分钟\n放凉，加冰打成沙")}">${esc(p.steps||'')}</textarea><p class="mut small" style="margin:4px 2px 8px">${T("一行写一步。")}</p><button class="btn primary block" data-act="brecSave" style="color:#fff">${T("保存做法")}</button>`
+     :st.map((x,i)=>`<button class="brstep ${br.ck.has(i)?'on':''}" data-act="brecTick" data-i="${i}" aria-pressed="${br.ck.has(i)}"><i>${br.ck.has(i)?'✓':i+1}</i><span>${esc(x)}</span></button>`).join('')+`<p class="mut small" style="margin:6px 2px 0">${T("做完一步点一下，就不会漏。")}</p>`}</div>
+   <a class="btn block wabtn" id="brec-wa" href="${brWa(p)}" target="_blank" rel="noopener">💬 ${T("发给伙伴 / 员工")}</a><p class="mut small" style="text-align:center">${T("只会发材料分量和做法，不会带成本。")}</p></div>`)}
+function brecLive(){const p=(trip().products||[]).find(x=>x.id===br.id),o=$('#brec-ing'),a=$('#brec-wa');if(p&&o)o.innerHTML=brIngHtml(p);if(p&&a)a.href=brWa(p)}
+document.addEventListener('input',ev=>{if(ev.target.id!=='brec-n'||!br)return;br.n=ev.target.value;brecLive()});
+Object.assign(ACT,{
+  brecOpen(){brecList()},
+  brecView(el){const p=(trip().products||[]).find(x=>x.id===el.dataset.id);if(!p)return;br={id:p.id,n:brDef(p),ck:new Set(),edit:false};brecSheet()},
+  brecN(el){br.n=Math.max(1,Math.round(num(br.n)||0)+ +el.dataset.d);$('#brec-n').value=br.n;brecLive();buzz(6)},
+  brecTick(el){const i=+el.dataset.i,on=!br.ck.has(i);on?br.ck.add(i):br.ck.delete(i);el.classList.toggle('on',on);el.setAttribute('aria-pressed',on);el.querySelector('i').textContent=on?'✓':i+1;buzz(6)},
+  brecEdit(){br.edit=true;brecSheet();setTimeout(()=>$('#brec-st')?.focus(),60)},
+  brecSave(){const t=trip(),p=(t.products||[]).find(x=>x.id===br.id);if(!p)return;const v=$('#brec-st').value.trim();p.steps=v;p.ts=now();t.metaAt=now();br.edit=false;br.ck=new Set();save();brecSheet();if(v)toast(T("✓ 已保存"))},
+});
 /* ================= 摆摊老板 30 秒开始：店名 + 几样商品和价钱 → 直接开收银 ================= */
 let st=null;
 const STALLEG=[['🧋',"奶茶",'5'],['🍳',"鸡蛋仔",'6'],['🍢',"烤肠",'3'],['🥟',"煎饺",'8'],['🍋',"柠檬茶",'4'],['🍰',"蛋糕",'7'],['🍜',"炒粿条",'8'],['🥤',"汽水",'3']];
