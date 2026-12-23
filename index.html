@@ -472,7 +472,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=66"></script>
+<script src="i18n.js?v=67"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -975,6 +975,7 @@ function homeSideView(){const L=S.order.filter(id=>LIFE(S.trips[id])),id=homeBoo
       ${lk.biz.map(([o,v])=>r(o,`🏪 ${esc(o.name)} <span class="mut small">${v<0?T("亏了"):T("赚了")}</span>`,(v<0?'−':'+')+fB(Math.abs(v),t),v<0?'neg':'pos')).join('')}
       ${inc?r(null,`💵 ${T("家里的收入")}`,'+'+fB(inc,t),'pos'):''}
       <div class="mrow" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span class="n"><b>${left<0?T("这个月多花了"):T("这个月剩下")}</b></span><b class="${left<0?'neg':'pos'}" style="font-size:18px">${fB(Math.abs(left),t)}</b></div></div>`})()}
+  <p class="mut small" style="text-align:center;margin:12px 0 0">${T("版本 {0}",APP_VER)}</p>
   </main>`}
 function homeView(){if(!S.order.some(id=>S.trips[id])&&!S.prefs.onboarded)return welcomeView();if(sideOf()==='home')return homeSideView();
   const ids=S.order.filter(id=>S.trips[id]),th=theme();
@@ -995,7 +996,7 @@ function homeView(){if(!S.order.some(id=>S.trips[id])&&!S.prefs.onboarded)return
   ${useOn('trip')?`<button class="qsbtn" data-act="quickSplit"><span class="qsi">🍽️</span><span><b>${T("快速分账")}</b><small>${T("吃饭临时分一下，拍账单就好，不用开账本")}</small></span><span class="mut">›</span></button>`:''}
   <div class="mut small" style="margin:6px 4px">${T("＋ 新建一个账本")}</div><div class="newgrid">${useOn('trip')?`<button class="newb" data-act="newTrip" data-m="trip">${ic('plane',22)}<span>${T("✈️ 旅行")}</span></button>`:''}${useOn('money')||useOn('home')?`<button class="newb" data-act="newTrip" data-m="life">${ic('home',22)}<span>${T("🏠 日常")}</span></button>`:''}${useOn('biz')?`<button class="newb" data-act="newTrip" data-m="biz">${ic('store',22)}<span>${T("🏪 生意")}</span></button>`:''}</div>
   <button class="btn block big joinb" data-act="joinSheet">${ic('key',18)}<span>${T("🔑 加入（房间码）")}</span></button>
-  <button class="btn ghost block" data-act="useOpen" style="margin-top:4px">🧩 ${T("我要用的功能")}</button>
+  <button class="btn ghost block" data-act="useOpen" style="margin-top:4px">🧩 ${T("我要用的功能")}</button><p class="mut small" style="text-align:center;margin:12px 0 0">${T("版本 {0}",APP_VER)}</p>
   ${!ids.length?`<p class="mut small" style="text-align:center">${T("朋友或伙伴已经建好了？问 TA 要")}<b>${T("房间码和密码")}</b>${T("，点「加入」")}</p>`:''}
   </main>`;
 }
@@ -1268,7 +1269,8 @@ const prodCost=(p,t)=>(p.mats||[]).reduce((a,m)=>a+matPer(m,t),0);
 function prodsCard(t){const ps=(t.products||[]);const cap=bizSum(t).cap;
   return `<div class="card"><h3>${T("🧮 每样商品赚多少")} <span class="mut small" style="font-weight:500">${T("· 算成本和售价")}</span></h3>
   ${ps.length?ps.map(p=>{const c=Math.round(prodCost(p,t)),pr=toMinor(p.price||0,t.base),g=pr-c;return `<div class="mrow" data-act="prodEdit" data-id="${p.id}" style="cursor:pointer"><div class="pc-ic" style="width:36px;height:36px;overflow:hidden">${p.photo||p.emoji?pIcon(p,36):ic('cup',20)}</div><div class="n">${esc(p.name||T("未命名"))}<div class="mut small" style="font-weight:500">${T("成本 {0} · 卖 {1}{2}",fB(c,t),pr?fB(pr,t):'—',pr&&cap&&g>0?` ${T("· 卖 {0} {1}赚回投资",Math.ceil(cap/g),esc(p.unit||T("份")))}`:'')}</div></div><div style="text-align:right;flex:none">${pr?`<span class="mut small">${T("每{0}赚",esc(p.unit||T("份")))}</span><br><b class="${g<0?'neg':'pos'}">${g<0?'−':''}${fB(Math.abs(g),t)}</b>`:`<span class="mut small">${T("还没填售价")}</span>`}</div></div>`}).join(''):`<p class="mut small" style="margin:0 2px 8px">${T("例如「绿豆沙牛乳」：把绿豆、牛乳、糖、杯子、吸管的成本填进去，就知道一杯成本多少、卖多少能赚多少。")}</p>`}
-  <button class="btn sm block" data-act="prodEdit" style="margin-top:8px">${T("＋ 加商品")}</button></div>`}
+  <button class="btn sm block" data-act="prodEdit" style="margin-top:8px">${T("＋ 加商品")}</button>
+  <button class="btn sm block" data-act="brecOpen" style="margin-top:8px">${T("📖 食谱")}</button></div>`}
 function prodSheet(){const t=trip(),u=esc(pe.unit||T("份"));
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("取消")}</button><b>${pe.isNew?T("加商品"):T("编辑商品")}</b><button class="go" data-act="prodSave">${T("保存")}</button></div>
   <div class="sheet-body">
@@ -1382,7 +1384,7 @@ function setView(t){
   <div class="card"><h3>${T("👓 大字 · 简单模式")}</h3><div style="display:flex;align-items:center;gap:12px"><span class="mut small" style="flex:1">${T("字和按钮变大，收起不常用的功能。适合爸妈、长辈，或想看得轻松一点。")}</span><button class="btn ${S.prefs.big?'primary':''}" data-act="toggleBig">${S.prefs.big?T("已开启"):T("开启")}</button></div></div>
   <div class="card"><h3>${T("🎨 我的主题色")}</h3><div class="mut small" style="margin:-4px 0 8px">${T("只改你自己手机上的颜色")}</div><div class="themes">${themesHTML(S.prefs.theme||'mountain','setTheme')}</div></div>
   <div class="card"><button class="btn block" data-act="exportCSV" style="margin:0">${T("📄 下载账单（Excel）")}</button></div>
-  <button class="btn danger block" data-act="delTrip">${T("退出这个{0}",BIZ(t)?T("生意"):LIFE(t)?T("账本"):T("旅行"))}</button>`;
+  <button class="btn danger block" data-act="delTrip">${T("退出这个{0}",BIZ(t)?T("生意"):LIFE(t)?T("账本"):T("旅行"))}</button><p class="mut small" style="text-align:center;margin:12px 0 0">${T("版本 {0}",APP_VER)}</p>`;
 }
 /* ================= Sheet / 工具 ================= */
 function openSheet(html){const r=$('#sheet-root');r.innerHTML=`<div class="backdrop" data-act="closeSheet"></div><div class="sheet" id="sheet">${html}</div>`;r.classList.add('open');document.body.style.overflow='hidden'}
@@ -1533,7 +1535,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=102;
+const APP_VER=103;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -3675,7 +3677,7 @@ function bizTools(t){if(!BIZ(t))return'';
   const low=stks(t).filter(stkLow).length,unpaid=invs(t).filter(x=>!x.paid).length,S0=staffs(t),m=thisMonth(),due=S0.filter(s=>!slips(t).some(p=>p.sid===s.id&&p.mon===m)).length;
   const tile=(act,e,l,badge)=>`<button class="btool" data-act="${act}"><span class="e">${e}</span><span>${l}</span>${badge?`<i>${badge}</i>`:''}</button>`;
   const hasP=(t.products||[]).length;
-  const tl=[hasP&&tile('brecOpen','📖',T("食谱")),hasP&&tile('prepOpen','🧮',T("备料计算")),btOn('stk')&&tile('stkOpen','📦',T("库存"),low),btOn('inv')&&tile('invOpen','🧾',T("发票 / 收据").replace(' / 收据',''),unpaid),btOn('pay')&&tile('staffOpen','👥',T("员工薪水"),S0.length?due:0)].filter(Boolean);
+  const tl=[tile('brecOpen','📖',T("食谱")),hasP&&tile('prepOpen','🧮',T("备料计算")),btOn('stk')&&tile('stkOpen','📦',T("库存"),low),btOn('inv')&&tile('invOpen','🧾',T("发票 / 收据").replace(' / 收据',''),unpaid),btOn('pay')&&tile('staffOpen','👥',T("员工薪水"),S0.length?due:0)].filter(Boolean);
   return tl.length?`<div class="btools sm" style="grid-template-columns:repeat(${Math.min(5,tl.length)},minmax(0,1fr))">${tl.join('')}</div>`:''}
 
 /* ---- 扫条码（手机相机；电脑 / 收银机可以直接用扫码枪打字） ---- */
@@ -4750,8 +4752,9 @@ function brAmt(m,n){const y=num(m.y||1)||1,uq=num(m.uq||0),bq=num(m.bq||0);if(uq
 const brIng=(p,n)=>(p.mats||[]).filter(m=>(m.n||'').trim()).map(m=>{const[a,u]=brAmt(m,n);return{n:m.n.trim(),a:brN(a)+(u?' '+u:'')}});
 function brText(p,n){const st=brSteps(p),I=brIng(p,n);return[`📖 ${p.name}（${n} ${p.unit||T("份")}）`,I.length?'\n'+T("材料")+'\n'+I.map(x=>'• '+x.n+' '+x.a).join('\n'):'',st.length?'\n'+T("做法")+'\n'+st.map((x,i)=>(i+1)+'. '+x).join('\n'):''].filter(Boolean).join('\n')}
 function brecList(){const t=trip(),ps=t.products||[];openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("📖 食谱")}</b><span style="width:44px"></span></div><div class="sheet-body">
-   <p class="mut small" style="margin:0 2px 10px">${T("点一样，看材料要放多少、怎么做。")}</p>
-   ${ps.map(p=>{const s=brSteps(p).length,k=brIng(p,1).length;return `<div class="mrow" data-act="brecView" data-id="${p.id}" style="cursor:pointer"><span style="font-size:24px">${esc(p.emoji||'🥤')}</span><div class="n">${esc(p.name)}<div class="mut small">${k?T("{0} 样材料",k):T("还没填材料")} · ${s?T("{0} 步",s):T("还没写做法")}</div></div><span class="mut">›</span></div>`}).join('')}</div>`)}
+   <p class="mut small" style="margin:0 2px 10px">${ps.length?T("点一样，看材料要放多少、怎么做。"):T("先加一样你卖的东西，填名字、材料和做法，食谱就会出现在这里。")}</p>
+   ${ps.map(p=>{const s=brSteps(p).length,k=brIng(p,1).length;return `<div class="mrow" data-act="brecView" data-id="${p.id}" style="cursor:pointer"><span style="font-size:24px">${esc(p.emoji||'🥤')}</span><div class="n">${esc(p.name)}<div class="mut small">${k?T("{0} 样材料",k):T("还没填材料")} · ${s?T("{0} 步",s):T("还没写做法")}</div></div><span class="mut">›</span></div>`}).join('')}
+   <button class="btn block ${ps.length?'':'primary'}" data-act="prodEdit" style="margin-top:12px">${T("＋ 加食谱")}</button></div>`)}
 function brIngHtml(p){const n=num(br.n)||0,I=brIng(p,n);return!I.length?`<p class="mut small" style="margin:0">${T("还没填材料")}</p>`:!(n>0)?`<p class="mut small" style="margin:0">${T("填一下要做几份")}</p>`:I.map(x=>`<div class="mrow"><div class="n">${esc(x.n)}</div><b>${esc(x.a)}</b></div>`).join('')}
 const brWa=p=>'https://wa.me/?text='+encodeURIComponent(brText(p,num(br.n)||brDef(p)));
 function brecSheet(){const t=trip(),p=(t.products||[]).find(x=>x.id===br.id);if(!p)return brecList();const st=brSteps(p),u=esc(p.unit||T("份"));

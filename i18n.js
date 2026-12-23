@@ -2,6 +2,9 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"先加一样你卖的东西，填名字、材料和做法，食谱就会出现在这里。":"Add something you sell with its ingredients and method, and its recipe will show up here.",
+"＋ 加食谱":"＋ Add recipe",
+"版本 {0}":"Version {0}",
 "做法（一行写一步，可以不填）":"Method (one step per line, optional)",
 "绿豆泡水 2 小时\n大火煮滚，转小火 40 分钟\n放凉，加冰打成沙":"Soak green beans 2 hours\nBring to a boil, then simmer 40 minutes\nCool, add ice and blend",
 "食谱":"Recipes",
@@ -2303,6 +2306,9 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"先加一样你卖的东西，填名字、材料和做法，食谱就会出现在这里。":"Tambah satu barang jualan dengan bahan dan cara buat, resipinya akan muncul di sini.",
+"＋ 加食谱":"＋ Tambah resipi",
+"版本 {0}":"Versi {0}",
 "做法（一行写一步，可以不填）":"Cara buat (satu langkah satu baris, tidak wajib)",
 "绿豆泡水 2 小时\n大火煮滚，转小火 40 分钟\n放凉，加冰打成沙":"Rendam kacang hijau 2 jam\nDidihkan, kemudian api kecil 40 minit\nSejukkan, tambah ais dan kisar",
 "食谱":"Resipi",
