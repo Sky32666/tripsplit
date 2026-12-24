@@ -472,7 +472,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=68"></script>
+<script src="i18n.js?v=69"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1124,11 +1124,11 @@ const weekText=(t,r)=>[T("📊 {0} 上星期周报（{1} – {2}）",t.name,r.mo
 // 今天赚的 = 今天卖的钱 − 今天记下的支出（以前买好的杯子、吸管不会再扣一次）
 function dayPL(t,d){let inc=0,cost=0;for(const e of live(t))if(e.type!=='payment'&&!e.capital&&e.date===d){const v=baseTotal(e,t);if(e.income)inc+=v;else cost+=v}return{inc,cost,profit:inc-cost}}
 const plLine=(t,z)=>z.cost?T("卖了 {0} − 今天花了 {1}",fB(z.inc,t),fB(z.cost,t)):T("卖了 {0}，今天没有记支出",fB(z.inc,t));
-function bizDayRow(t){if(view.cat)return'';const z=dayPL(t,today()),d=bizDay(t)||{now:z.inc,goal:0,best:0,record:false,wk:''};if(!d.goal&&!z.inc&&!z.cost)return'';
+function bizDayRow(t){if(view.cat)return'';let z=dayPL(t,today()),yd=false;if(!z.inc&&!z.cost){const y=dayPL(t,addDays(today(),-1));if(y.inc){z=y;yd=true}}const d=bizDay(t)||{now:0,goal:0,best:0,record:false,wk:''};if(!d.goal&&!z.inc&&!z.cost)return'';
   const pct=d.goal?Math.min(100,Math.round(d.now/d.goal*100)):0,hit=d.goal&&d.now>=d.goal;
   if((hit||d.record)&&d.now>0){const key=today()+(d.record?'r':'h'),H=S.prefs.bizHit||(S.prefs.bizHit={});
     const was=H[t.id]||'';if(d.record?was!==key:!was.startsWith(today())){H[t.id]=key;persist();setTimeout(()=>{confetti();buzz(30);toast(d.record?T("🏆 破纪录了！今天卖了 {0}，是 90 天来最好的一天",fB(d.now,t)):T("🎉 今天已经卖到平常{0}的水平了",d.wk))},500)}}
-  return `<div class="bizday">${z.inc||z.cost?`<div class="bdt"><span>${T("今天赚了")}</span><b class="${z.profit<0?'neg':'pos'}" style="font-size:22px">${fB(z.profit,t)}</b></div><div class="mut small" style="margin-bottom:${d.goal?8:0}px">${plLine(t,z)}</div>`:''}${!d.goal?'</div>':`<div class="bdt"><span>${T("今天卖了")} <b>${fB(d.now,t)}</b></span>${d.goal?`<span class="mut small">${T("平常{0} {1}",d.wk,fB(d.goal,t))}</span>`:''}</div>
+  return `<div class="bizday">${z.inc||z.cost?`<div class="bdt"><span>${yd?T("昨天赚了"):T("今天赚了")}</span><b class="${z.profit<0?'neg':'pos'}" style="font-size:22px">${fB(z.profit,t)}</b></div><div class="mut small" style="margin-bottom:${d.goal?8:0}px">${yd?(z.cost?T("卖了 {0} − 花了 {1}",fB(z.inc,t),fB(z.cost,t)):T("卖了 {0}，没有记支出",fB(z.inc,t))):plLine(t,z)}</div>`:''}${!d.goal?'</div>':`<div class="bdt"><span>${T("今天卖了")} <b>${fB(d.now,t)}</b></span>${d.goal?`<span class="mut small">${T("平常{0} {1}",d.wk,fB(d.goal,t))}</span>`:''}</div>
    ${d.goal?`<div class="bdbar"><i style="width:${pct}%" class="${hit?'hit':''}"></i></div><div class="mut small">${d.record?T("🏆 90 天来最好的一天"):hit?T("🎉 超过平常了，多出 {0}",fB(d.now-d.goal,t)):d.now?T("还差 {0} 就到平常的水平",fB(d.goal-d.now,t)):T("还没开张，加油！")}</div>`:''}</div>`}`}
 /* 分账：谁现在欠最多，下一笔就让谁付 —— 一路平衡，最后几乎不用转账 */
 function nextPayer(t){if(!TRIPM(t))return null;const M=activeM(t).map(m=>m.id);if(M.length<2)return null;let b;try{b=balances(t)}catch{return null}
@@ -1540,7 +1540,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=104;
+const APP_VER=105;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -3164,10 +3164,10 @@ document.addEventListener('change',async ev=>{const el=ev.target;if(el.id!=='myq
   const t=trip(),m=t&&t.members.find(x=>x.id===S.me[t.id]);if(!m)return toast(T("👋 先在上面选一下你是谁"));
   try{const cv=await imgToCanvas(f,420);m.qr=cv.toDataURL('image/jpeg',.8);m.updatedAt=now();save();closeSheet();render();toast(T("✓ 收款码存好了，大家都看得到"))}catch(e){toast(T("读不到这张图片"))}});
 /* ---- 收档一键：记好营业额、扣好库存之后，一页看完 + 一键 WhatsApp 发到伙伴群 ---- */
-function closeSumText(t,e){const inc=live(t).filter(x=>x.income&&x.date===today()).reduce((a,x)=>a+baseTotal(x,t),0),n=Object.values(e.sold||{}).reduce((a,v)=>a+v,0);
+function closeSumText(t,e){const inc=live(t).filter(x=>x.income&&!x.capital&&x.date===e.date).reduce((a,x)=>a+baseTotal(x,t),0),n=Object.values(e.sold||{}).reduce((a,v)=>a+v,0);
   const low=stks(t).filter(stkLow),sg=prepSug(t),ps=(t.products||[]).filter(p=>sg.q[p.id]>0);
-  const L=[T("🏪 {0} · {1} 收档",t.name,today()),T("营业额 {0}（{1} 份）",fB(inc,t),n)];
-  const z=dayPL(t,today());L.push('💰 '+T("今天赚了 {0}",fB(z.profit,t))+(z.cost?T("（{0}）",plLine(t,z)):''));
+  const L=[T("🏪 {0} · {1} 收档",t.name,e.date),T("营业额 {0}（{1} 份）",fB(inc,t),n)];
+  const z=dayPL(t,e.date);L.push('💰 '+T("今天赚了 {0}",fB(z.profit,t))+(z.cost?T("（{0}）",plLine(t,z)):''));
   const pos=String(e.note||'').split('\n').find(l=>/^POS /.test(l));if(pos)L.push(pos);
   const sold=String(e.note||'').split('\n')[0];if(sold&&!/^POS /.test(sold))L.push(T("卖了：{0}",sold));
   if(low.length)L.push(T("⚠️ 要补货：{0}",low.map(stkLine).join('、')));
@@ -3470,8 +3470,16 @@ Object.assign(ACT,{
 document.addEventListener('input',ev=>{const el=ev.target;if(gl&&el.dataset.gl)gl[el.dataset.gl]=el.value;if(dp&&el.dataset.dp)dp[el.dataset.dp]=el.value});
 /* ================= 摆摊：开档计数（每卖一份点一下）→ 收档记一笔；统计每样卖多少、赚多少、下次准备多少 ================= */
 const ctrAll=()=>{try{return JSON.parse(localStorage.getItem('lvzhang.ctr')||'{}')}catch{return{}}};
-const ctrOf=t=>{const c=ctrAll()[t.id];return c&&c.date===today()?c:{date:today(),n:{}}};
-const ctrPut=(t,c)=>{const a=ctrAll();a[t.id]=c;localStorage.setItem('lvzhang.ctr',JSON.stringify(a))};
+const ctrN=c=>Object.values(c.n||{}).reduce((a,v)=>a+(+v||0),0);
+// 开档开过半夜 12 点：只要还没收档、有卖出，就一直是同一档（date = 开档那天），绝不自动清零
+const ctrOf=t=>{const c=ctrAll()[t.id];return c&&(c.date===today()||ctrN(c)>0)?c:{date:today(),n:{},...(c&&c.since?{since:c.since}:{})}};
+const ctrLast=c=>Math.max(+c.at||0,...(c.orders||[]).map(o=>+o.at||0))||+new Date(c.date+'T23:59:59');
+const ctrStale=c=>c.date<today()&&ctrN(c)>0&&now()-ctrLast(c)>5*36e5; // 隔了 5 小时没动静 = 上一档忘了收
+const ctrTot=(t,c)=>(t.products||[]).reduce((a,p)=>a+(c.n[p.id]||0)*pPrice(t,p),0);
+const ctrDay=d=>d===today()?T("今天"):d===addDays(today(),-1)?T("昨天"):d.slice(5);
+// 这一档里 TNG 自动记的收入：开档那天的，加上过了 12 点、还在卖的时候收到的；上一档算过的不再算
+const ctrTng=(t,c)=>live(t).filter(e=>{if(!e.income||e.src!=='hook')return false;const a=+new Date(e.createdAt||e.updatedAt||0)||0;if(c.since&&a&&a<=c.since)return false;return e.date===c.date||(e.date>c.date&&a&&a<=(ctrStale(c)?ctrLast(c)+6e5:now()))});
+const ctrPut=(t,c)=>{c.at=now();const a=ctrAll();a[t.id]=c;localStorage.setItem('lvzhang.ctr',JSON.stringify(a))};
 const pPrice=(t,p)=>toMinor(p.price||0,t.base);
 function ctrBump(id,d){const t=trip(),c=ctrOf(t);c.cur=c.cur||{};if(d<0&&!(c.n[id]>0))return;c.n[id]=Math.max(0,(c.n[id]||0)+d);c.cur[id]=Math.max(0,(c.cur[id]||0)+d);ctrPut(t,c)}
 // 这位客人：买了什么、多少钱、找零
@@ -3485,9 +3493,14 @@ document.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;const id=ev.
 function amtQrBtn(t){if(!BIZ(t)||t.base!=='MYR'||counterBtn(t))return'';return `<button class="btn sm block" data-act="aqOpen" style="margin:0 0 12px">📱 ${t.payQr?T("收款码 · 填好金额发给客人"):T("设定 TNG 收款码（客人扫了金额自动填好）")}</button>`}
 function counterBtn(t){if(!BIZ(t)||!btOn('ctr')||!(t.products||[]).length)return'';const c=ctrOf(t),n=Object.values(c.n).reduce((a,v)=>a+v,0);
   const qr=t.base==='MYR'?`<button class="btn big" data-act="aqOpen" style="flex:none;padding:0 16px;margin:0" aria-label="${T("📱 收款码")}" title="${t.payQr?T("收款码 · 填好金额发给客人"):T("设定 TNG 收款码（客人扫了金额自动填好）")}">📱</button>`:'';
-  return `<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn primary block big" data-act="ctrOpen" style="flex:1;min-width:0;margin:0">${ic('store',18)} ${n?T("开档中 · 已卖 {0} 份",n):T("收银 · 开档计数")}</button>${qr}</div>`}
+  return `<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn primary block big" data-act="ctrOpen" style="flex:1;min-width:0;margin:0">${ic('store',18)} ${n?(ctrStale(c)?T("{0}还没收档 · 卖了 {1} 份",ctrDay(c.date),n):T("开档中 · 已卖 {0} 份",n)):T("收银 · 开档计数")}</button>${qr}</div>`}
+function staleSheet(t,c){const ps=t.products||[];openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("上一档还没收")}</b><span style="width:44px"></span></div><div class="sheet-body">
+  <div class="card" style="background:var(--bg)"><div class="mut small">${c.date}</div><div style="font-size:26px;font-weight:700;margin:4px 0">${fB(ctrTot(t,c),t)}</div><div class="small">${ps.filter(p=>c.n[p.id]>0).map(p=>`${esc(p.name)} × ${c.n[p.id]}`).join(' · ')}</div></div>
+  <button class="btn primary block big" data-act="staleSave" style="color:#fff">${T("收档，记进 {0}",c.date.slice(5))}</button>
+  <button class="btn block" data-act="staleGo" style="margin-top:8px">${T("还在卖，继续这一档")}</button>
+  <button class="btn ghost block" data-act="staleDrop" style="margin-top:8px;color:var(--neg)">${T("不要了，重新开始")}</button></div>`)}
 function openCounter(){const t=trip(),c=ctrOf(t),ps=t.products||[],tot=ps.reduce((a,p)=>a+(c.n[p.id]||0)*pPrice(t,p),0);
-  const tng=live(t).filter(e=>e.income&&e.date===today()&&e.src==='hook').reduce((a,e)=>a+baseTotal(e,t),0);
+  const tng=ctrTng(t,c).reduce((a,e)=>a+baseTotal(e,t),0);
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("收起")}</button><b>${T("收银 · 开档计数")}</b><span style="width:44px"></span></div>
   <div class="sheet-body"><p class="mut small" style="margin:0 2px 10px">${T("每卖出一份点一下，点错了按 −。手机锁屏也不会丢。")}</p>
    ${ctrCart(t,c)}
@@ -3498,20 +3511,23 @@ function openCounter(){const t=trip(),c=ctrOf(t),ps=t.products||[],tot=ps.reduce
    <button class="btn primary block big" data-act="ctrClose" ${tot?'':'disabled'} style="margin-top:12px">${tng?T("收档：记份数，再加现金 {0}",fB(Math.max(0,tot-tng),t)):T("收档：记成营业额 {0}",fB(tot,t))}</button>
    <button class="btn ghost block" data-act="ctrReset" style="margin-top:6px">${T("清零重来")}</button></div>`)}
 Object.assign(ACT,{
-  ctrOpen(){openPOS()},
+  ctrOpen(){const t=trip(),c=ctrOf(t);if(ctrStale(c))return staleSheet(t,c);openPOS()},
+  staleSave(){closeSheet();ACT.ctrClose()},
+  staleGo(){closeSheet();const t=trip();ctrPut(t,ctrOf(t));openPOS()},
+  staleDrop(){const t=trip();if(!confirm(T("真的不要了？这些卖出的记录会删掉，拿不回来。")))return;ctrPut(t,{date:today(),n:{},since:now()});closeSheet();render()},
   ctrAdd(el){ctrBump(el.dataset.id,1);buzz(8);openCounter()},
   ctrSub(el){ctrBump(el.dataset.id,-1);openCounter()},
   ctrNext(){const t=trip(),c=ctrOf(t);c.cur={};c.give='';ctrPut(t,c);openCounter()},
   ctrRcpt(){const t=trip(),c=ctrOf(t);if(!meOk(t))return;const L=(t.products||[]).filter(p=>(c.cur||{})[p.id]>0).map(p=>({n:p.name,q:String(c.cur[p.id]),p:String(p.price||'')}));if(!L.length)return;iv=newInv(t,L,true);invEditor()},
   ctrScan(){const t=trip();scanCode(code=>{const p=prodByCode(t,code);if(!p)return T("没有这个条码的商品（在商品里填条码）");ctrBump(p.id,1);openCounter();return T("+1 {0}",p.name)},true)},
-  ctrReset(){const t=trip();if(!confirm(T("把今天的计数清零？")))return;ctrPut(t,{date:today(),n:{}});openCounter()},
+  ctrReset(){const t=trip();if(!confirm(T("把今天的计数清零？")))return;ctrPut(t,{date:today(),n:{},since:ctrOf(t).since});openCounter()},
   ctrClose(){const t=trip(),c=ctrOf(t),me=S.me[t.id],ps=t.products||[];if(!me)return toast(T("👋 先在上面选一下你是谁"));
     const sold=Object.fromEntries(Object.entries(c.n).filter(([,v])=>v>0)),tot=ps.reduce((a,p)=>a+(sold[p.id]||0)*pPrice(t,p),0);
-    const tng=live(t).filter(e=>e.income&&e.date===today()&&e.src==='hook').reduce((a,e)=>a+baseTotal(e,t),0),amt=Math.max(0,tot-tng);
+    const tng=ctrTng(t,c).reduce((a,e)=>a+baseTotal(e,t),0),amt=Math.max(0,tot-tng);
     const tp=bizTemplate(true),n=Object.values(sold).reduce((a,v)=>a+v,0);
     const e={id:uid(),createdAt:now(),...JSON.parse(JSON.stringify(tp)),amount:amt,payers:Object.fromEntries(Object.keys(tp.payers).map(k=>[k,amt])),
-      title:tng?T("现金营业额（共卖 {0} 份）",n):T("营业额（共卖 {0} 份）",n),category:'sales',date:today(),note:ps.filter(p=>sold[p.id]).map(p=>`${p.name} × ${sold[p.id]}`).join(' · '),sold,soldValue:tot,updatedAt:now(),by:me,createdBy:me};
-    t.expenses.push(e);flashIds.add(e.id);stkDeduct(t,sold);ctrPut(t,{date:today(),n:{}});save();closeSheet();view.tab='list';render();buzz();toast(T("已记下：卖了 {0} 份",n));
+      title:tng?T("现金营业额（共卖 {0} 份）",n):T("营业额（共卖 {0} 份）",n),category:'sales',date:c.date,note:ps.filter(p=>sold[p.id]).map(p=>`${p.name} × ${sold[p.id]}`).join(' · '),sold,soldValue:tot,updatedAt:now(),by:me,createdBy:me};
+    t.expenses.push(e);flashIds.add(e.id);for(const x of ctrTng(t,c))if(x.date!==c.date){x.date=c.date;x.updatedAt=now()}stkDeduct(t,sold);ctrPut(t,{date:today(),n:{},since:now()});save();closeSheet();view.tab='list';render();buzz();toast(T("已记下：卖了 {0} 份",n));
     pushExpense(t,e,T("记了一笔"));setTimeout(()=>closeSum(e.id),60)},
 });
 /* ================= 小 POS：全屏收银（点商品 → 收款 现金/扫码 → 下一位；收档一次记账） ================= */
@@ -3580,9 +3596,9 @@ Object.assign(ACT,{
   posVoid(el){const t=trip(),c=ctrOf(t),o=posOrders(c).find(x=>x.id===el.dataset.id);if(!o||o.void||!confirm(T("作废这单？卖出的数量会扣回来。")))return;
     o.void=1;for(const[id,q]of Object.entries(o.items))c.n[id]=Math.max(0,(c.n[id]||0)-q);ctrPut(t,c);ACT.posOrders();renderPOS()},
   posEnd(){const t=trip(),c=ctrOf(t),S0=posTotals(t,c),n=Object.values(c.n).reduce((a,v)=>a+v,0);if(!n)return toast(T("今天还没有卖出东西"));
-    if(!confirm(T("收档了吗？\n{0} 单 · 现金 {1} · 扫码 {2}\n会记成今天的营业额，并扣库存。",S0.n,fB(S0.cash,t),fB(S0.qr,t))))return;
+    if(!confirm(T("收档了吗？\n{0} 单 · 现金 {1} · 扫码 {2}\n会记成今天的营业额，并扣库存。",S0.n,fB(S0.cash,t),fB(S0.qr,t))+(c.date!==today()?'\n'+T("（过了 12 点，会算在开档那天：{0}）",c.date):'')))return;
     const note=S0.n?T("POS {0} 单 · 现金 {1} · 扫码 {2}",S0.n,fB(S0.cash,t),fB(S0.qr,t)):'';
-    closePOS();ACT.ctrClose();const e=live(t).filter(x=>x.sold&&x.date===today()).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
+    closePOS();ACT.ctrClose();const e=live(t).filter(x=>x.sold&&x.date===c.date).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
     if(e&&note){e.note=(e.note?e.note+'\n':'')+note;e.updatedAt=now();save()}},
 });
 document.addEventListener('input',ev=>{if(ev.target.id!=='pos-give'||!posPay)return;posPay.give=ev.target.value;const t=trip(),c=ctrOf(t),cur=c.cur||{},tot=(t.products||[]).reduce((a,p)=>a+(cur[p.id]||0)*pPrice(t,p),0),g=toMinor(posPay.give||0,t.base),o=$('#pos-chg');if(o)o.innerHTML=g>=tot&&g?T("找 {0}",fB(g-tot,t)):'&nbsp;'});

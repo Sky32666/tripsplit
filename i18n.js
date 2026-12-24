@@ -2,6 +2,16 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"{0}还没收档 · 卖了 {1} 份":"{0} not closed yet · {1} sold",
+"上一档还没收":"Last session not closed",
+"收档，记进 {0}":"Close and record under {0}",
+"还在卖，继续这一档":"Still selling, continue",
+"不要了，重新开始":"Discard and start fresh",
+"真的不要了？这些卖出的记录会删掉，拿不回来。":"Discard for sure? These sales will be deleted and can't be recovered.",
+"（过了 12 点，会算在开档那天：{0}）":"(Past midnight: counted under opening day {0})",
+"昨天赚了":"Profit yesterday",
+"卖了 {0} − 花了 {1}":"Sold {0} − spent {1}",
+"卖了 {0}，没有记支出":"Sold {0}, no costs recorded",
 "已经买了，不算进成本":"Already bought, don't count it",
 "已经买了":"Already bought",
 "下次要再买的时候，记得把勾拿掉，成本才准。":"Untick it when you need to buy more, so the cost stays right.",
@@ -2314,6 +2324,16 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"{0}还没收档 · 卖了 {1} 份":"{0} belum tutup · {1} terjual",
+"上一档还没收":"Sesi lepas belum ditutup",
+"收档，记进 {0}":"Tutup dan rekod pada {0}",
+"还在卖，继续这一档":"Masih menjual, teruskan",
+"不要了，重新开始":"Buang dan mula semula",
+"真的不要了？这些卖出的记录会删掉，拿不回来。":"Pasti buang? Jualan ini akan dipadam dan tidak boleh dipulihkan.",
+"（过了 12 点，会算在开档那天：{0}）":"(Lepas tengah malam: dikira pada hari buka {0})",
+"昨天赚了":"Untung semalam",
+"卖了 {0} − 花了 {1}":"Jualan {0} − belanja {1}",
+"卖了 {0}，没有记支出":"Jualan {0}, tiada kos direkod",
 "已经买了，不算进成本":"Sudah dibeli, jangan kira",
 "已经买了":"Sudah dibeli",
 "下次要再买的时候，记得把勾拿掉，成本才准。":"Buang tanda bila perlu beli lagi supaya kos tepat.",
