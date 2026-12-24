@@ -2,6 +2,13 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"🎉 本钱 {0} 已经全部卖回来，净赚 {1}":"🎉 Your {0} capital is fully earned back, net profit {1}",
+"🏦 本钱还差 {0} − 这天卖了 {1} = 还差 {2} 回本":"🏦 Capital to recover {0} − sold {1} = {2} to go",
+"本钱":"Capital spent",
+"已经卖回来":"Earned back",
+"🎉 已回本，净赚":"🎉 Broke even, net profit",
+"还差多少回本":"Still to recover",
+"本钱还差 {0} 回本":"{0} left to break even",
 "开档记录 · 每天卖多少、赚多少":"Sales history · sold and earned each day",
 "📊 开档记录":"📊 Sales history",
 "还没收档":"Not closed yet",
@@ -2334,6 +2341,13 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"🎉 本钱 {0} 已经全部卖回来，净赚 {1}":"🎉 Modal {0} sudah balik semua, untung bersih {1}",
+"🏦 本钱还差 {0} − 这天卖了 {1} = 还差 {2} 回本":"🏦 Baki modal {0} − jualan {1} = tinggal {2} lagi",
+"本钱":"Modal dibelanja",
+"已经卖回来":"Sudah balik",
+"🎉 已回本，净赚":"🎉 Sudah balik modal, untung bersih",
+"还差多少回本":"Baki untuk balik modal",
+"本钱还差 {0} 回本":"Tinggal {0} untuk balik modal",
 "开档记录 · 每天卖多少、赚多少":"Rekod jualan · jualan dan untung setiap hari",
 "📊 开档记录":"📊 Rekod jualan",
 "还没收档":"Belum tutup",

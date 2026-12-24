@@ -472,7 +472,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=70"></script>
+<script src="i18n.js?v=71"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1026,7 +1026,7 @@ function _tripView(t){
    <div class="hero-row"><span class="stamp">${ic(biz?'store':life?'home':'plane',14)}${dayLbl}</span><span class="greet">${greeting(t)}</span></div>
    ${biz&&solo&&!bs.cap?(()=>{const mz=bizSum(t,live(t).filter(e=>ym(e.date)===thisMonth()));return `<div class="lbl">${T("这个月赚了")}</div>
    <div class="big"${bigFs(fB(mz.profit,t))} data-v="${vB(mz.profit,t)}" data-c="${vcOf(t)}">${fB(mz.profit,t)}</div>
-   <div class="small" style="opacity:.92;margin-top:6px">${T("卖了 {0} · 成本 {1}",fB(mz.inc,t),fB(mz.cost,t))}${bs.profit!==mz.profit?' · '+T("开张到现在赚 {0}",fB(bs.profit,t)):''}</div>`})()
+   <div class="small" style="opacity:.92;margin-top:6px">${T("卖了 {0} · 成本 {1}",fB(mz.inc,t),fB(mz.cost,t))}${bs.profit!==mz.profit?' · '+T("开张到现在赚 {0}",fB(bs.profit,t)):''}</div>${(c=>c&&c.left>0?`<div class="small" style="opacity:.92;margin-top:4px">${T("本钱还差 {0} 回本",fB(c.left,t))}</div>`:'')(capLeft(t))}`})()
    :biz?`<div class="lbl">${bs.prior?`${T("连之前赚的一共{0}",bs.net<0?T("（亏本了）"):'')}`:`${T("利润{0}",bs.profit<0?T("（目前亏本）"):'')}`}</div>
    <div class="big"${bigFs(fB(bs.prior?bs.net:bs.profit,t))} data-v="${vB(bs.prior?bs.net:bs.profit,t)}" data-c="${vcOf(t)}">${fB(bs.prior?bs.net:bs.profit,t)}</div>
    <div class="hero-row" style="justify-content:flex-start;gap:10px;margin-top:6px">${avStack(t)}<span class="small" style="opacity:.92">${T("营业额 {0} · 成本 {1}{2}{3}",fB(bs.inc,t),fB(bs.cost,t),bs.cap?` ${T("· 投资 {0}",fB(bs.cap,t))}`:'',bs.prior?` ${T("· 之前赚的 {0}",fB(bs.prior,t))}`:'')}</span></div>${bs.cap||bs.cost?`<div class="small" style="opacity:.92;margin-top:4px">${payback(t,bs)}</div>`:''}`
@@ -1540,7 +1540,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=106;
+const APP_VER=107;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -3167,7 +3167,7 @@ document.addEventListener('change',async ev=>{const el=ev.target;if(el.id!=='myq
 function closeSumText(t,e){const inc=live(t).filter(x=>x.income&&!x.capital&&x.date===e.date).reduce((a,x)=>a+baseTotal(x,t),0),n=Object.values(e.sold||{}).reduce((a,v)=>a+v,0);
   const low=stks(t).filter(stkLow),sg=prepSug(t),ps=(t.products||[]).filter(p=>sg.q[p.id]>0);
   const L=[T("🏪 {0} · {1} 收档",t.name,e.date),T("营业额 {0}（{1} 份）",fB(inc,t),n)];
-  const z=dayPL(t,e.date);L.push('💰 '+T("今天赚了 {0}",fB(z.profit,t))+(z.cost?T("（{0}）",plLine(t,z)):''));
+  const z=dayPL(t,e.date);L.push('💰 '+T("今天赚了 {0}",fB(z.profit,t))+(z.cost?T("（{0}）",plLine(t,z)):''));const cp=capText(t,z.inc);if(cp)L.push(cp);
   const pos=String(e.note||'').split('\n').find(l=>/^POS /.test(l));if(pos)L.push(pos);
   const sold=String(e.note||'').split('\n')[0];if(sold&&!/^POS /.test(sold))L.push(T("卖了：{0}",sold));
   if(low.length)L.push(T("⚠️ 要补货：{0}",low.map(stkLine).join('、')));
@@ -3499,10 +3499,17 @@ function counterBtn(t){if(!BIZ(t)||!btOn('ctr')||!(t.products||[]).length)return
 function sessDays(t){const M=new Map();for(const e of live(t))if(e.type!=='payment'&&e.income&&!e.capital){const d=M.get(e.date)||{date:e.date,sold:{},pos:[]};for(const[k,v]of Object.entries(e.sold||{}))d.sold[k]=(d.sold[k]||0)+(+v||0);
     for(const l of String(e.note||'').split('\n'))if(/^POS /.test(l))d.pos.push(l.replace(/^POS /,''));M.set(e.date,d)}
   return[...M.values()].map(d=>({...d,...dayPL(t,d.date)})).sort((a,b)=>b.date.localeCompare(a.date))}
+// 本钱 = 一共花掉的（没记支出就用投进去的本金）；每次收档卖的钱直接从这里扣
+function capLeft(t){const z=bizSum(t),base=z.cost||Math.max(0,z.cap-z.prior);return base?{base,inc:z.inc,left:base-z.inc}:null}
+function capText(t,d){const c=capLeft(t);if(!c)return'';if(c.left<=0)return T("🎉 本钱 {0} 已经全部卖回来，净赚 {1}",fB(c.base,t),fB(-c.left,t));
+  return T("🏦 本钱还差 {0} − 这天卖了 {1} = 还差 {2} 回本",fB(c.left+d,t),fB(d,t),fB(c.left,t))}
+function capLeftCard(t){const c=capLeft(t);if(!c)return'';const ok=c.left<=0,pc=ok?100:Math.min(99,Math.round(c.inc/c.base*100));return `<div class="card" id="capcard"><div class="mrow"><div class="n">${T("本钱")}</div><b>${fB(c.base,t)}</b></div><div class="mrow"><div class="n">${T("已经卖回来")}</div><b>− ${fB(c.inc,t)}</b></div>
+   <div class="mrow" style="border-top:1px solid var(--line)"><div class="n"><b>${ok?T("🎉 已回本，净赚"):T("还差多少回本")}</b></div><b class="${ok?'pos':'neg'}" style="font-size:20px">${fB(Math.abs(c.left),t)}</b></div><div class="bar"><i style="width:${pc}%;background:var(--pos)"></i></div></div>`}
 function sessBtn(t){if(!BIZ(t)||view.q||view.cat)return'';const c=ctrOf(t);if(!ctrN(c)&&!live(t).some(e=>e.type!=='payment'&&e.income&&!e.capital))return'';return `<button class="btn block" data-act="sessOpen" style="margin:0 0 12px">📊 ${T("开档记录 · 每天卖多少、赚多少")}</button>`}
 function sessSheet(n){const t=trip(),L=sessDays(t),c=ctrOf(t),k=ctrN(c),ps=t.products||[],items=o=>ps.filter(p=>o[p.id]>0).map(p=>`${esc(p.emoji||'')}${esc(p.name)} × ${o[p.id]}`).join(' · ');
   openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("📊 开档记录")}</b><span style="width:44px"></span></div><div class="sheet-body" id="sess">
    ${k?`<div class="card" style="border:2px solid var(--pri)"><div class="mrow"><div class="n"><b>${ctrDay(c.date)} · ${T("还没收档")}</b><div class="mut small">${T("已经卖了 {0} 份",k)}</div></div><b style="font-size:20px">${fB(ctrTot(t,c),t)}</b></div><div class="small">${items(c.n)}</div><button class="btn primary block" data-act="sessClose" style="color:#fff;margin-top:10px">${T("去收档")}</button><p class="mut small" style="margin:6px 2px 0">${T("收档之后才会记进账。")}</p></div>`:''}
+   ${capLeftCard(t)}
    ${L.slice(0,n).map(d=>`<div class="card"><div class="mrow"><div class="n"><b>${d.date.slice(5)} ${wkName(d.date)}</b>${d.date>=addDays(today(),-1)?` <span class="mut small">${ctrDay(d.date)}</span>`:''}</div><div style="text-align:right"><span class="mut small">${T("赚")}</span> <b class="${d.profit<0?'neg':'pos'}" style="font-size:20px">${fB(d.profit,t)}</b></div></div>
      <div class="small">${T("卖了 {0} · 当天花了 {1}",fB(d.inc,t),fB(d.cost,t))}</div>${items(d.sold)?`<div class="mut small" style="margin-top:4px">${items(d.sold)}</div>`:''}${d.pos.map(x=>`<div class="mut small" style="margin-top:2px">${esc(x)}</div>`).join('')}</div>`).join('')||(k?'':`<p class="mut" style="text-align:center">${T("还没有开档记录")}</p>`)}
    ${L.length>n?`<button class="btn block" data-act="sessMore" data-n="${n+30}">${T("看更早的")}</button>`:''}
