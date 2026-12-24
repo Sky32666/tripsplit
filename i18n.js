@@ -2,6 +2,14 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"已经买了，不算进成本":"Already bought, don't count it",
+"已经买了":"Already bought",
+"下次要再买的时候，记得把勾拿掉，成本才准。":"Untick it when you need to buy more, so the cost stays right.",
+"卖了 {0} − 今天花了 {1}":"Sold {0} − spent {1} today",
+"卖了 {0}，今天没有记支出":"Sold {0}, no costs recorded today",
+"今天赚了":"Profit today",
+"今天赚了 {0}":"Profit today {0}",
+"（{0}）":" ({0})",
 "先加一样你卖的东西，填名字、材料和做法，食谱就会出现在这里。":"Add something you sell with its ingredients and method, and its recipe will show up here.",
 "＋ 加食谱":"＋ Add recipe",
 "版本 {0}":"Version {0}",
@@ -2306,6 +2314,14 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"已经买了，不算进成本":"Sudah dibeli, jangan kira",
+"已经买了":"Sudah dibeli",
+"下次要再买的时候，记得把勾拿掉，成本才准。":"Buang tanda bila perlu beli lagi supaya kos tepat.",
+"卖了 {0} − 今天花了 {1}":"Jualan {0} − belanja {1} hari ini",
+"卖了 {0}，今天没有记支出":"Jualan {0}, tiada kos direkod hari ini",
+"今天赚了":"Untung hari ini",
+"今天赚了 {0}":"Untung hari ini {0}",
+"（{0}）":" ({0})",
 "先加一样你卖的东西，填名字、材料和做法，食谱就会出现在这里。":"Tambah satu barang jualan dengan bahan dan cara buat, resipinya akan muncul di sini.",
 "＋ 加食谱":"＋ Tambah resipi",
 "版本 {0}":"Versi {0}",
