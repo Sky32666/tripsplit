@@ -2,6 +2,16 @@
 // 想改中文措辞也可以在 zh 里加：zh:{"原文":"新说法"}
 window.I18N={zh:{},
 en:{
+"开档记录 · 每天卖多少、赚多少":"Sales history · sold and earned each day",
+"📊 开档记录":"📊 Sales history",
+"还没收档":"Not closed yet",
+"已经卖了 {0} 份":"{0} sold so far",
+"去收档":"Go and close",
+"收档之后才会记进账。":"Sales are recorded once you close.",
+"卖了 {0} · 当天花了 {1}":"Sold {0} · spent {1} that day",
+"还没有开档记录":"No sales days yet",
+"看更早的":"Show earlier",
+"只扣当天记的支出。没开档那天买的材料，会算在绿色卡片的利润里。":"Only that day's costs are deducted. Things bought on other days count in the profit on the green card.",
 "{0}还没收档 · 卖了 {1} 份":"{0} not closed yet · {1} sold",
 "上一档还没收":"Last session not closed",
 "收档，记进 {0}":"Close and record under {0}",
@@ -2324,6 +2334,16 @@ en:{
 "钱和家，一起管好": "Money and home, sorted together"
 },
 ms:{
+"开档记录 · 每天卖多少、赚多少":"Rekod jualan · jualan dan untung setiap hari",
+"📊 开档记录":"📊 Rekod jualan",
+"还没收档":"Belum tutup",
+"已经卖了 {0} 份":"{0} sudah terjual",
+"去收档":"Pergi tutup",
+"收档之后才会记进账。":"Jualan direkod selepas tutup.",
+"卖了 {0} · 当天花了 {1}":"Jualan {0} · belanja {1} hari itu",
+"还没有开档记录":"Belum ada rekod jualan",
+"看更早的":"Lihat lebih awal",
+"只扣当天记的支出。没开档那天买的材料，会算在绿色卡片的利润里。":"Hanya kos hari itu ditolak. Barang dibeli pada hari lain dikira dalam untung pada kad hijau.",
 "{0}还没收档 · 卖了 {1} 份":"{0} belum tutup · {1} terjual",
 "上一档还没收":"Sesi lepas belum ditutup",
 "收档，记进 {0}":"Tutup dan rekod pada {0}",

@@ -472,7 +472,7 @@ html.big .catchips .chip svg{width:24px;height:24px}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="i18n.js?v=69"></script>
+<script src="i18n.js?v=70"></script>
 <script>
 /* ================= 语言：中文 / English / Bahasa Melayu =================
    界面文字都写成 T("中文原文", 参数…)；i18n.js 里按原文查英文和马来文（中文那份也可以改写措辞）。没翻到的就显示中文。 */
@@ -1049,7 +1049,7 @@ function openRecImport(){const t=trip(),biz=BIZ(t);openSheet(`<div class="sheet-
   <label class="walletbtn" for="wallet-in" data-imp="1">${ic('wallet',18)}<span>${biz?T("导入 TNG 收款截图"):T("导入电子钱包截图 / 银行月结单")}</span><span class="mut small">${biz?'DuitNow QR ›':T("TNG · Grab · 银行 PDF ›")}</span></label>
   ${biz?`<label class="walletbtn" for="posrep-in" data-imp="1"><span class="ic" style="font-size:17px">🧾</span><span>${T("导入 POS 报表")}</span><span class="mut small">CSV · Excel ›</span></label>`:''}</div>`)}
 function listView(t){
-  return `${!view.q&&!view.cat?winsCard(t)+weekCard(t):''}${inboxBar(t)}${bizDayRow(t)}${counterBtn(t)}${amtQrBtn(t)}${bizTools(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜或记：午餐 12")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label><button class="scanbtn micq" data-act="voice">${T("🎤 说话")}</button></div>
+  return `${!view.q&&!view.cat?winsCard(t)+weekCard(t):''}${inboxBar(t)}${bizDayRow(t)}${counterBtn(t)}${sessBtn(t)}${amtQrBtn(t)}${bizTools(t)}<div class="search"><input id="search" type="search" placeholder="${T("🔍 搜或记：午餐 12")}" value="${esc(view.q)}"><label class="scanbtn">${T("📷 扫收据")}<input type="file" accept="image/*" capture="environment" id="quick-scan" hidden></label><button class="scanbtn micq" data-act="voice">${T("🎤 说话")}</button></div>
   ${LIFE(t)||BIZ(t)?`<button class="walletbtn adv" data-act="impOpen">${ic('wallet',18)}<span>${T("导入记录")}</span><span class="mut small">${BIZ(t)?T("TNG 截图 · POS 报表 ›"):T("电子钱包截图 · 银行月结单 ›")}</span></button><input type="file" accept="image/*,application/pdf,.pdf" multiple id="wallet-in" hidden>${BIZ(t)?'<input type="file" accept=".csv,.xlsx,.xls,.txt,text/csv" id="posrep-in" hidden>':''}`:''}
   <div class="chips"><button class="chip ${!view.cat?'on':''}" data-act="fcat" data-c="">${T("全部")}</button>${(BIZ(t)?[['__in','💰',T("收入")],['__out','🧾',T("支出")],...(live(t).some(e=>e.capital)?[['capital','💼',T("投资")]]:[]),...BIZ_OUT.filter(c=>live(t).some(e=>e.category===c[0]))]:LIFE(t)?LIFE_CATS.filter(c=>live(t).some(e=>e.category===c[0])):CATS).map(c=>`<button class="chip ${view.cat===c[0]?'on':''}" data-act="fcat" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}<button class="chip ${view.cat==='settle'?'on':''}" data-act="fcat" data-c="settle">💸 ${PAYW(t)}</button></div>
   <div id="explist" class="${animNext?'anim':''}">${listItems(t)}</div>`;
@@ -1540,7 +1540,7 @@ async function autoRate(force){
 function updRateSrc(){const el=$('#ed-rsrc');if(el)el.textContent=ed.rateSrc||''}
 
 /* ================= 自动更新 ================= */
-const APP_VER=105;
+const APP_VER=106;
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   try{const j=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();
@@ -3178,6 +3178,7 @@ function closeSum(id){const t=trip(),e=t&&live(t).find(x=>x.id===id);if(!e)retur
   <div class="sheet-body"><div class="banner small">${T("营业额已记好，库存已扣好。")}${low.length?' '+T("快没货的已提醒伙伴。"):''}</div>
    <div class="card" style="white-space:pre-line;line-height:1.7;margin:10px 0">${esc(txt)}</div>
    <a class="btn block wabtn" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">${WALOGO} ${T("WhatsApp 发到伙伴群")}</a>
+   <button class="btn block" data-act="sessOpen" style="margin-top:8px">${T("📊 开档记录")}</button>
    ${(t.products||[]).length?`<button class="btn block" data-act="prepOpen" style="margin-top:8px">${T("🧮 明天要准备多少材料")}</button>`:''}</div>`)}
 /* ================= 导入别家 POS 的报表（StoreHub / Loyverse / Square / Qashier… 下载的 CSV / Excel）→ 每天一笔营业额 ================= */
 let pr=null;
@@ -3494,6 +3495,18 @@ function amtQrBtn(t){if(!BIZ(t)||t.base!=='MYR'||counterBtn(t))return'';return `
 function counterBtn(t){if(!BIZ(t)||!btOn('ctr')||!(t.products||[]).length)return'';const c=ctrOf(t),n=Object.values(c.n).reduce((a,v)=>a+v,0);
   const qr=t.base==='MYR'?`<button class="btn big" data-act="aqOpen" style="flex:none;padding:0 16px;margin:0" aria-label="${T("📱 收款码")}" title="${t.payQr?T("收款码 · 填好金额发给客人"):T("设定 TNG 收款码（客人扫了金额自动填好）")}">📱</button>`:'';
   return `<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn primary block big" data-act="ctrOpen" style="flex:1;min-width:0;margin:0">${ic('store',18)} ${n?(ctrStale(c)?T("{0}还没收档 · 卖了 {1} 份",ctrDay(c.date),n):T("开档中 · 已卖 {0} 份",n)):T("收银 · 开档计数")}</button>${qr}</div>`}
+/* ---- 开档记录：每次开档卖了多少、花了多少、赚多少、卖了什么 ---- */
+function sessDays(t){const M=new Map();for(const e of live(t))if(e.type!=='payment'&&e.income&&!e.capital){const d=M.get(e.date)||{date:e.date,sold:{},pos:[]};for(const[k,v]of Object.entries(e.sold||{}))d.sold[k]=(d.sold[k]||0)+(+v||0);
+    for(const l of String(e.note||'').split('\n'))if(/^POS /.test(l))d.pos.push(l.replace(/^POS /,''));M.set(e.date,d)}
+  return[...M.values()].map(d=>({...d,...dayPL(t,d.date)})).sort((a,b)=>b.date.localeCompare(a.date))}
+function sessBtn(t){if(!BIZ(t)||view.q||view.cat)return'';const c=ctrOf(t);if(!ctrN(c)&&!live(t).some(e=>e.type!=='payment'&&e.income&&!e.capital))return'';return `<button class="btn block" data-act="sessOpen" style="margin:0 0 12px">📊 ${T("开档记录 · 每天卖多少、赚多少")}</button>`}
+function sessSheet(n){const t=trip(),L=sessDays(t),c=ctrOf(t),k=ctrN(c),ps=t.products||[],items=o=>ps.filter(p=>o[p.id]>0).map(p=>`${esc(p.emoji||'')}${esc(p.name)} × ${o[p.id]}`).join(' · ');
+  openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("📊 开档记录")}</b><span style="width:44px"></span></div><div class="sheet-body" id="sess">
+   ${k?`<div class="card" style="border:2px solid var(--pri)"><div class="mrow"><div class="n"><b>${ctrDay(c.date)} · ${T("还没收档")}</b><div class="mut small">${T("已经卖了 {0} 份",k)}</div></div><b style="font-size:20px">${fB(ctrTot(t,c),t)}</b></div><div class="small">${items(c.n)}</div><button class="btn primary block" data-act="sessClose" style="color:#fff;margin-top:10px">${T("去收档")}</button><p class="mut small" style="margin:6px 2px 0">${T("收档之后才会记进账。")}</p></div>`:''}
+   ${L.slice(0,n).map(d=>`<div class="card"><div class="mrow"><div class="n"><b>${d.date.slice(5)} ${wkName(d.date)}</b>${d.date>=addDays(today(),-1)?` <span class="mut small">${ctrDay(d.date)}</span>`:''}</div><div style="text-align:right"><span class="mut small">${T("赚")}</span> <b class="${d.profit<0?'neg':'pos'}" style="font-size:20px">${fB(d.profit,t)}</b></div></div>
+     <div class="small">${T("卖了 {0} · 当天花了 {1}",fB(d.inc,t),fB(d.cost,t))}</div>${items(d.sold)?`<div class="mut small" style="margin-top:4px">${items(d.sold)}</div>`:''}${d.pos.map(x=>`<div class="mut small" style="margin-top:2px">${esc(x)}</div>`).join('')}</div>`).join('')||(k?'':`<p class="mut" style="text-align:center">${T("还没有开档记录")}</p>`)}
+   ${L.length>n?`<button class="btn block" data-act="sessMore" data-n="${n+30}">${T("看更早的")}</button>`:''}
+   ${L.length?`<p class="mut small" style="margin:8px 2px 0">${T("只扣当天记的支出。没开档那天买的材料，会算在绿色卡片的利润里。")}</p>`:''}</div>`)}
 function staleSheet(t,c){const ps=t.products||[];openSheet(`<div class="sheet-head"><button data-act="closeSheet">${T("关闭")}</button><b>${T("上一档还没收")}</b><span style="width:44px"></span></div><div class="sheet-body">
   <div class="card" style="background:var(--bg)"><div class="mut small">${c.date}</div><div style="font-size:26px;font-weight:700;margin:4px 0">${fB(ctrTot(t,c),t)}</div><div class="small">${ps.filter(p=>c.n[p.id]>0).map(p=>`${esc(p.name)} × ${c.n[p.id]}`).join(' · ')}</div></div>
   <button class="btn primary block big" data-act="staleSave" style="color:#fff">${T("收档，记进 {0}",c.date.slice(5))}</button>
@@ -3511,6 +3524,9 @@ function openCounter(){const t=trip(),c=ctrOf(t),ps=t.products||[],tot=ps.reduce
    <button class="btn primary block big" data-act="ctrClose" ${tot?'':'disabled'} style="margin-top:12px">${tng?T("收档：记份数，再加现金 {0}",fB(Math.max(0,tot-tng),t)):T("收档：记成营业额 {0}",fB(tot,t))}</button>
    <button class="btn ghost block" data-act="ctrReset" style="margin-top:6px">${T("清零重来")}</button></div>`)}
 Object.assign(ACT,{
+  sessOpen(){sessSheet(30)},
+  sessMore(el){const y=$('#sess').scrollTop;sessSheet(+el.dataset.n);$('#sess').scrollTop=y},
+  sessClose(){closeSheet();ACT.ctrOpen()},
   ctrOpen(){const t=trip(),c=ctrOf(t);if(ctrStale(c))return staleSheet(t,c);openPOS()},
   staleSave(){closeSheet();ACT.ctrClose()},
   staleGo(){closeSheet();const t=trip();ctrPut(t,ctrOf(t));openPOS()},
